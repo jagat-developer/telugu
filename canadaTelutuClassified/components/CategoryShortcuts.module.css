@@ -1,0 +1,74 @@
+.wrapper {
+    margin-top: -50px;
+    /* Overlap with hero */
+    position: relative;
+    z-index: 10;
+}
+
+.grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 12px;
+}
+
+.card {
+    background: white;
+    padding: 12px 8px;
+    border-radius: 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    box-shadow: var(--card-shadow);
+    transition: var(--transition);
+}
+
+.card:hover {
+    transform: translateY(-5px);
+    box-shadow: var(--card-shadow-hover);
+}
+
+.icon {
+    background: var(--background);
+    color: var(--primary);
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.2rem;
+}
+
+.title {
+    font-weight: 600;
+    font-size: 0.8rem;
+    color: var(--text-main);
+    text-align: center;
+}
+
+@media (max-width: 768px) {
+    .grid {
+        grid-template-columns: repeat(5, 1fr);
+        gap: 8px;
+        margin-top: 20px;
+    }
+
+    .wrapper {
+        margin-top: 10px;
+    }
+
+    .card {
+        padding: 8px 4px;
+    }
+
+    .title {
+        font-size: 0.65rem;
+    }
+
+    .icon {
+        width: 32px;
+        height: 32px;
+        font-size: 1rem;
+    }
+}
