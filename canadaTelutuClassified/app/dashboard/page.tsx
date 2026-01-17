@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAppContext } from "@/context/AppContext";
 import Navbar from "@/components/Navbar";
@@ -11,7 +11,7 @@ import Link from "next/link";
 
 type TabType = "my-ads" | "messages" | "favourites" | "orders" | "profile";
 
-export default function DashboardPage() {
+function DashboardContent() {
     const { user, listings, favorites, messages, orders } = useAppContext();
     const router = useRouter();
     const searchParams = useSearchParams();
@@ -203,7 +203,6 @@ export default function DashboardPage() {
 
     return (
         <div className={styles.pageWrapper}>
-            <Navbar />
             <div className={styles.dashboardHeader}>
                 <div className={styles.headerContainer}>
                     <div className={styles.tabList}>
@@ -250,7 +249,23 @@ export default function DashboardPage() {
                     {renderTabContent()}
                 </div>
             </main>
+        </div>
+    );
+}
+
+export default function DashboardPage() {
+    return (
+        <div className={styles.pageWrapper}>
+            <Navbar />
+            <Suspense fallback={
+                <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '60vh' }}>
+                    <div className="loader">Loading dashboard...</div>
+                </div>
+            }>
+                <DashboardContent />
+            </Suspense>
             <Footer />
         </div>
     );
 }
+
