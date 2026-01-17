@@ -13,19 +13,47 @@ export interface Category {
 export const CATEGORIES: Category[] = [
     {
         id: "housing", label: "Real Estate", icon: "🏠", subCategories: [
-            { label: "Apartments & Condos", subItems: [] },
-            { label: "Basements", subItems: [] },
-            { label: "Rooms for Rent", subItems: [] },
-            { label: "Houses for Sale", subItems: [] },
-            { label: "Commercial", subItems: [] }
+            {
+                label: "For Rent",
+                subItems: [
+                    "Long Term Rentals",
+                    "Short Term Rentals",
+                    "Room Rentals & Roommates",
+                    "Storage & Parking for Rent",
+                    "Commercial & Office Space for Rent"
+                ]
+            },
+            {
+                label: "For Sale",
+                subItems: [
+                    "Houses for Sale",
+                    "Condos for Sale",
+                    "Land for Sale",
+                    "Commercial & Office Space for Sale"
+                ]
+            }
         ]
     },
     {
         id: "jobs", label: "Jobs", icon: "💼", subCategories: [
-            { label: "Full Time", subItems: [] },
-            { label: "Part Time", subItems: [] },
-            { label: "Freelance", subItems: [] },
-            { label: "IT & Tech", subItems: [] }
+            { label: "Accounting & Management", subItems: [] },
+            { label: "Child Care", subItems: [] },
+            { label: "Bar, Food & Hospitality", subItems: [] },
+            { label: "Cleaning & Housekeeping", subItems: [] },
+            { label: "Construction & Trades", subItems: [] },
+            { label: "Customer Service", subItems: [] },
+            { label: "Cannabis Sector", subItems: [] },
+            { label: "Drivers & Security", subItems: [] },
+            { label: "General Labour", subItems: [] },
+            { label: "Graphic & Web Design", subItems: [] },
+            { label: "Healthcare", subItems: [] },
+            { label: "Hair Stylist & Salon", subItems: [] },
+            { label: "Office Manager & Receptionist", subItems: [] },
+            { label: "Part Time & Students", subItems: [] },
+            { label: "Programmers & Computer", subItems: [] },
+            { label: "Sales & Retail Sales", subItems: [] },
+            { label: "TV, Media, & Fashion", subItems: [] },
+            { label: "Other", subItems: [] }
         ]
     },
     {
@@ -69,10 +97,21 @@ export const CATEGORIES: Category[] = [
     },
     {
         id: "services", label: "Services", icon: "🛠️", subCategories: [
-            { label: "Plumbing", subItems: [] },
-            { label: "Electrical", subItems: [] },
-            { label: "Cleaning", subItems: [] },
-            { label: "Tutoring", subItems: [] }
+            { label: "Childcare & Nanny", subItems: [] },
+            { label: "Cleaners & Cleaning", subItems: [] },
+            { label: "Entertainment", subItems: [] },
+            { label: "Financial & Legal", subItems: [] },
+            { label: "Fitness & Personal Trainer", subItems: [] },
+            { label: "Food & Catering", subItems: [] },
+            { label: "Health & Beauty", subItems: [] },
+            { label: "Moving & Storage", subItems: [] },
+            { label: "Music Lessons", subItems: [] },
+            { label: "Photography & Video", subItems: [] },
+            { label: "Skilled Trades", subItems: [] },
+            { label: "Tutors & Languages", subItems: [] },
+            { label: "Wedding", subItems: [] },
+            { label: "Travel & Vacations", subItems: [] },
+            { label: "Other", subItems: [] }
         ]
     },
     {
