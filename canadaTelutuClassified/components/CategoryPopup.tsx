@@ -6,18 +6,23 @@ import { CATEGORIES } from "@/lib/categoriesData";
 import Link from "next/link";
 
 interface CategoryPopupProps {
-    isOpen: boolean;
+    categoryId: string | null;
     onClose: () => void;
 }
 
-export default function CategoryPopup({ isOpen, onClose }: CategoryPopupProps) {
+export default function CategoryPopup({ categoryId, onClose }: CategoryPopupProps) {
     const [activeCat, setActiveCat] = useState<string | null>(null);
 
-    if (!isOpen) return null;
+    if (!categoryId) return null;
 
-    const buySellCategory = CATEGORIES.find(c => c.id === "buysell");
-    const subCategories = buySellCategory?.subCategories || [];
+    const currentCategory = CATEGORIES.find(c => c.id === categoryId);
+    const subCategories = currentCategory?.subCategories || [];
     const selectedSub = subCategories.find(s => s.label === activeCat);
+
+    const basePath = categoryId === "buysell" ? "/buy-sell" :
+        categoryId === "housing" ? "/real-estate" :
+            categoryId === "jobs" ? "/jobs" :
+                categoryId === "services" ? "/services" : "/real-estate";
 
     const handleBack = () => setActiveCat(null);
 
@@ -34,8 +39,8 @@ export default function CategoryPopup({ isOpen, onClose }: CategoryPopupProps) {
                 <div className={styles.content}>
                     {!activeCat ? (
                         <>
-                            <Link href="/buy-sell" className={styles.seeAll} onClick={onClose}>
-                                See all in Buy & Sell
+                            <Link href={basePath} className={styles.seeAll} onClick={onClose}>
+                                See all in {currentCategory?.label}
                             </Link>
                             <div className={styles.categoryList}>
                                 {subCategories.map((sub, idx) => (
@@ -60,7 +65,7 @@ export default function CategoryPopup({ isOpen, onClose }: CategoryPopupProps) {
                                 {selectedSub?.subItems.map((item, i) => (
                                     <Link
                                         key={i}
-                                        href={`/real-estate?q=${encodeURIComponent(item)}`}
+                                        href={`${basePath}?q=${encodeURIComponent(item)}`}
                                         className={styles.subItem}
                                         onClick={onClose}
                                     >
@@ -69,7 +74,7 @@ export default function CategoryPopup({ isOpen, onClose }: CategoryPopupProps) {
                                 ))}
                                 {selectedSub?.subItems.length === 0 && (
                                     <Link
-                                        href={`/real-estate?q=${encodeURIComponent(selectedSub.label)}`}
+                                        href={`${basePath}?q=${encodeURIComponent(selectedSub.label)}`}
                                         className={styles.subItem}
                                         onClick={onClose}
                                     >

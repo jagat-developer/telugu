@@ -115,6 +115,149 @@
     background: #f0fdf4;
 }
 
+/* Modal Styling */
+.modalOverlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.4);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    backdrop-filter: blur(2px);
+}
+
+.modalContent {
+    background: white;
+    width: 90%;
+    max-width: 450px;
+    border-radius: 16px;
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+    overflow: hidden;
+    animation: slideUp 0.3s ease-out;
+}
+
+@keyframes slideUp {
+    from {
+        transform: translateY(20px);
+        opacity: 0;
+    }
+
+    to {
+        transform: translateY(0);
+        opacity: 1;
+    }
+}
+
+.modalHeader {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1.25rem 1.5rem;
+    border-bottom: 1px solid #f1f5f9;
+}
+
+.modalHeader h3 {
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: #64748b;
+    letter-spacing: 0.05em;
+    margin: 0;
+}
+
+.backBtn,
+.closeBtn {
+    background: none;
+    border: none;
+    font-size: 1.5rem;
+    color: #64748b;
+    cursor: pointer;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    transition: background 0.2s;
+}
+
+.backBtn:hover,
+.closeBtn:hover {
+    background: #f1f5f9;
+    color: #1e293b;
+}
+
+.modalBody {
+    max-height: 70vh;
+    overflow-y: auto;
+}
+
+.modalActionItem {
+    padding: 1.25rem 1.5rem;
+    border-bottom: 1px solid #f1f5f9;
+    font-weight: 600;
+    font-size: 1rem;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+
+.modalActionItem:hover {
+    background: #f8fafc;
+}
+
+.modalList {
+    display: flex;
+    flex-direction: column;
+}
+
+.modalItem {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1.25rem 1.5rem;
+    border-bottom: 1px solid #f8fafc;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-weight: 500;
+    color: #334155;
+}
+
+.modalItem:hover {
+    background: #f1f5f9;
+    padding-left: 1.75rem;
+}
+
+.chevron {
+    color: #cbd5e1;
+    font-size: 1.2rem;
+    font-weight: 300;
+}
+
+.selectionSummary {
+    margin-top: 1.5rem;
+    padding: 1rem;
+    background: #f0fdf4;
+    border-radius: 8px;
+    border: 1px solid #bbfcce;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.changeBtn {
+    background: none;
+    border: none;
+    color: #2563eb;
+    font-weight: 600;
+    font-size: 0.9rem;
+    cursor: pointer;
+    text-decoration: underline;
+}
+
 .subCatBtn {
     background: #fff;
     border: 1px solid #e2e8f0;
@@ -250,10 +393,24 @@
 
 /* Radio & Checkbox Groups */
 .radioGroup,
-.checkboxGroup {
+.checkboxGroup,
+.checkboxGroupHorizontal {
     display: flex;
-    flex-direction: column;
     gap: 0.75rem;
+}
+
+.radioGroup,
+.checkboxGroup {
+    flex-direction: column;
+}
+
+.checkboxGroupHorizontal {
+    flex-direction: row;
+    flex-wrap: wrap;
+    padding: 1rem;
+    background: #f8fafc;
+    border-radius: 8px;
+    border: 1px solid #e2e8f0;
 }
 
 .radioOption,
@@ -303,6 +460,22 @@
     margin-top: 1.5rem;
 }
 
+.mediaHelpText {
+    font-size: 0.85rem;
+    color: #64748b;
+    margin-bottom: 1rem;
+    line-height: 1.5;
+}
+
+.mediaExtraFields {
+    margin-top: 2rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+    padding-top: 2rem;
+    border-top: 1px solid #f1f5f9;
+}
+
 .mediaSlot {
     aspect-ratio: 1;
     border: 1px solid #e2e8f0;
@@ -343,6 +516,91 @@
     border-radius: 8px;
     position: relative;
     overflow: hidden;
+}
+
+.privateToggleWrapper {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    background: #f8fafc;
+    padding: 1rem;
+    border-radius: 8px;
+    border: 1px solid #e2e8f0;
+    margin-top: 1.5rem;
+}
+
+.toggleIcon {
+    font-size: 1.25rem;
+    background: #fff;
+    width: 40px;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 8px;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+}
+
+.toggleText {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+}
+
+.toggleText strong {
+    font-size: 0.9rem;
+    color: #1e293b;
+}
+
+.toggleText span {
+    font-size: 0.8rem;
+    color: #64748b;
+}
+
+/* Custom Switch Styling */
+.switch {
+    position: relative;
+    display: inline-block;
+    width: 50px;
+    height: 26px;
+}
+
+.switch input {
+    opacity: 0;
+    width: 0;
+    height: 0;
+}
+
+.slider {
+    position: absolute;
+    cursor: pointer;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-color: #cbd5e1;
+    transition: .4s;
+    border-radius: 34px;
+}
+
+.slider:before {
+    position: absolute;
+    content: "";
+    height: 18px;
+    width: 18px;
+    left: 4px;
+    bottom: 4px;
+    background-color: white;
+    transition: .4s;
+    border-radius: 50%;
+}
+
+.switch input:checked+.slider {
+    background-color: #2563eb;
+}
+
+.switch input:checked+.slider:before {
+    transform: translateX(24px);
 }
 
 .mapImg {
@@ -399,6 +657,30 @@
     font-weight: 700;
     color: #22c55e;
     text-align: right;
+}
+
+.priceOptions {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+}
+
+.priceInputWrapper {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-weight: 600;
+}
+
+.currencySymbol {
+    color: #22c55e;
+    font-size: 1.1rem;
+}
+
+.inputSubtext {
+    font-size: 0.8rem;
+    color: #64748b;
+    margin-top: 2px;
 }
 
 /* Total Bar */
@@ -513,5 +795,94 @@
 
     .locationWrapper {
         flex-direction: column;
+    }
+}
+
+/* Boost Ad Styles */
+.boostCard {
+    border: 1px solid #e2e8f0;
+    background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
+    position: relative;
+    overflow: hidden;
+}
+
+.boostCard::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 4px;
+    height: 100%;
+    background: #2563eb;
+}
+
+.boostHeaderInfo {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.badgePremium {
+    background: #2563eb;
+    color: #fff;
+    font-size: 0.65rem;
+    font-weight: 800;
+    padding: 2px 8px;
+    border-radius: 99px;
+    letter-spacing: 0.05em;
+}
+
+.boostContent {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+}
+
+.boostDescription {
+    font-size: 0.95rem;
+    color: #475569;
+    line-height: 1.5;
+}
+
+.boostSelect {
+    border: 2px solid #e2e8f0;
+    padding: 0.875rem 1rem;
+    font-weight: 600;
+    color: #1e293b;
+    cursor: pointer;
+}
+
+.boostSelect:focus {
+    border-color: #2563eb;
+    background: #f0f7ff;
+}
+
+.boostValueProp {
+    background: #f8fafc;
+    border: 1px dashed #cbd5e1;
+    border-radius: 8px;
+    padding: 1.25rem;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+}
+
+.valueItem {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: #1e293b;
+}
+
+.valueIcon {
+    color: #22c55e;
+    font-weight: 800;
+}
+
+@media (max-width: 640px) {
+    .boostValueProp {
+        grid-template-columns: 1fr;
     }
 }

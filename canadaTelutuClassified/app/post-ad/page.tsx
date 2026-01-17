@@ -39,6 +39,33 @@ export default function PostAdPage() {
     const [phone, setPhone] = useState("");
     const [email, setEmail] = useState("contact.startupapps@gmail.com");
 
+    const [boostPlan, setBoostPlan] = useState("");
+
+    const boostPlans = [
+        { id: "basic", label: "$7 for 7 days", price: 7, duration: 7 },
+        { id: "standard", label: "$15 for 20 days", price: 15, duration: 20 },
+        { id: "premium", label: "$25 for 30 days", price: 25, duration: 30 },
+    ];
+
+    // Real Estate Specific States
+    const [bedrooms, setBedrooms] = useState("");
+    const [bathrooms, setBathrooms] = useState("");
+    const [sqft, setSqft] = useState("");
+    const [additionalOptions, setAdditionalOptions] = useState<string[]>([]);
+    const [youtubeVideo, setYoutubeVideo] = useState("");
+    const [websiteUrlEnabled, setWebsiteUrlEnabled] = useState(false);
+    const [websiteUrl, setWebsiteUrl] = useState("");
+    const [keepLocationPrivate, setKeepLocationPrivate] = useState(false);
+
+    // Job Specific States
+    const [jobOfferedBy, setJobOfferedBy] = useState("individual");
+    const [companyName, setCompanyName] = useState("");
+    const [jobType, setJobType] = useState("");
+
+    // Modal State
+    const [isModalOpen, setIsModalOpen] = useState(false);
+    const [modalLevel, setModalLevel] = useState<"subCategory" | "subItem">("subCategory");
+
     const [selectedPromotions, setSelectedPromotions] = useState<string[]>([]);
 
     const promoFeatures = [
@@ -54,8 +81,11 @@ export default function PostAdPage() {
             const feature = promoFeatures.find(f => f.id === id);
             return sum + (feature?.price || 0);
         }, 0);
-        return promosSum.toFixed(2);
-    }, [selectedPromotions]);
+        const boostPrice = boostPlans.find(p => p.id === boostPlan)?.price || 0;
+        const websitePrice = websiteUrlEnabled ? 9.95 : 0;
+        const professionalJobFee = (selectedCatId === "jobs" && jobOfferedBy === "professional") ? 25.00 : 0;
+        return (promosSum + boostPrice + websitePrice + professionalJobFee).toFixed(2);
+    }, [selectedPromotions, boostPlan, websiteUrlEnabled, selectedCatId, jobOfferedBy]);
 
     const currentCategory = useMemo(() =>
         CATEGORIES.find(c => c.id === selectedCatId),
@@ -112,6 +142,18 @@ export default function PostAdPage() {
             category: currentCategory?.label || "Other",
             subCategory: selectedSubCatLabel,
             subItem: selectedSubItemLabel,
+            boostPlan: boostPlans.find(p => p.id === boostPlan)?.label || "None",
+            bedrooms,
+            bathrooms,
+            sqft,
+            additionalOptions,
+            youtubeVideo,
+            websiteUrl: websiteUrlEnabled ? websiteUrl : "",
+            keepLocationPrivate,
+            phone: phone || "Not provided",
+            jobOfferedBy: selectedCatId === "jobs" ? jobOfferedBy : undefined,
+            companyName: selectedCatId === "jobs" ? companyName : undefined,
+            jobType: selectedCatId === "jobs" ? jobType : undefined,
             actionType: "Contact Seller" as const
         };
 
@@ -135,6 +177,8 @@ export default function PostAdPage() {
                             setSelectedCatId(cat.id);
                             setSelectedSubCatLabel("");
                             setSelectedSubItemLabel("");
+                            setModalLevel("subCategory");
+                            setIsModalOpen(true);
                         }}
                     >
                         <span className={styles.catIcon}>{cat.icon}</span>
@@ -143,46 +187,84 @@ export default function PostAdPage() {
                 ))}
             </div>
 
-            {selectedCatId && (
-                <div className={styles.dropdownContainer}>
-                    <div className={styles.formGroup}>
-                        <label className={styles.label}>Sub-Category</label>
-                        <select
-                            className={styles.select}
-                            value={selectedSubCatLabel}
-                            onChange={(e) => {
-                                setSelectedSubCatLabel(e.target.value);
-                                setSelectedSubItemLabel("");
-                            }}
-                        >
-                            <option value="">- Select a sub-category -</option>
-                            {subCategories.map((sub, idx) => (
-                                <option key={idx} value={sub.label}>{sub.label}</option>
-                            ))}
-                        </select>
+            {isModalOpen && (
+                <div className={styles.modalOverlay} onClick={() => setIsModalOpen(false)}>
+                    <div className={styles.modalContent} onClick={(e) => e.stopPropagation()}>
+                        <div className={styles.modalHeader}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                                {modalLevel === "subItem" && (
+                                    <button className={styles.backBtn} onClick={() => setModalLevel("subCategory")}>
+                                        ←
+                                    </button>
+                                )}
+                                <h3>CATEGORIES</h3>
+                            </div>
+                            <button className={styles.closeBtn} onClick={() => setIsModalOpen(false)}>×</button>
+                        </div>
+
+                        <div className={styles.modalBody}>
+                            {modalLevel === "subCategory" ? (
+                                <>
+                                    <div className={styles.modalActionItem} onClick={() => {
+                                        setSelectedSubCatLabel("All in " + (currentCategory?.label || ""));
+                                        setIsModalOpen(false);
+                                    }}>
+                                        <span style={{ color: '#2563eb' }}>See all in {currentCategory?.label}</span>
+                                    </div>
+                                    <div className={styles.modalList}>
+                                        {subCategories.map((sub, idx) => (
+                                            <div
+                                                key={idx}
+                                                className={styles.modalItem}
+                                                onClick={() => {
+                                                    setSelectedSubCatLabel(sub.label);
+                                                    if (sub.subItems.length > 0) {
+                                                        setModalLevel("subItem");
+                                                    } else {
+                                                        setIsModalOpen(false);
+                                                    }
+                                                }}
+                                            >
+                                                <span>{sub.label}</span>
+                                                {sub.subItems.length > 0 && <span className={styles.chevron}>›</span>}
+                                            </div>
+                                        ))}
+                                    </div>
+                                </>
+                            ) : (
+                                <div className={styles.modalList}>
+                                    {subItems.map((item, idx) => (
+                                        <div
+                                            key={idx}
+                                            className={styles.modalItem}
+                                            onClick={() => {
+                                                setSelectedSubItemLabel(item);
+                                                setIsModalOpen(false);
+                                            }}
+                                        >
+                                            <span>{item}</span>
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+                        </div>
                     </div>
+                </div>
+            )}
 
-                    {selectedSubCatLabel && subItems.length > 0 && (
-                        <div className={styles.formGroup}>
-                            <label className={styles.label}>Select Specific Item</label>
-                            <select
-                                className={styles.select}
-                                value={selectedSubItemLabel}
-                                onChange={(e) => setSelectedSubItemLabel(e.target.value)}
-                            >
-                                <option value="">- Select specific type -</option>
-                                {subItems.map((item, idx) => (
-                                    <option key={idx} value={item}>{item}</option>
-                                ))}
-                            </select>
-                        </div>
-                    )}
+            {selectedCatId && !isModalOpen && selectedSubCatLabel && (
+                <div className={styles.selectionSummary}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        <span style={{ color: '#64748b' }}>Selected:</span>
+                        <strong>{currentCategory?.label} › {selectedSubCatLabel} {selectedSubItemLabel ? `› ${selectedSubItemLabel}` : ""}</strong>
+                    </div>
+                    <button className={styles.changeBtn} onClick={() => setIsModalOpen(true)}>Change</button>
+                </div>
+            )}
 
-                    {selectedSubCatLabel && subItems.length === 0 && (
-                        <div style={{ marginTop: '1rem', color: '#22c55e', fontSize: '0.9rem', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '8px' }}>
-                            <span style={{ fontSize: '1.2rem' }}>✓</span> Category set. Transitioning to details...
-                        </div>
-                    )}
+            {isCategorySelectionComplete && phase === "category" && !isModalOpen && (
+                <div style={{ marginTop: '1.5rem', color: '#22c55e', fontSize: '0.9rem', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <span style={{ fontSize: '1.2rem' }}>✓</span> Category set. Transitioning to details...
                 </div>
             )}
         </section>
@@ -246,6 +328,104 @@ export default function PostAdPage() {
                             </select>
                         </div>
 
+                        {selectedCatId === "housing" && (
+                            <>
+                                <div className={styles.formGroup}>
+                                    <label className={styles.label}>Bedrooms</label>
+                                    <select className={styles.select} value={bedrooms} onChange={(e) => setBedrooms(e.target.value)}>
+                                        <option value="">- Select -</option>
+                                        <option value="1">1</option>
+                                        <option value="2">2</option>
+                                        <option value="3">3</option>
+                                        <option value="4">4</option>
+                                        <option value="5+">5+</option>
+                                    </select>
+                                </div>
+
+                                <div className={styles.formGroup}>
+                                    <label className={styles.label}>Bathrooms</label>
+                                    <select className={styles.select} value={bathrooms} onChange={(e) => setBathrooms(e.target.value)}>
+                                        <option value="">- Select -</option>
+                                        <option value="1">1</option>
+                                        <option value="1.5">1.5</option>
+                                        <option value="2">2</option>
+                                        <option value="2.5">2.5</option>
+                                        <option value="3+">3+</option>
+                                    </select>
+                                </div>
+
+                                <div className={styles.formGroup}>
+                                    <label className={styles.label}>Size (sqft)</label>
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                        <input type="text" className={styles.input} placeholder="Optional" value={sqft} onChange={(e) => setSqft(e.target.value)} />
+                                    </div>
+                                </div>
+
+                                <div className={`${styles.formGroup} ${styles.fullWidth}`}>
+                                    <label className={styles.label}>
+                                        <span className={styles.badgeNew}>NEW</span> Additional Options (optional)
+                                    </label>
+                                    <div className={styles.checkboxGroupHorizontal}>
+                                        {["Online Application", "Video Chat", "Video Walkthrough"].map((opt) => (
+                                            <label key={opt} className={styles.checkboxOption}>
+                                                <input
+                                                    type="checkbox"
+                                                    className={styles.checkboxInput}
+                                                    checked={additionalOptions.includes(opt)}
+                                                    onChange={(e) => {
+                                                        if (e.target.checked) setAdditionalOptions([...additionalOptions, opt]);
+                                                        else setAdditionalOptions(additionalOptions.filter(o => o !== opt));
+                                                    }}
+                                                />
+                                                <span>{opt}</span>
+                                            </label>
+                                        ))}
+                                    </div>
+                                </div>
+                            </>
+                        )}
+
+                        {selectedCatId === "jobs" && (
+                            <>
+                                <div className={`${styles.formGroup} ${styles.fullWidth}`}>
+                                    <label className={styles.label}>Job Offered By</label>
+                                    <div className={styles.radioGroup}>
+                                        <label className={styles.radioOption}>
+                                            <input type="radio" name="jobSaleBy" value="individual" checked={jobOfferedBy === "individual"} onChange={() => setJobOfferedBy("individual")} className={styles.radioInput} />
+                                            <div style={{ display: 'flex', flexDirection: 'column' }}>
+                                                <strong>Individual - FREE (max 1 standard ad at a time) †</strong>
+                                            </div>
+                                        </label>
+                                        <label className={styles.radioOption}>
+                                            <input type="radio" name="jobSaleBy" value="professional" checked={jobOfferedBy === "professional"} onChange={() => setJobOfferedBy("professional")} className={styles.radioInput} />
+                                            <div style={{ display: 'flex', flexDirection: 'column' }}>
+                                                <strong>Professional Employer</strong>
+                                                <span style={{ fontSize: '0.8rem', color: '#64748b' }}>A listing fee applies in this category. Includes company logos, taglines & company listing page.</span>
+                                            </div>
+                                        </label>
+                                    </div>
+                                </div>
+
+                                <div className={`${styles.formGroup} ${styles.fullWidth}`}>
+                                    <label className={styles.label}>Company (optional)</label>
+                                    <input type="text" className={styles.input} value={companyName} onChange={(e) => setCompanyName(e.target.value)} />
+                                </div>
+
+                                <div className={styles.formGroup}>
+                                    <label className={styles.label}>Job Type</label>
+                                    <select className={styles.select} value={jobType} onChange={(e) => setJobType(e.target.value)}>
+                                        <option value="">- Select -</option>
+                                        <option value="full-time">Full-time</option>
+                                        <option value="part-time">Part-time</option>
+                                        <option value="contract">Contract</option>
+                                        <option value="temporary">Temporary</option>
+                                        <option value="internship">Internship</option>
+                                        <option value="volunteer">Volunteer</option>
+                                    </select>
+                                </div>
+                            </>
+                        )}
+
                         <div className={`${styles.formGroup} ${styles.fullWidth}`}>
                             <label className={styles.label}>Ad title</label>
                             <input type="text" className={styles.input} value={adTitle} onChange={(e) => setAdTitle(e.target.value)} />
@@ -263,6 +443,9 @@ export default function PostAdPage() {
                         <div className={styles.stepNumber}>2</div>
                         <h2>Media</h2>
                     </div>
+                    <div className={styles.mediaHelpText}>
+                        Include pictures with different angles and details. You can upload a maximum of 30 photos.
+                    </div>
                     <div className={styles.mediaGrid}>
                         {[...Array(10)].map((_, idx) => (
                             <div key={idx} className={`${styles.mediaSlot} ${styles.mediaSlotEmpty}`}>
@@ -271,6 +454,40 @@ export default function PostAdPage() {
                         ))}
                     </div>
                     <button className={styles.promoMainBtn} style={{ width: 'auto', padding: '10px 24px', marginTop: '1.5rem' }}>Select Images</button>
+
+                    <div className={styles.mediaExtraFields}>
+                        <div className={styles.formGroup}>
+                            <label className={styles.label}>YouTube Video (optional)</label>
+                            <input
+                                type="text"
+                                className={styles.input}
+                                placeholder="Example: http://www.youtube.com/watch?v=your-video-id"
+                                value={youtubeVideo}
+                                onChange={(e) => setYoutubeVideo(e.target.value)}
+                            />
+                        </div>
+                        <div className={styles.formGroup}>
+                            <label className={styles.checkboxOption}>
+                                <input
+                                    type="checkbox"
+                                    className={styles.checkboxInput}
+                                    checked={websiteUrlEnabled}
+                                    onChange={(e) => setWebsiteUrlEnabled(e.target.checked)}
+                                />
+                                <span>Link to your website ($9.95)</span>
+                            </label>
+                            {websiteUrlEnabled && (
+                                <input
+                                    type="text"
+                                    className={styles.input}
+                                    placeholder="Enter your website URL"
+                                    style={{ marginTop: '8px' }}
+                                    value={websiteUrl}
+                                    onChange={(e) => setWebsiteUrl(e.target.value)}
+                                />
+                            )}
+                        </div>
+                    </div>
                 </section>
 
                 <section className={styles.card}>
@@ -280,8 +497,26 @@ export default function PostAdPage() {
                     </div>
                     <div className={styles.locationWrapper}>
                         <div className={styles.locationFields}>
-                            <label className={styles.label}>Postal code or street address</label>
-                            <input type="text" className={styles.input} defaultValue="Toronto, ON" />
+                            <div className={styles.formGroup}>
+                                <label className={styles.label}>Postal code or street address</label>
+                                <input type="text" className={styles.input} defaultValue="Toronto, ON" />
+                            </div>
+
+                            <div className={styles.privateToggleWrapper}>
+                                <div className={styles.toggleIcon}>🔒</div>
+                                <div className={styles.toggleText}>
+                                    <strong>Keep location private</strong>
+                                    <span>Only an approximate location will be shown on your listing</span>
+                                </div>
+                                <label className={styles.switch}>
+                                    <input
+                                        type="checkbox"
+                                        checked={keepLocationPrivate}
+                                        onChange={(e) => setKeepLocationPrivate(e.target.checked)}
+                                    />
+                                    <span className={styles.slider}></span>
+                                </label>
+                            </div>
                         </div>
                         <div className={styles.mapContainer}>
                             <img src="https://api.mapbox.com/styles/v1/mapbox/streets-v11/static/-79.3832,43.6532,12,0/600x400?access_token=pk.eyJ1IjoiYm9vdHN0cmFwIiwiYSI6ImNrYmt" alt="Map" className={styles.mapImg} />
@@ -294,15 +529,21 @@ export default function PostAdPage() {
                         <div className={styles.stepNumber}>4</div>
                         <h2>Price</h2>
                     </div>
-                    <div className={styles.radioGroup}>
+                    <div className={styles.priceOptions}>
                         <label className={styles.radioOption}>
                             <input type="radio" name="price" value="amount" checked={priceType === "amount"} onChange={() => setPriceType("amount")} />
-                            <span>$</span>
-                            <input type="text" className={styles.input} style={{ width: '120px' }} disabled={priceType !== "amount"} value={priceAmount} onChange={(e) => setPriceAmount(e.target.value)} />
+                            <span className={styles.priceInputWrapper}>
+                                <span className={styles.currencySymbol}>$</span>
+                                <input type="text" className={styles.input} style={{ width: '150px' }} disabled={priceType !== "amount"} value={priceAmount} onChange={(e) => setPriceAmount(e.target.value)} />
+                            </span>
                         </label>
                         <label className={styles.radioOption}>
-                            <input type="radio" name="price" value="free" checked={priceType === "free"} onChange={() => setPriceType("free")} />
-                            <span>Free</span>
+                            <input type="radio" name="price" value="contact" checked={priceType === "contact"} onChange={() => setPriceType("contact")} />
+                            <span>Please Contact</span>
+                        </label>
+                        <label className={styles.radioOption}>
+                            <input type="radio" name="price" value="swap" checked={priceType === "swap"} onChange={() => setPriceType("swap")} />
+                            <span>Swap/Trade</span>
                         </label>
                     </div>
                 </section>
@@ -314,9 +555,63 @@ export default function PostAdPage() {
                     </div>
                     <div className={styles.formGrid}>
                         <div className={styles.formGroup}>
-                            <label className={styles.label}>Email</label>
-                            <input type="email" className={styles.input} value={email} readOnly style={{ background: '#f1f5f9' }} />
+                            <label className={styles.label}>Phone number (optional)</label>
+                            <input
+                                type="tel"
+                                className={styles.input}
+                                placeholder="e.g. 123 456 7890"
+                                value={phone}
+                                onChange={(e) => setPhone(e.target.value)}
+                            />
+                            <span className={styles.inputSubtext}>Your phone number will show up on your Ad.</span>
                         </div>
+                        <div className={styles.formGroup}>
+                            <label className={styles.label}>Email</label>
+                            <input type="email" className={styles.input} value={email} readOnly style={{ background: '#f8fafc' }} />
+                            <span className={styles.inputSubtext}>Your email address will not be shared with others.</span>
+                        </div>
+                    </div>
+                </section>
+
+                <section className={`${styles.card} ${styles.boostCard}`}>
+                    <div className={styles.stepHeader}>
+                        <div className={styles.stepNumber}>6</div>
+                        <div className={styles.boostHeaderInfo}>
+                            <h2>Boost Your Ad</h2>
+                            <span className={styles.badgePremium}>NEW</span>
+                        </div>
+                    </div>
+                    <div className={styles.boostContent}>
+                        <p className={styles.boostDescription}>
+                            Get up to 10x more views by boosting your ad. Select a plan that fits your needs.
+                        </p>
+                        <div className={styles.formGroup}>
+                            <label className={styles.label}>Select a Boost Plan</label>
+                            <select
+                                className={`${styles.select} ${styles.boostSelect}`}
+                                value={boostPlan}
+                                onChange={(e) => setBoostPlan(e.target.value)}
+                            >
+                                <option value="">No Boost - Free</option>
+                                {boostPlans.map((plan) => (
+                                    <option key={plan.id} value={plan.id}>
+                                        {plan.label}
+                                    </option>
+                                ))}
+                            </select>
+                        </div>
+                        {boostPlan && (
+                            <div className={styles.boostValueProp}>
+                                <div className={styles.valueItem}>
+                                    <span className={styles.valueIcon}>✓</span>
+                                    <span>Featured placement on top of results</span>
+                                </div>
+                                <div className={styles.valueItem}>
+                                    <span className={styles.valueIcon}>✓</span>
+                                    <span>High visibility badge</span>
+                                </div>
+                            </div>
+                        )}
                     </div>
                 </section>
 
