@@ -96,13 +96,10 @@
     margin-bottom: 32px;
 }
 
-.ctcBrand {
-    background: #3730a3;
-    color: white;
-    padding: 8px 12px;
-    border-radius: 8px;
-    font-weight: 800;
-    font-size: 1.1rem;
+.promoLogo {
+    height: 48px;
+    width: auto;
+    object-fit: contain;
 }
 
 .promoText {
@@ -346,6 +343,7 @@
         align-items: center;
     }
 }
+
 /* New Styles for Messages & Orders */
 .messageList {
     display: flex;
@@ -475,13 +473,23 @@
     text-transform: uppercase;
 }
 
-.statusDelivered { background: #dcfce7; color: #166534; }
-.statusShipped { background: #e0f2fe; color: #075985; }
-.statusPending { background: #fef3c7; color: #92400e; }
+.statusDelivered {
+    background: #dcfce7;
+    color: #166534;
+}
+
+.statusShipped {
+    background: #e0f2fe;
+    color: #075985;
+}
+
+.statusPending {
+    background: #fef3c7;
+    color: #92400e;
+}
 
 .orderPrice {
     font-weight: 700;
     color: #1e293b;
     font-size: 1.1rem;
 }
-

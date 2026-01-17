@@ -29,6 +29,12 @@
     color: #1a1a1a;
 }
 
+.logoImg {
+    height: 40px;
+    width: auto;
+    object-fit: contain;
+}
+
 .logoIcon {
     background: var(--primary);
     color: white;

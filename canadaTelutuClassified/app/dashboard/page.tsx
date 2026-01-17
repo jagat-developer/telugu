@@ -68,7 +68,7 @@ export default function DashboardPage() {
                             <h2>My Messages</h2>
                         </div>
                         <div className={styles.promoBanner}>
-                            <div className={styles.ctcBrand}>cTc</div>
+                            <img src="/logo.png" alt="cTc Logo" className={styles.promoLogo} />
                             <div className={styles.promoText}>
                                 <strong>Chat on the go</strong>
                                 <span>Get new message alerts and chat in real time on the app</span>

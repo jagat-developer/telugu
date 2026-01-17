@@ -26,8 +26,7 @@ export default function Navbar() {
             <div className={styles.container}>
                 <div className={styles.left}>
                     <NextLink href="/" className={styles.logo}>
-                        <div className={styles.logoIcon}>C</div>
-                        <span>Canada Telugu Classifieds</span>
+                        <img src="/logo.png" alt="Canada Telugu Classifieds Logo" className={styles.logoImg} />
                     </NextLink>
                 </div>
 
