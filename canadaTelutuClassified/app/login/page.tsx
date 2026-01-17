@@ -3,9 +3,21 @@
 import { useState } from "react";
 import Link from "next/link";
 import styles from "./page.module.css";
+import { useAppContext } from "@/context/AppContext";
+import { useRouter } from "next/navigation";
 
 export default function LoginPage() {
     const [showPassword, setShowPassword] = useState(false);
+    const [email, setEmail] = useState("");
+    const { login } = useAppContext();
+    const router = useRouter();
+
+    const handleSubmit = (e: React.FormEvent) => {
+        e.preventDefault();
+        // Mock login
+        login(email, email.split("@")[0].toUpperCase());
+        router.push("/");
+    };
 
     return (
         <section className={styles.loginSection}>
@@ -15,7 +27,7 @@ export default function LoginPage() {
                     <p>Enter your details to manage your listings and profile.</p>
                 </div>
 
-                <form className={styles.form} onSubmit={(e) => e.preventDefault()}>
+                <form className={styles.form} onSubmit={handleSubmit}>
                     <div className={styles.inputGroup}>
                         <div className={styles.labelRow}>
                             <label className={styles.label}>Email or Username</label>
@@ -25,6 +37,9 @@ export default function LoginPage() {
                                 type="text"
                                 className={styles.input}
                                 placeholder="e.g. reddy.k@example.com"
+                                value={email}
+                                onChange={(e) => setEmail(e.target.value)}
+                                required
                             />
                         </div>
                     </div>
@@ -41,6 +56,7 @@ export default function LoginPage() {
                                 type={showPassword ? "text" : "password"}
                                 className={styles.input}
                                 placeholder="Enter your password"
+                                required
                             />
                             <button
                                 type="button"

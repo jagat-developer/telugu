@@ -1,0 +1,227 @@
+.sidebar {
+    background: #fff;
+    border-radius: 12px;
+    padding: 24px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03);
+}
+
+.header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 24px;
+}
+
+.header h3 {
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: #212529;
+}
+
+.clearAll {
+    color: #2563eb;
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+
+.group {
+    border-bottom: 1px solid #f1f3f5;
+    padding-bottom: 20px;
+    margin-bottom: 20px;
+}
+
+.group:last-child {
+    border-bottom: none;
+}
+
+.groupHeader {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    cursor: pointer;
+}
+
+.groupHeader h4 {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: #212529;
+}
+
+.chevron {
+    color: #adb5bd;
+    transition: transform 0.2s;
+}
+
+.chevron.expanded {
+    transform: rotate(180deg);
+}
+
+.categoryNav {
+    display: flex;
+    flex-direction: column;
+}
+
+.navItem {
+    display: block;
+    padding: 6px 0;
+    color: #495057;
+    text-decoration: none;
+    font-size: 0.9rem;
+    transition: color 0.1s;
+    line-height: 1.4;
+}
+
+.navItem:hover {
+    color: #2563eb;
+    text-decoration: underline;
+}
+
+.level0 {
+    font-weight: 500;
+    margin-bottom: 4px;
+}
+
+.level1 {
+    padding-left: 12px;
+}
+
+.level2 {
+    padding-left: 24px;
+}
+
+.level3 {
+    padding-left: 36px;
+    font-weight: 600;
+    color: #212529;
+    background: #f8f9fa;
+    border-radius: 4px;
+    padding-top: 4px;
+    padding-bottom: 4px;
+    margin-left: -4px;
+    padding-left: 40px;
+}
+
+.activeLink {
+    color: #2563eb !important;
+    font-weight: 700;
+}
+
+.groupContent {
+    margin-top: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.radioLabel,
+.checkboxLabel {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 0.9rem;
+    color: #495057;
+    cursor: pointer;
+    position: relative;
+}
+
+/* Custom Radio */
+.radioLabel input {
+    position: absolute;
+    opacity: 0;
+}
+
+.radioCircle {
+    width: 18px;
+    height: 18px;
+    border: 2px solid #dee2e6;
+    border-radius: 50%;
+    display: inline-block;
+    transition: all 0.2s;
+}
+
+.radioLabel input:checked~.radioCircle {
+    border-color: #2563eb;
+    background: radial-gradient(circle, #2563eb 40%, transparent 50%);
+}
+
+/* Custom Checkbox */
+.checkboxLabel input {
+    position: absolute;
+    opacity: 0;
+}
+
+.checkmark {
+    width: 18px;
+    height: 18px;
+    border: 2px solid #dee2e6;
+    border-radius: 4px;
+    display: inline-block;
+    transition: all 0.2s;
+}
+
+.checkboxLabel input:checked~.checkmark {
+    border-color: #2563eb;
+    background: #2563eb;
+}
+
+.checkboxLabel input:checked~.checkmark::after {
+    content: "";
+    position: absolute;
+    left: 6px;
+    top: 2px;
+    width: 4px;
+    height: 8px;
+    border: solid white;
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+}
+
+.searchField {
+    display: flex;
+    align-items: center;
+    background: #f8f9fa;
+    border-radius: 6px;
+    padding: 8px 12px;
+    gap: 10px;
+}
+
+.searchField input {
+    border: none;
+    background: transparent;
+    width: 100%;
+    font-size: 0.85rem;
+    outline: none;
+}
+
+.priceInputs {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.priceField {
+    display: flex;
+    align-items: center;
+    background: #f8f9fa;
+    border-radius: 6px;
+    padding: 8px 12px;
+    flex: 1;
+    gap: 4px;
+}
+
+.priceField span {
+    color: #adb5bd;
+    font-size: 0.85rem;
+}
+
+.priceField input {
+    border: none;
+    background: transparent;
+    width: 100%;
+    font-size: 0.85rem;
+    outline: none;
+}
+
+.dash {
+    color: #adb5bd;
+}

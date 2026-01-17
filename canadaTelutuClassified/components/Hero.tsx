@@ -1,8 +1,21 @@
 "use client";
 
+import { useState } from "react";
+import { useRouter } from "next/navigation";
 import styles from "./Hero.module.css";
 
 export default function Hero() {
+    const [query, setQuery] = useState("");
+    const router = useRouter();
+
+    const handleSearch = () => {
+        if (query.trim()) {
+            router.push(`/real-estate?q=${encodeURIComponent(query)}`);
+        } else {
+            router.push("/real-estate");
+        }
+    };
+
     return (
         <section className={styles.hero}>
             <div className={styles.overlay}></div>
@@ -13,7 +26,14 @@ export default function Hero() {
                 <div className={styles.searchContainer}>
                     <div className={styles.searchInputWrapper}>
                         <span className={styles.searchIcon}>🔍</span>
-                        <input type="text" placeholder="What are you looking for?" className={styles.input} />
+                        <input
+                            type="text"
+                            placeholder="What are you looking for?"
+                            className={styles.input}
+                            value={query}
+                            onChange={(e) => setQuery(e.target.value)}
+                            onKeyDown={(e) => e.key === "Enter" && handleSearch()}
+                        />
                     </div>
                     <div className={styles.divider}></div>
                     <div className={styles.locationWrapper}>
@@ -24,7 +44,7 @@ export default function Hero() {
                             <option>Calgary, AB</option>
                         </select>
                     </div>
-                    <button className={styles.searchButton}>Search</button>
+                    <button className={styles.searchButton} onClick={handleSearch}>Search</button>
                 </div>
             </div>
         </section>

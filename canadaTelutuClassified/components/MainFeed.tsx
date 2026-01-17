@@ -1,16 +1,13 @@
-import styles from "./MainFeed.module.css";
-import ListingCard from "./ListingCard";
+"use client";
 
-const freshFinds = [
-    { id: "5", image: "/listing-3.png", price: "$1,200", title: "Gaming PC - High Specs", location: "Markham, ON", time: "15m ago" },
-    { id: "6", image: "/listing-1.png", price: "$850/mo", title: "Room for Rent near College", location: "North York, ON", time: "1h ago" },
-    { id: "7", image: "/listing-4.png", price: "$800", title: "Nike Sneakers Size 10", location: "Toronto, ON", time: "3h ago" },
-    { id: "8", image: "/listing-2.png", price: "$12,000", title: "2015 Toyota Corolla", location: "Scarborough, ON", time: "2h ago" },
-    { id: "9", image: "/listing-1.png", price: "$500", title: "iPhone 13 Pro Max", location: "Mississauga, ON", time: "6h ago" },
-    { id: "10", image: "/listing-3.png", price: "$300", title: "Used Sofa Set", location: "Brampton, ON", time: "1d ago" },
-];
+import styles from "./MainFeed.module.css";
+import ListingCardV2 from "./ListingCardV2";
+import { useAppContext } from "@/context/AppContext";
 
 export default function MainFeed() {
+    const { listings } = useAppContext();
+    const freshFinds = listings.slice(0, 6);
+
     return (
         <section className={styles.section}>
             <div className="container">
@@ -62,8 +59,8 @@ export default function MainFeed() {
                         </div>
 
                         <div className={styles.grid}>
-                            {freshFinds.map((item, idx) => (
-                                <ListingCard key={idx} {...item} />
+                            {freshFinds.map((item) => (
+                                <ListingCardV2 key={item.id} {...item} />
                             ))}
                         </div>
 

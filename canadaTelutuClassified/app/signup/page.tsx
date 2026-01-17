@@ -3,9 +3,22 @@
 import { useState } from "react";
 import Link from "next/link";
 import styles from "./page.module.css";
+import { useAppContext } from "@/context/AppContext";
+import { useRouter } from "next/navigation";
 
 export default function SignupPage() {
     const [showPassword, setShowPassword] = useState(false);
+    const [name, setName] = useState("");
+    const [email, setEmail] = useState("");
+    const { login } = useAppContext();
+    const router = useRouter();
+
+    const handleSubmit = (e: React.FormEvent) => {
+        e.preventDefault();
+        // Mock signup (just logins)
+        login(email, name);
+        router.push("/");
+    };
 
     return (
         <section className={styles.signupSection}>
@@ -29,7 +42,7 @@ export default function SignupPage() {
                     <span className={styles.dividerText}>or</span>
                 </div>
 
-                <form className={styles.form} onSubmit={(e) => e.preventDefault()}>
+                <form className={styles.form} onSubmit={handleSubmit}>
                     <div className={styles.inputGroup}>
                         <label className={styles.label}>Full Name</label>
                         <div className={styles.inputWrapper}>
@@ -37,6 +50,9 @@ export default function SignupPage() {
                                 type="text"
                                 className={styles.input}
                                 placeholder="e.g., Ravi Kumar"
+                                value={name}
+                                onChange={(e) => setName(e.target.value)}
+                                required
                             />
                         </div>
                     </div>
@@ -48,6 +64,9 @@ export default function SignupPage() {
                                 type="email"
                                 className={styles.input}
                                 placeholder="name@example.com"
+                                value={email}
+                                onChange={(e) => setEmail(e.target.value)}
+                                required
                             />
                         </div>
                     </div>
@@ -59,6 +78,7 @@ export default function SignupPage() {
                                 type={showPassword ? "text" : "password"}
                                 className={styles.input}
                                 placeholder="Enter a strong password"
+                                required
                             />
                             <button
                                 type="button"
@@ -83,13 +103,13 @@ export default function SignupPage() {
 
                     <div className={styles.checkboxContainer}>
                         <div className={styles.checkboxRow}>
-                            <input type="checkbox" id="terms" className={styles.checkbox} />
+                            <input type="checkbox" id="terms" className={styles.checkbox} required />
                             <label htmlFor="terms" className={styles.checkboxLabel}>
                                 I accept the <span className={styles.link}>Terms and Conditions</span> and represent that I am of legal age.
                             </label>
                         </div>
                         <div className={styles.checkboxRow}>
-                            <input type="checkbox" id="privacy" className={styles.checkbox} />
+                            <input type="checkbox" id="privacy" className={styles.checkbox} required />
                             <label htmlFor="privacy" className={styles.checkboxLabel}>
                                 I have read and agree to the <span className={styles.link}>Privacy Policy</span> regarding my data.
                             </label>
