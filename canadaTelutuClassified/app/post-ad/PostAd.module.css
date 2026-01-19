@@ -500,6 +500,94 @@
 }
 
 /* Location Controls */
+/* Location & Contact Grid */
+.locationContactGrid {
+    display: grid;
+    grid-template-columns: 1fr 1px 1fr;
+    gap: 2rem;
+    margin-top: 1rem;
+}
+
+.verticalDivider {
+    background: #f1f5f9;
+    width: 1px;
+    height: 100%;
+}
+
+.formColumn {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+}
+
+.columnTitle {
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: #1e293b;
+    margin-bottom: 0.5rem;
+    padding-bottom: 0.75rem;
+    border-bottom: 1px solid #f1f5f9;
+}
+
+.locationInputWrapper {
+    display: flex;
+    align-items: center;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 0 1rem;
+}
+
+.locationIcon {
+    color: #475569;
+    margin-right: 0.5rem;
+}
+
+.locationInputWrapper .input {
+    background: transparent;
+    border: none;
+    padding-left: 0;
+}
+
+.mapPreviewWrapper {
+    position: relative;
+    height: 200px;
+    background: #f1f5f9;
+    border-radius: 8px;
+    overflow: hidden;
+    margin-top: 1rem;
+}
+
+.mapOverlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.1);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.setSpecificLocBtn {
+    background: white;
+    color: #1a202c;
+    padding: 10px 20px;
+    border-radius: 8px;
+    font-weight: 600;
+    font-size: 0.9rem;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+    cursor: pointer;
+    border: 1px solid #e2e8f0;
+    transition: all 0.2s;
+}
+
+.setSpecificLocBtn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+}
+
 .locationWrapper {
     display: flex;
     gap: 2rem;

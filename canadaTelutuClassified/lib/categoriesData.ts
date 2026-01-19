@@ -111,6 +111,7 @@ export const CATEGORIES: Category[] = [
             { label: "Tutors & Languages", subItems: [] },
             { label: "Wedding", subItems: [] },
             { label: "Travel & Vacations", subItems: [] },
+            { label: "Real Estate", subItems: ["Mortgage Agent", "Home Inspector"] },
             { label: "Other", subItems: [] }
         ]
     },

@@ -6,8 +6,8 @@ import Link from "next/link";
 import CategoryPopup from "./CategoryPopup";
 
 const shortcuts = [
-    { id: "housing", title: "Real Estate", icon: "🏠", type: "popup" },
     { id: "buysell", title: "Buy/Sell", icon: "🛒", type: "popup" },
+    { id: "housing", title: "Real Estate", icon: "🏠", type: "popup" },
     { id: "services", title: "Services", icon: "🛠️", type: "popup" },
     { id: "jobs", title: "Jobs", icon: "💼", type: "popup" },
     { id: "events", title: "Events", icon: "📅", type: "popup" },

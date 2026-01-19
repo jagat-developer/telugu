@@ -36,8 +36,10 @@ export default function PostAdPage() {
     const [priceAmount, setPriceAmount] = useState("");
 
     // Contact
+    const [contactName, setContactName] = useState("John Doe");
     const [phone, setPhone] = useState("");
     const [email, setEmail] = useState("contact.startupapps@gmail.com");
+    const [hidePhone, setHidePhone] = useState(false);
 
     const [boostPlan, setBoostPlan] = useState("");
 
@@ -151,6 +153,8 @@ export default function PostAdPage() {
             websiteUrl: websiteUrlEnabled ? websiteUrl : "",
             keepLocationPrivate,
             phone: phone || "Not provided",
+            hidePhone,
+            contactName,
             jobOfferedBy: selectedCatId === "jobs" ? jobOfferedBy : undefined,
             companyName: selectedCatId === "jobs" ? companyName : undefined,
             jobType: selectedCatId === "jobs" ? jobType : undefined,
@@ -435,6 +439,32 @@ export default function PostAdPage() {
                             <label className={styles.label}>Description</label>
                             <textarea className={styles.textarea} style={{ minHeight: '150px' }} value={description} onChange={(e) => setDescription(e.target.value)}></textarea>
                         </div>
+
+                        <div className={`${styles.formGroup} ${styles.fullWidth}`}>
+                            <label className={styles.label}>Tags (optional)</label>
+                            <div className={styles.tagInputWrapper}>
+                                <input
+                                    type="text"
+                                    className={styles.input}
+                                    placeholder="Add a tag..."
+                                    value={tagInput}
+                                    onChange={(e) => setTagInput(e.target.value)}
+                                    onKeyDown={(e) => e.key === "Enter" && handleAddTag()}
+                                />
+                                <button className={styles.addTagBtn} onClick={handleAddTag}>Add</button>
+                            </div>
+                            <div className={styles.tagList}>
+                                {tags.map((tag, index) => (
+                                    <span key={index} className={styles.tagChip}>
+                                        {tag}
+                                        <button className={styles.removeTagBtn} onClick={() => setTags(tags.filter((_, i) => i !== index))}>
+                                            ×
+                                        </button>
+                                    </span>
+                                ))}
+                            </div>
+                            <span className={styles.inputSubtext}>Add up to 5 tags to help buyers find your ad.</span>
+                        </div>
                     </div>
                 </section>
 
@@ -493,40 +523,6 @@ export default function PostAdPage() {
                 <section className={styles.card}>
                     <div className={styles.stepHeader}>
                         <div className={styles.stepNumber}>3</div>
-                        <h2>Location</h2>
-                    </div>
-                    <div className={styles.locationWrapper}>
-                        <div className={styles.locationFields}>
-                            <div className={styles.formGroup}>
-                                <label className={styles.label}>Postal code or street address</label>
-                                <input type="text" className={styles.input} defaultValue="Toronto, ON" />
-                            </div>
-
-                            <div className={styles.privateToggleWrapper}>
-                                <div className={styles.toggleIcon}>🔒</div>
-                                <div className={styles.toggleText}>
-                                    <strong>Keep location private</strong>
-                                    <span>Only an approximate location will be shown on your listing</span>
-                                </div>
-                                <label className={styles.switch}>
-                                    <input
-                                        type="checkbox"
-                                        checked={keepLocationPrivate}
-                                        onChange={(e) => setKeepLocationPrivate(e.target.checked)}
-                                    />
-                                    <span className={styles.slider}></span>
-                                </label>
-                            </div>
-                        </div>
-                        <div className={styles.mapContainer}>
-                            <img src="https://api.mapbox.com/styles/v1/mapbox/streets-v11/static/-79.3832,43.6532,12,0/600x400?access_token=pk.eyJ1IjoiYm9vdHN0cmFwIiwiYSI6ImNrYmt" alt="Map" className={styles.mapImg} />
-                        </div>
-                    </div>
-                </section>
-
-                <section className={styles.card}>
-                    <div className={styles.stepHeader}>
-                        <div className={styles.stepNumber}>4</div>
                         <h2>Price</h2>
                     </div>
                     <div className={styles.priceOptions}>
@@ -550,32 +546,79 @@ export default function PostAdPage() {
 
                 <section className={styles.card}>
                     <div className={styles.stepHeader}>
-                        <div className={styles.stepNumber}>5</div>
-                        <h2>Contact Information</h2>
+                        <div className={styles.stepNumber}>4</div>
+                        <h2>Location & Contact</h2>
                     </div>
-                    <div className={styles.formGrid}>
-                        <div className={styles.formGroup}>
-                            <label className={styles.label}>Phone number (optional)</label>
-                            <input
-                                type="tel"
-                                className={styles.input}
-                                placeholder="e.g. 123 456 7890"
-                                value={phone}
-                                onChange={(e) => setPhone(e.target.value)}
-                            />
-                            <span className={styles.inputSubtext}>Your phone number will show up on your Ad.</span>
+
+                    <div className={styles.locationContactGrid}>
+                        {/* Left Column: Location */}
+                        <div className={styles.formColumn}>
+                            <h3 className={styles.columnTitle}>Location</h3>
+                            <div className={styles.formGroup}>
+                                <label className={styles.label}>City or Postal Code</label>
+                                <div className={styles.locationInputWrapper}>
+                                    <span className={styles.locationIcon}>📍</span>
+                                    <input type="text" className={styles.input} defaultValue="Toronto, ON" />
+                                </div>
+                            </div>
+
+                            <div className={styles.mapPreviewWrapper}>
+                                <img src="https://api.mapbox.com/styles/v1/mapbox/streets-v11/static/-79.3832,43.6532,12,0/600x400?access_token=pk.eyJ1IjoiYm9vdHN0cmFwIiwiYSI6ImNrYmt" alt="Map" className={styles.mapImg} />
+                                <div className={styles.mapOverlay}>
+                                    <button className={styles.setSpecificLocBtn}>Set specific location</button>
+                                </div>
+                            </div>
                         </div>
-                        <div className={styles.formGroup}>
-                            <label className={styles.label}>Email</label>
-                            <input type="email" className={styles.input} value={email} readOnly style={{ background: '#f8fafc' }} />
-                            <span className={styles.inputSubtext}>Your email address will not be shared with others.</span>
+
+                        {/* Middle Divider (Visual) */}
+                        <div className={styles.verticalDivider}></div>
+
+                        {/* Right Column: Contact Info */}
+                        <div className={styles.formColumn}>
+                            <h3 className={styles.columnTitle}>Contact Info</h3>
+                            <div className={styles.formGroup}>
+                                <label className={styles.label}>Contact Name</label>
+                                <input
+                                    type="text"
+                                    className={styles.input}
+                                    value={contactName}
+                                    onChange={(e) => setContactName(e.target.value)}
+                                />
+                            </div>
+                            <div className={styles.formGroup}>
+                                <label className={styles.label}>Email</label>
+                                <input type="email" className={styles.input} value={email} readOnly style={{ background: '#f8fafc' }} />
+                                <span className={styles.inputSubtext}>Your email address will not be shared with others.</span>
+                            </div>
+                            <div className={styles.formGroup}>
+                                <label className={styles.label}>Phone Number</label>
+                                <input
+                                    type="tel"
+                                    className={styles.input}
+                                    placeholder="(555) 000-0000"
+                                    value={phone}
+                                    onChange={(e) => setPhone(e.target.value)}
+                                />
+                                <span className={styles.inputSubtext}>Your phone number will show up on your Ad.</span>
+                            </div>
+                            <div className={styles.formGroup} style={{ marginTop: '0.5rem' }}>
+                                <label className={styles.checkboxOption}>
+                                    <input
+                                        type="checkbox"
+                                        className={styles.checkboxInput}
+                                        checked={hidePhone}
+                                        onChange={(e) => setHidePhone(e.target.checked)}
+                                    />
+                                    <span>Hide phone number on listing</span>
+                                </label>
+                            </div>
                         </div>
                     </div>
                 </section>
 
                 <section className={`${styles.card} ${styles.boostCard}`}>
                     <div className={styles.stepHeader}>
-                        <div className={styles.stepNumber}>6</div>
+                        <div className={styles.stepNumber}>5</div>
                         <div className={styles.boostHeaderInfo}>
                             <h2>Boost Your Ad</h2>
                             <span className={styles.badgePremium}>NEW</span>
