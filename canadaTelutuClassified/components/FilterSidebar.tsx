@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import styles from "./FilterSidebar.module.css";
-import { findCategoryPath, CATEGORIES } from "@/lib/categoriesData";
+import { findCategoryPath } from "@/lib/db/categories";
+import { useAppContext } from "@/context/AppContext";
 import Link from "next/link";
 
 interface FilterSidebarProps {
@@ -10,8 +11,9 @@ interface FilterSidebarProps {
 }
 
 export default function FilterSidebar({ currentQuery = "" }: FilterSidebarProps) {
+    const { categories } = useAppContext();
     const [expandedGroups, setExpandedGroups] = useState<string[]>(["category", "location", "price", "condition"]);
-    const path = findCategoryPath(currentQuery);
+    const path = findCategoryPath(categories, currentQuery);
 
     const toggleGroup = (group: string) => {
         setExpandedGroups(prev =>
@@ -29,7 +31,7 @@ export default function FilterSidebar({ currentQuery = "" }: FilterSidebarProps)
                     <Link href="/real-estate" className={`${styles.navItem} ${styles.level0} ${!currentQuery ? styles.activeLink : ""}`}>
                         All Categories
                     </Link>
-                    {CATEGORIES.map(cat => (
+                    {categories.map(cat => (
                         <Link
                             key={cat.id}
                             href={`/real-estate?q=${cat.label}`}
@@ -70,7 +72,7 @@ export default function FilterSidebar({ currentQuery = "" }: FilterSidebarProps)
                 {/* SubItems or Sibling SubItems */}
                 {path.subCategory && (
                     <div className={styles.subItemsList}>
-                        {path.subCategory.subItems.map(item => (
+                        {path.subCategory.subItems?.map(item => (
                             <Link
                                 key={item}
                                 href={`/real-estate?q=${item}`}

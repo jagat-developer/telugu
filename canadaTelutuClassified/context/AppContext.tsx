@@ -2,21 +2,19 @@
 
 import React, { createContext, useContext, useState, useEffect } from "react";
 import { Listing, initialListings, ChatMessage, initialMessages, Order, initialOrders } from "@/lib/MockData";
-
-interface User {
-    name: string;
-    email: string;
-    isLoggedIn: boolean;
-}
+import { supabase } from "@/lib/supabase";
+import { getCategoriesTree, CategoryDto } from "@/lib/db/categories";
+import { User, Session } from "@supabase/supabase-js";
 
 interface AppContextType {
     user: User | null;
+    session: Session | null;
+    categories: CategoryDto[];
     listings: Listing[];
     favorites: string[];
     messages: ChatMessage[];
     orders: Order[];
-    login: (email: string, name: string) => void;
-    logout: () => void;
+    signOut: () => Promise<void>;
     toggleFavorite: (id: string) => void;
     addListing: (listing: Listing) => void;
     sendMessage: (content: string, sender?: string) => void;
@@ -26,19 +24,35 @@ const AppContext = createContext<AppContextType | undefined>(undefined);
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
     const [user, setUser] = useState<User | null>(null);
+    const [session, setSession] = useState<Session | null>(null);
+    const [categories, setCategories] = useState<CategoryDto[]>([]);
     const [listings, setListings] = useState<Listing[]>(initialListings);
-    const [favorites, setFavorites] = useState<string[]>(["r1", "r2"]);
+    const [favorites, setFavorites] = useState<string[]>([]);
     const [messages, setMessages] = useState<ChatMessage[]>(initialMessages);
     const [orders, setOrders] = useState<Order[]>(initialOrders);
 
-    // Initialize from localStorage
     useEffect(() => {
-        const savedUser = localStorage.getItem("user");
+        // Get initial session
+        supabase.auth.getSession().then(({ data: { session } }) => {
+            setSession(session);
+            setUser(session?.user ?? null);
+        });
+
+        // Listen for auth changes
+        const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+            setSession(session);
+            setUser(session?.user ?? null);
+        });
+
+        return () => subscription.unsubscribe();
+    }, []);
+
+    // Initialize from localStorage for non-auth state
+    useEffect(() => {
         const savedListings = localStorage.getItem("userListings");
         const savedFavorites = localStorage.getItem("favorites");
         const savedMessages = localStorage.getItem("messages");
 
-        if (savedUser) setUser(JSON.parse(savedUser));
         if (savedListings) {
             const parsed = JSON.parse(savedListings);
             setListings([...initialListings, ...parsed]);
@@ -47,15 +61,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         if (savedMessages) setMessages(JSON.parse(savedMessages));
     }, []);
 
-    const login = (email: string, name: string) => {
-        const newUser = { email, name, isLoggedIn: true };
-        setUser(newUser);
-        localStorage.setItem("user", JSON.stringify(newUser));
-    };
+    // Fetch Categories from Supabase
+    useEffect(() => {
+        getCategoriesTree()
+            .then(data => setCategories(data))
+            .catch(err => console.error("Failed to fetch categories:", err));
+    }, []);
 
-    const logout = () => {
-        setUser(null);
-        localStorage.removeItem("user");
+    const signOut = async () => {
+        await supabase.auth.signOut();
     };
 
     const toggleFavorite = (id: string) => {
@@ -69,7 +83,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     const addListing = (listing: Listing) => {
         setListings(prev => {
             const newest = [listing, ...prev];
-            // Only save user-added listings to localStorage to avoid duplicates of initial
             const userAdded = newest.filter(l => !initialListings.find(il => il.id === l.id));
             localStorage.setItem("userListings", JSON.stringify(userAdded));
             return newest;
@@ -95,12 +108,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     return (
         <AppContext.Provider value={{
             user,
+            session,
+            categories,
             listings,
             favorites,
             messages,
             orders,
-            login,
-            logout,
+            signOut,
             toggleFavorite,
             addListing,
             sendMessage

@@ -208,6 +208,18 @@
     text-decoration: none;
 }
 
+.errorMessage {
+    background: #fef2f2;
+    color: #dc2626;
+    padding: 12px;
+    border-radius: 10px;
+    font-size: 0.85rem;
+    font-weight: 500;
+    margin-bottom: 1.5rem;
+    text-align: center;
+    border: 1px solid #fee2e2;
+}
+
 .signupButton {
     width: 100%;
     background: #19A38F;

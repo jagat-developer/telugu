@@ -6,13 +6,12 @@ import Footer from "@/components/Footer";
 import styles from "./PostAd.module.css";
 import { useAppContext } from "@/context/AppContext";
 import { useRouter } from "next/navigation";
-import { CATEGORIES } from "@/lib/categoriesData";
 
 type Phase = "category" | "details";
 
 export default function PostAdPage() {
     const router = useRouter();
-    const { addListing } = useAppContext();
+    const { addListing, categories } = useAppContext();
 
     // Phase State
     const [phase, setPhase] = useState<Phase>("category");
@@ -90,8 +89,8 @@ export default function PostAdPage() {
     }, [selectedPromotions, boostPlan, websiteUrlEnabled, selectedCatId, jobOfferedBy]);
 
     const currentCategory = useMemo(() =>
-        CATEGORIES.find(c => c.id === selectedCatId),
-        [selectedCatId]);
+        categories.find(c => c.id === selectedCatId),
+        [selectedCatId, categories]);
 
     const subCategories = currentCategory?.subCategories || [];
     const currentSubCategory = useMemo(() =>
@@ -173,7 +172,7 @@ export default function PostAdPage() {
             </div>
 
             <div className={styles.categoryGrid}>
-                {CATEGORIES.map((cat) => (
+                {categories.map((cat) => (
                     <button
                         key={cat.id}
                         className={`${styles.catBtn} ${selectedCatId === cat.id ? styles.catBtnActive : ""}`}
@@ -222,7 +221,7 @@ export default function PostAdPage() {
                                                 className={styles.modalItem}
                                                 onClick={() => {
                                                     setSelectedSubCatLabel(sub.label);
-                                                    if (sub.subItems.length > 0) {
+                                                    if (sub.subItems?.length > 0) {
                                                         setModalLevel("subItem");
                                                     } else {
                                                         setIsModalOpen(false);
@@ -230,7 +229,7 @@ export default function PostAdPage() {
                                                 }}
                                             >
                                                 <span>{sub.label}</span>
-                                                {sub.subItems.length > 0 && <span className={styles.chevron}>›</span>}
+                                                {sub.subItems?.length > 0 && <span className={styles.chevron}>›</span>}
                                             </div>
                                         ))}
                                     </div>
