@@ -24,9 +24,9 @@ export default function ProfilePage() {
             <Navbar />
             <main className={styles.container}>
                 <div className={styles.profileHeader}>
-                    <div className={styles.avatarLarge}>{user.name[0]}</div>
+                    <div className={styles.avatarLarge}>{(user.user_metadata?.full_name || user.email || "U")[0].toUpperCase()}</div>
                     <div className={styles.headerInfo}>
-                        <h1>{user.name}</h1>
+                        <h1>{user.user_metadata?.full_name || user.email || "User"}</h1>
                         <p>Member since Jan 2024</p>
                     </div>
                 </div>
@@ -36,7 +36,7 @@ export default function ProfilePage() {
                         <h3>Account Details</h3>
                         <div className={styles.detail}>
                             <label>Full Name</label>
-                            <span>{user.name}</span>
+                            <span>{user.user_metadata?.full_name || "Not set"}</span>
                         </div>
                         <div className={styles.detail}>
                             <label>Email Address</label>

@@ -1,11 +1,14 @@
 
 import { supabase } from '@/lib/supabase';
+import { Database } from '@/lib/database.types';
 
-export interface CategoryDto {
-    id: string;
+type CategoryRow = Database['public']['Tables']['categories']['Row'];
+type SubCategoryRow = Database['public']['Tables']['sub_categories']['Row'];
+type ListingTypeRow = Database['public']['Tables']['listing_types']['Row'];
+
+export interface ListingTypeDto {
+    id: number;
     label: string;
-    icon: string | null;
-    subCategories?: SubCategoryDto[];
 }
 
 export interface SubCategoryDto {
@@ -15,9 +18,11 @@ export interface SubCategoryDto {
     listingTypes?: ListingTypeDto[];
 }
 
-export interface ListingTypeDto {
-    id: number;
+export interface CategoryDto {
+    id: string;
     label: string;
+    icon: string | null;
+    subCategories?: SubCategoryDto[];
 }
 
 /**
@@ -32,6 +37,7 @@ export async function getCategoriesTree(): Promise<CategoryDto[]> {
 
     if (catError) throw catError;
 
+    // We use listing_types(*) to fetch children in one go
     const { data: subCategories, error: subError } = await supabase
         .from('sub_categories')
         .select('*, listing_types(*)')
@@ -39,18 +45,21 @@ export async function getCategoriesTree(): Promise<CategoryDto[]> {
 
     if (subError) throw subError;
 
-    // Manual assembly in JS to create the tree structure
-    // (Supabase can do deep nesting but sometimes separate queries are easier to type/manage)
-
-    const tree: CategoryDto[] = categories.map((cat) => ({
-        ...cat,
-        subCategories: subCategories
+    const tree: CategoryDto[] = (categories || []).map((cat) => ({
+        id: cat.id,
+        label: cat.label,
+        icon: cat.icon,
+        subCategories: (subCategories || [])
             ?.filter((sub) => sub.category_id === cat.id)
             .map((sub) => ({
                 id: sub.id,
                 label: sub.label,
-                subItems: sub.listing_types?.map((t: any) => t.label).sort() || [],
-                listingTypes: sub.listing_types?.sort((a: any, b: any) => a.label.localeCompare(b.label))
+                subItems: sub.listing_types
+                    ? (sub.listing_types as ListingTypeRow[]).map(t => t.label).sort()
+                    : [],
+                listingTypes: sub.listing_types
+                    ? (sub.listing_types as ListingTypeRow[]).sort((a, b) => a.label.localeCompare(b.label))
+                    : []
             }))
             .sort((a, b) => a.label.localeCompare(b.label))
     }));

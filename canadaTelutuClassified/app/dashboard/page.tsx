@@ -27,7 +27,7 @@ function DashboardContent() {
 
     if (!user) return null;
 
-    const myListings = listings.filter(l => l.seller?.name === user.name);
+    const myListings = listings.filter(l => l.seller?.id === user.id || l.user_id === user.id);
     const favoriteListings = listings.filter(l => favorites.includes(l.id));
 
     const renderTabContent = () => {
@@ -172,14 +172,14 @@ function DashboardContent() {
                         </div>
                         <div className={styles.profileContent}>
                             <div className={styles.profileSide}>
-                                <div className={styles.avatarXLarge}>{user.name[0]}</div>
+                                <div className={styles.avatarXLarge}>{(user.user_metadata?.full_name || user.email || "U")[0].toUpperCase()}</div>
                                 <button className={styles.uploadBtn}>Upload profile photo</button>
                             </div>
                             <div className={styles.profileMain}>
                                 <div className={styles.profileField}>
                                     <label>Display Name</label>
                                     <div className={styles.fieldValue}>
-                                        <span>{user.name}</span>
+                                        <span>{user.user_metadata?.full_name || user.email || "User"}</span>
                                         <button className={styles.textBtn}>Edit</button>
                                     </div>
                                 </div>
