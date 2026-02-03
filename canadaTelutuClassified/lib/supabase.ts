@@ -5,13 +5,19 @@ import { Database } from './database.types';
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
 const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '';
 
-if (!supabaseUrl || !supabaseKey) {
+const isPlaceholder = !supabaseUrl || !supabaseKey;
+
+if (isPlaceholder) {
+    const errorMsg = 'Supabase environment variables are missing. Please set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY in your .env.local (development) or Firebase Console (App Hosting).';
     if (process.env.NODE_ENV === 'production') {
-        console.warn('Supabase environment variables are missing. If this is during build, it might be expected if the route is dynamic.');
+        // Log error to server/browser logs instead of crashing the build
+        console.error(errorMsg);
     } else {
-        // In development, it's better to log a reminder
-        console.warn('Missing Supabase environment variables. Please check your .env.local file.');
+        console.warn(errorMsg);
     }
 }
 
-export const supabase = createClient<Database>(supabaseUrl || 'https://placeholder.supabase.co', supabaseKey || 'placeholder');
+export const supabase = createClient<Database>(
+    supabaseUrl || 'https://placeholder-url-missing.supabase.co',
+    supabaseKey || 'placeholder-key-missing'
+);
