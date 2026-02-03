@@ -221,7 +221,7 @@ export default function PostAdPage() {
                                                 className={styles.modalItem}
                                                 onClick={() => {
                                                     setSelectedSubCatLabel(sub.label);
-                                                    if (sub.subItems?.length > 0) {
+                                                    if (sub.subItems && sub.subItems.length > 0) {
                                                         setModalLevel("subItem");
                                                     } else {
                                                         setIsModalOpen(false);
@@ -229,7 +229,7 @@ export default function PostAdPage() {
                                                 }}
                                             >
                                                 <span>{sub.label}</span>
-                                                {sub.subItems?.length > 0 && <span className={styles.chevron}>›</span>}
+                                                {sub.subItems && sub.subItems.length > 0 && <span className={styles.chevron}>›</span>}
                                             </div>
                                         ))}
                                     </div>
