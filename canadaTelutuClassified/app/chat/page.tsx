@@ -34,7 +34,7 @@ function ChatContent() {
         }
     };
 
-    if (!user?.isLoggedIn) {
+    if (!user) {
         return (
             <div className={styles.page}>
                 <div className={styles.container} style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '60vh' }}>

@@ -9,7 +9,9 @@ export interface Listing {
     category: string;
     badge?: "FEATURED" | "URGENT";
     actionType?: "Contact Seller" | "Apply Now" | "View Details";
+    user_id?: string;
     seller?: {
+        id?: string;
         name: string;
         initials: string;
         memberSince: string;
@@ -31,7 +33,9 @@ export const initialListings: Listing[] = [
         description: "Spacious 2 bedroom basement apartment available immediately. Newly renovated with modern appliances...",
         location: "Brampton, ON",
         actionType: "Contact Seller",
+        user_id: "u2",
         seller: {
+            id: "u2",
             name: "Ravi Kumar",
             initials: "RK",
             memberSince: "Feb 2022",
@@ -106,7 +110,9 @@ export const initialListings: Listing[] = [
         description: "Great condition ergonomic chair. Perfect for home office...",
         location: "Toronto, ON",
         actionType: "Contact Seller",
+        user_id: "u1",
         seller: {
+            id: "u1",
             name: "TEST USER",
             initials: "TU",
             memberSince: "Jan 2026",
