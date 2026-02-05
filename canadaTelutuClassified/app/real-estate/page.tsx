@@ -22,7 +22,7 @@ function RealEstateContent() {
 
     const filteredListings = listings.filter(l =>
         l.title.toLowerCase().includes(query.toLowerCase()) ||
-        l.description.toLowerCase().includes(query.toLowerCase()) ||
+        (l.description?.toLowerCase().includes(query.toLowerCase()) ?? false) ||
         l.category.toLowerCase().includes(query.toLowerCase())
     );
 
