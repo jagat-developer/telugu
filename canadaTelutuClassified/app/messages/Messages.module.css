@@ -1,0 +1,142 @@
+.page {
+    background-color: #f8fafc;
+    min-height: calc(100vh - 80px);
+    /* Subtract navbar height approx */
+    padding: 40px 20px;
+}
+
+.container {
+    max-width: 800px;
+    margin: 0 auto;
+}
+
+.header {
+    margin-bottom: 30px;
+}
+
+.header h1 {
+    font-size: 2rem;
+    color: #1e293b;
+    margin-bottom: 8px;
+}
+
+.header p {
+    color: #64748b;
+}
+
+.conversationList {
+    background: white;
+    border-radius: 12px;
+    box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+    border: 1px solid #e2e8f0;
+    overflow: hidden;
+}
+
+.conversationItem {
+    display: flex;
+    padding: 16px;
+    text-decoration: none;
+    color: inherit;
+    border-bottom: 1px solid #f1f5f9;
+    transition: background-color 0.2s;
+    align-items: center;
+    gap: 16px;
+}
+
+.conversationItem:last-child {
+    border-bottom: none;
+}
+
+.conversationItem:hover {
+    background-color: #f8fafc;
+}
+
+.avatar {
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    background: #5c62d6;
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 600;
+    font-size: 1.2rem;
+    flex-shrink: 0;
+    overflow: hidden;
+}
+
+.avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.content {
+    flex-grow: 1;
+    min-width: 0;
+    /* Important for ellipsis */
+}
+
+.topRow {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 4px;
+}
+
+.userName {
+    font-weight: 600;
+    color: #1e293b;
+}
+
+.time {
+    font-size: 0.8rem;
+    color: #94a3b8;
+}
+
+.listingTitle {
+    font-size: 0.9rem;
+    color: #5c62d6;
+    font-weight: 500;
+    margin-bottom: 4px;
+}
+
+.lastMessage {
+    font-size: 0.9rem;
+    color: #64748b;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.listingThumbnail {
+    width: 60px;
+    height: 60px;
+    border-radius: 8px;
+    object-fit: cover;
+    border: 1px solid #e2e8f0;
+}
+
+.loading,
+.emptyState {
+    text-align: center;
+    padding: 60px 20px;
+    background: white;
+    border-radius: 12px;
+    border: 1px solid #e2e8f0;
+}
+
+.emptyIcon {
+    font-size: 3rem;
+    margin-bottom: 16px;
+}
+
+.emptyState h3 {
+    font-size: 1.25rem;
+    color: #1e293b;
+    margin-bottom: 8px;
+}
+
+.emptyState p {
+    color: #64748b;
+}

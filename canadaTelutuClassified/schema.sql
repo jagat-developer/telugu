@@ -34,23 +34,47 @@ create table listings (
   description text,
   price numeric,
   currency text default 'CAD',
+  price_type text default 'amount', -- amount, free, contact, swap
   
-  -- Foreign Keys
-  category_id text references categories(id), -- Denormalized for easy filtering
-  sub_category_id bigint references sub_categories(id),
-  listing_type_id bigint references listing_types(id),
+  -- Category Hierarchy
+  category_id text references categories(id),
+  sub_category_label text, -- Store label for simplicity in some views
+  sub_item_label text,
   
-  -- Auth ownership
-  user_id uuid, -- references auth.users(id) -- Uncomment when Auth is ready
+  -- Form Metadata
+  ad_type text default 'offering', -- offering, wanted
+  for_sale_by text default 'owner', -- owner, business
+  item_condition text, -- new, used, etc
   
-  -- Media
+  -- Contact Info
+  contact_name text,
+  contact_phone text,
+  contact_email text,
+  hide_phone_on_ad boolean default false,
+  
+  -- Location
+  city text,
+  postal_code text,
+  latitude numeric,
+  longitude numeric,
+  
+  -- Ownership
+  user_id uuid references auth.users(id),
+  
+  -- Content & Media
   images text[],
+  tags text[],
+  youtube_video_url text,
+  website_url text,
   
   -- Dynamic attributes (bedrooms, kilometers, salary range)
   attributes jsonb default '{}'::jsonb,
   
+  -- System Fields
+  boost_plan text,
   status text default 'active', -- active, sold, expired
-  created_at timestamptz default now()
+  created_at timestamptz default now(),
+  updated_at timestamptz default now()
 );
 
 -- 3. Enable RLS
@@ -86,3 +110,119 @@ CREATE POLICY "Allow users to update their own listings" ON listings
 
 CREATE POLICY "Allow users to delete their own listings" ON listings
     FOR DELETE USING (auth.uid() = user_id);
+
+-- 5. Profiles Table
+CREATE TABLE IF NOT EXISTS public.profiles (
+  id uuid REFERENCES auth.users ON DELETE CASCADE NOT NULL PRIMARY KEY,
+  full_name text,
+  phone text,
+  avatar_url text,
+  updated_at timestamptz DEFAULT now(),
+  created_at timestamptz DEFAULT now()
+);
+
+-- Enable RLS for Profiles
+ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
+
+-- Profiles Policies
+DROP POLICY IF EXISTS "Public profiles are viewable by everyone." ON public.profiles;
+CREATE POLICY "Public profiles are viewable by everyone." ON public.profiles
+  FOR SELECT USING (true);
+
+DROP POLICY IF EXISTS "Users can update own profile." ON public.profiles;
+CREATE POLICY "Users can update own profile." ON public.profiles
+  FOR UPDATE USING (auth.uid() = id);
+
+-- 6. Trigger for automatic profile creation
+CREATE OR REPLACE FUNCTION public.handle_new_user()
+RETURNS trigger AS $$
+BEGIN
+  INSERT INTO public.profiles (id, full_name, phone)
+  VALUES (
+    new.id,
+    new.raw_user_meta_data->>'full_name',
+    new.phone
+  )
+  ON CONFLICT (id) DO NOTHING;
+  RETURN new;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
+
+-- Trigger execution for insert
+DROP TRIGGER IF EXISTS on_auth_user_created ON auth.users;
+CREATE TRIGGER on_auth_user_created
+  AFTER INSERT ON auth.users
+  FOR EACH ROW EXECUTE PROCEDURE public.handle_new_user();
+
+-- Trigger function for update
+CREATE OR REPLACE FUNCTION public.handle_update_user()
+RETURNS trigger AS $$
+BEGIN
+  UPDATE public.profiles
+  SET 
+    full_name = new.raw_user_meta_data->>'full_name',
+    phone = new.phone,
+    updated_at = now()
+  WHERE id = new.id;
+  RETURN new;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
+
+-- Trigger execution for update
+DROP TRIGGER IF EXISTS on_auth_user_updated ON auth.users;
+CREATE TRIGGER on_auth_user_updated
+  AFTER UPDATE ON auth.users
+  FOR EACH ROW EXECUTE PROCEDURE public.handle_update_user();
+
+-- 7. Chat System
+create table if not exists public.chat_rooms (
+  id uuid default gen_random_uuid() primary key,
+  listing_id uuid references listings(id) on delete set null,
+  buyer_id uuid references auth.users(id) not null,
+  seller_id uuid references auth.users(id) not null,
+  last_message text,
+  last_message_at timestamptz default now(),
+  created_at timestamptz default now(),
+  unique(listing_id, buyer_id, seller_id)
+);
+
+create table if not exists public.chat_messages (
+  id uuid default gen_random_uuid() primary key,
+  room_id uuid references chat_rooms(id) on delete cascade not null,
+  sender_id uuid references auth.users(id) not null,
+  content text not null,
+  is_read boolean default false,
+  created_at timestamptz default now()
+);
+
+-- RLS for Chat System
+alter table chat_rooms enable row level security;
+alter table chat_messages enable row level security;
+
+-- Chat Rooms: Only participants can view their rooms
+create policy "Users can view their own chat rooms" on chat_rooms
+  for select using (auth.uid() = buyer_id or auth.uid() = seller_id);
+
+-- Chat Messages: Only participants of the room can view/insert messages
+create policy "Users can view messages in their rooms" on chat_messages
+  for select using (
+    exists (
+      select 1 from chat_rooms
+      where id = chat_messages.room_id
+      and (buyer_id = auth.uid() or seller_id = auth.uid())
+    )
+  );
+
+create policy "Users can send messages in their rooms" on chat_messages
+  for insert with check (
+    auth.uid() = sender_id and
+    exists (
+      select 1 from chat_rooms
+      where id = chat_messages.room_id
+      and (buyer_id = auth.uid() or seller_id = auth.uid())
+    )
+  );
+
+-- Enable Realtime
+alter publication supabase_realtime add table chat_rooms;
+alter publication supabase_realtime add table chat_messages;

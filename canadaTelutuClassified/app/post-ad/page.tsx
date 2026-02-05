@@ -6,12 +6,15 @@ import Footer from "@/components/Footer";
 import styles from "./PostAd.module.css";
 import { useAppContext } from "@/context/AppContext";
 import { useRouter } from "next/navigation";
+import { supabase } from "@/lib/supabase";
 
 type Phase = "category" | "details";
 
 export default function PostAdPage() {
     const router = useRouter();
-    const { addListing, categories } = useAppContext();
+    const { user, addListing, categories, locations } = useAppContext();
+
+    const [isPublishing, setIsPublishing] = useState(false);
 
     // Phase State
     const [phase, setPhase] = useState<Phase>("category");
@@ -40,6 +43,11 @@ export default function PostAdPage() {
     const [email, setEmail] = useState("contact.startupapps@gmail.com");
     const [hidePhone, setHidePhone] = useState(false);
 
+    // Location
+    const [selectedProvinceCode, setSelectedProvinceCode] = useState("ON");
+    const [city, setCity] = useState("Toronto");
+    const [postalCode, setPostalCode] = useState("");
+
     const [boostPlan, setBoostPlan] = useState("");
 
     const boostPlans = [
@@ -62,6 +70,10 @@ export default function PostAdPage() {
     const [jobOfferedBy, setJobOfferedBy] = useState("individual");
     const [companyName, setCompanyName] = useState("");
     const [jobType, setJobType] = useState("");
+
+    // Media States
+    const [selectedImages, setSelectedImages] = useState<File[]>([]);
+    const [imagePreviews, setImagePreviews] = useState<string[]>([]);
 
     // Modal State
     const [isModalOpen, setIsModalOpen] = useState(false);
@@ -106,14 +118,7 @@ export default function PostAdPage() {
         return true;
     }, [selectedCatId, selectedSubCatLabel, subItems, selectedSubItemLabel]);
 
-    useEffect(() => {
-        if (isCategorySelectionComplete && phase === "category") {
-            const timer = setTimeout(() => {
-                setPhase("details");
-            }, 800);
-            return () => clearTimeout(timer);
-        }
-    }, [isCategorySelectionComplete, phase]);
+    // Removal of automatic transition effect
 
     const handleAddTag = () => {
         if (tagInput.trim() && tags.length < 5) {
@@ -122,46 +127,140 @@ export default function PostAdPage() {
         }
     };
 
-    const handlePublish = () => {
+    const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        if (e.target.files) {
+            const files = Array.from(e.target.files);
+            const newImages = [...selectedImages, ...files].slice(0, 10);
+            setSelectedImages(newImages);
+
+            const newPreviews = newImages.map(file => URL.createObjectURL(file));
+            setImagePreviews(newPreviews);
+        }
+    };
+
+    const removeImage = (index: number) => {
+        const newImages = selectedImages.filter((_, i) => i !== index);
+        const newPreviews = imagePreviews.filter((_, i) => i !== index);
+        setSelectedImages(newImages);
+        setImagePreviews(newPreviews);
+    };
+
+    const uploadImages = async (): Promise<string[]> => {
+        const urls: string[] = [];
+        for (const file of selectedImages) {
+            const fileExt = file.name.split('.').pop();
+            const fileName = `${Date.now()}-${Math.random().toString(36).substring(2)}.${fileExt}`;
+            const filePath = `${user!.id}/${fileName}`;
+
+            const { error: uploadError } = await supabase.storage
+                .from('listings')
+                .upload(filePath, file);
+
+            if (uploadError) {
+                console.error("Upload error:", uploadError);
+                continue;
+            }
+
+            const { data: { publicUrl } } = supabase.storage
+                .from('listings')
+                .getPublicUrl(filePath);
+
+            urls.push(publicUrl);
+        }
+        return urls;
+    };
+
+    const handlePublish = async () => {
+        if (!user) {
+            alert("Please log in to post an ad.");
+            return;
+        }
+        if (!selectedCatId) {
+            alert("Please select a category.");
+            return;
+        }
         if (!adTitle) {
             alert("Please enter an ad title.");
             return;
         }
 
-        const finalPrice = priceType === "amount" ? `$${priceAmount}` :
-            priceType === "free" ? "Free" :
-                priceType === "contact" ? "Please Contact" : "Swap/Trade";
+        setIsPublishing(true);
 
-        const newListing = {
-            id: `listing-${Date.now()}`,
-            image: "https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&q=80&w=800",
-            price: finalPrice,
-            time: "Just now",
-            title: adTitle,
-            description: description || "No description provided.",
-            location: "Toronto, ON",
-            category: currentCategory?.label || "Other",
-            subCategory: selectedSubCatLabel,
-            subItem: selectedSubItemLabel,
-            boostPlan: boostPlans.find(p => p.id === boostPlan)?.label || "None",
-            bedrooms,
-            bathrooms,
-            sqft,
-            additionalOptions,
-            youtubeVideo,
-            websiteUrl: websiteUrlEnabled ? websiteUrl : "",
-            keepLocationPrivate,
-            phone: phone || "Not provided",
-            hidePhone,
-            contactName,
-            jobOfferedBy: selectedCatId === "jobs" ? jobOfferedBy : undefined,
-            companyName: selectedCatId === "jobs" ? companyName : undefined,
-            jobType: selectedCatId === "jobs" ? jobType : undefined,
-            actionType: "Contact Seller" as const
-        };
+        try {
+            // 1. Upload Images first
+            const uploadedImageUrls = await uploadImages();
 
-        addListing(newListing);
-        router.push("/dashboard?tab=my-ads");
+            // 2. Collect category-specific attributes
+            const attributes: any = {};
+            if (selectedCatId === "housing") {
+                if (bedrooms) attributes.bedrooms = bedrooms;
+                if (bathrooms) attributes.bathrooms = bathrooms;
+                if (sqft) attributes.sqft = sqft;
+                if (additionalOptions.length > 0) attributes.additional_options = additionalOptions;
+            } else if (selectedCatId === "jobs") {
+                if (jobOfferedBy) attributes.job_offered_by = jobOfferedBy;
+                if (companyName) attributes.company_name = companyName;
+                if (jobType) attributes.job_type = jobType;
+            }
+
+            const listingData = {
+                user_id: user.id,
+                title: adTitle,
+                description: description,
+                price: priceType === "amount" ? (parseFloat(priceAmount) || 0) : null,
+                price_type: priceType,
+                category_id: selectedCatId,
+                sub_category_label: selectedSubCatLabel,
+                sub_item_label: selectedSubItemLabel,
+                ad_type: adType,
+                for_sale_by: forSaleBy,
+                item_condition: itemCondition,
+                contact_name: contactName,
+                contact_phone: phone,
+                contact_email: email,
+                hide_phone_on_ad: hidePhone,
+                city: city,
+                postal_code: postalCode,
+                province_code: selectedProvinceCode,
+                tags: tags,
+                images: uploadedImageUrls,
+                youtube_video_url: youtubeVideo,
+                website_url: websiteUrlEnabled ? websiteUrl : null,
+                boost_plan: boostPlan || null,
+                attributes: attributes,
+                status: 'active'
+            };
+
+            const { data, error } = await supabase
+                .from('listings')
+                .insert(listingData)
+                .select()
+                .single();
+
+            if (error) throw error;
+
+            // Also add to local state if needed (optional since we'll likely fetch from DB in dashboard)
+            addListing({
+                ...listingData,
+                id: data.id,
+                price: priceType === "amount" ? `$${priceAmount}` : priceType,
+                time: "Just now",
+                image: "https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&q=80&w=800", // Placeholder until images are uploaded
+                location: `${city}, ${selectedProvinceCode}`,
+                category: currentCategory?.label || "Other",
+                subCategory: selectedSubCatLabel,
+                subItem: selectedSubItemLabel,
+                actionType: "Contact Seller"
+            } as any);
+
+            alert("Ad published successfully!");
+            router.push("/dashboard?tab=my-ads");
+        } catch (error: any) {
+            console.error("Error publishing ad:", error);
+            alert("Failed to publish ad: " + error.message);
+        } finally {
+            setIsPublishing(false);
+        }
     };
 
     const renderPhase1 = () => (
@@ -266,8 +365,14 @@ export default function PostAdPage() {
             )}
 
             {isCategorySelectionComplete && phase === "category" && !isModalOpen && (
-                <div style={{ marginTop: '1.5rem', color: '#22c55e', fontSize: '0.9rem', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <span style={{ fontSize: '1.2rem' }}>✓</span> Category set. Transitioning to details...
+                <div style={{ marginTop: '2rem', display: 'flex', justifyContent: 'flex-end' }}>
+                    <button
+                        className={styles.primaryBtn}
+                        onClick={() => setPhase("details")}
+                        style={{ padding: '12px 32px', fontSize: '1rem' }}
+                    >
+                        Continue to Details →
+                    </button>
                 </div>
             )}
         </section>
@@ -476,13 +581,32 @@ export default function PostAdPage() {
                         Include pictures with different angles and details. You can upload a maximum of 30 photos.
                     </div>
                     <div className={styles.mediaGrid}>
-                        {[...Array(10)].map((_, idx) => (
-                            <div key={idx} className={`${styles.mediaSlot} ${styles.mediaSlotEmpty}`}>
-                                <span style={{ fontSize: '1.5rem', color: '#cbd5e1' }}>+</span>
+                        {imagePreviews.map((url, idx) => (
+                            <div key={idx} className={styles.mediaSlot}>
+                                <img src={url} alt={`Preview ${idx}`} className={styles.previewImg} />
+                                <button className={styles.removeImgBtn} onClick={() => removeImage(idx)}>×</button>
                             </div>
                         ))}
+                        {imagePreviews.length < 10 && (
+                            <label className={`${styles.mediaSlot} ${styles.mediaSlotEmpty}`}>
+                                <input
+                                    type="file"
+                                    multiple
+                                    accept="image/*"
+                                    onChange={handleImageChange}
+                                    style={{ display: 'none' }}
+                                />
+                                <span style={{ fontSize: '1.5rem', color: '#cbd5e1' }}>+</span>
+                            </label>
+                        )}
                     </div>
-                    <button className={styles.promoMainBtn} style={{ width: 'auto', padding: '10px 24px', marginTop: '1.5rem' }}>Select Images</button>
+                    <button
+                        className={styles.promoMainBtn}
+                        style={{ width: 'auto', padding: '10px 24px', marginTop: '1.5rem' }}
+                        onClick={() => document.querySelector<HTMLInputElement>('input[type="file"]')?.click()}
+                    >
+                        Select Images
+                    </button>
 
                     <div className={styles.mediaExtraFields}>
                         <div className={styles.formGroup}>
@@ -554,11 +678,39 @@ export default function PostAdPage() {
                         <div className={styles.formColumn}>
                             <h3 className={styles.columnTitle}>Location</h3>
                             <div className={styles.formGroup}>
-                                <label className={styles.label}>City or Postal Code</label>
+                                <label className={styles.label}>Province/State</label>
+                                <select
+                                    className={styles.select}
+                                    value={selectedProvinceCode}
+                                    onChange={(e) => setSelectedProvinceCode(e.target.value)}
+                                >
+                                    {locations.map(loc => (
+                                        <option key={loc.id} value={loc.code}>{loc.name}</option>
+                                    ))}
+                                </select>
+                            </div>
+                            <div className={styles.formGroup}>
+                                <label className={styles.label}>City</label>
                                 <div className={styles.locationInputWrapper}>
                                     <span className={styles.locationIcon}>📍</span>
-                                    <input type="text" className={styles.input} defaultValue="Toronto, ON" />
+                                    <input
+                                        type="text"
+                                        className={styles.input}
+                                        value={city}
+                                        onChange={(e) => setCity(e.target.value)}
+                                        placeholder="Enter City"
+                                    />
                                 </div>
+                            </div>
+                            <div className={styles.formGroup}>
+                                <label className={styles.label}>Postal Code</label>
+                                <input
+                                    type="text"
+                                    className={styles.input}
+                                    value={postalCode}
+                                    onChange={(e) => setPostalCode(e.target.value)}
+                                    placeholder="A1B 2C3"
+                                />
                             </div>
 
                             <div className={styles.mapPreviewWrapper}>
@@ -569,10 +721,8 @@ export default function PostAdPage() {
                             </div>
                         </div>
 
-                        {/* Middle Divider (Visual) */}
                         <div className={styles.verticalDivider}></div>
 
-                        {/* Right Column: Contact Info */}
                         <div className={styles.formColumn}>
                             <h3 className={styles.columnTitle}>Contact Info</h3>
                             <div className={styles.formGroup}>
@@ -658,9 +808,15 @@ export default function PostAdPage() {
                 </section>
 
                 <div className={styles.actions}>
-                    <button className={styles.btnPri} onClick={handlePublish}>🚀 Post Your Ad Now</button>
+                    <button
+                        className={styles.btnPri}
+                        onClick={handlePublish}
+                        disabled={isPublishing}
+                    >
+                        {isPublishing ? "🕒 Publishing..." : "🚀 Post Your Ad Now"}
+                    </button>
                 </div>
-            </div>
+            </div >
 
             <aside className={styles.promoSidebar}>
                 <h4>Recommended</h4>
@@ -668,7 +824,7 @@ export default function PostAdPage() {
                     <p style={{ fontSize: '0.8rem' }}>Boost your ad visibility with features.</p>
                 </div>
             </aside>
-        </div>
+        </div >
     );
 
     return (

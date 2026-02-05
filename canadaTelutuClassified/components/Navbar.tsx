@@ -57,6 +57,7 @@ export default function Navbar() {
                                             <strong>{displayName}</strong>
                                         </div>
                                         <div className={styles.divider}></div>
+                                        <NextLink href="/messages" className={styles.dropdownItem}>Messages</NextLink>
                                         <NextLink href="/dashboard?tab=my-ads" className={styles.dropdownItem}>My Ads</NextLink>
                                         <NextLink href="/dashboard?tab=orders" className={styles.dropdownItem}>My Orders</NextLink>
                                         <NextLink href="/dashboard?tab=profile" className={styles.dropdownItem}>My Profile</NextLink>

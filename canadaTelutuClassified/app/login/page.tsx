@@ -5,6 +5,7 @@ import Link from "next/link";
 import styles from "./page.module.css";
 import { supabase } from "@/lib/supabase";
 import { useRouter } from "next/navigation";
+import PhoneInput from "@/components/PhoneInput";
 
 type AuthMode = "email" | "phone";
 
@@ -150,12 +151,9 @@ export default function LoginPage() {
                     <form className={styles.form} onSubmit={otpSent ? handleVerifyOtp : handleSendOtp}>
                         <div className={styles.inputGroup}>
                             <label className={styles.label}>Phone Number</label>
-                            <input
-                                type="tel"
-                                className={styles.input}
-                                placeholder="+1XXXXXXXXXX"
+                            <PhoneInput
                                 value={phone}
-                                onChange={(e) => setPhone(e.target.value)}
+                                onChange={(fullNumber) => setPhone(fullNumber)}
                                 disabled={otpSent}
                                 required
                             />
@@ -169,7 +167,8 @@ export default function LoginPage() {
                                     className={styles.input}
                                     placeholder="XXXXXX"
                                     value={otp}
-                                    onChange={(e) => setOtp(e.target.value)}
+                                    onChange={(e) => setOtp(e.target.value.slice(0, 6))}
+                                    maxLength={6}
                                     required
                                 />
                             </div>

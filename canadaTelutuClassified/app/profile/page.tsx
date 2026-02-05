@@ -5,47 +5,128 @@ import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import styles from "./Profile.module.css";
 import { useRouter } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import { supabase } from "@/lib/supabase";
+import PhoneInput from "@/components/PhoneInput";
 
 export default function ProfilePage() {
     const { user } = useAppContext();
     const router = useRouter();
+    const [editMode, setEditMode] = useState(false);
+    const [loading, setLoading] = useState(false);
+    const [name, setName] = useState("");
+    const [phone, setPhone] = useState("");
+    const [error, setError] = useState("");
 
     useEffect(() => {
         if (!user) {
             router.push("/login");
+            return;
         }
+        setName(user.user_metadata?.full_name || "");
+        setPhone(user.phone || "");
     }, [user, router]);
 
     if (!user) return null;
+
+    const handleSave = async () => {
+        setLoading(true);
+        setError("");
+        try {
+            // Update auth metadata
+            const { error: authError } = await supabase.auth.updateUser({
+                data: { full_name: name }
+            });
+
+            if (authError) throw authError;
+
+            // Trigger handles the profile table sync
+            setEditMode(false);
+            window.location.reload(); // Refresh to get updated context
+        } catch (err: any) {
+            setError(err.message || "Failed to update profile");
+        } finally {
+            setLoading(false);
+        }
+    };
 
     return (
         <div className={styles.wrapper}>
             <Navbar />
             <main className={styles.container}>
                 <div className={styles.profileHeader}>
-                    <div className={styles.avatarLarge}>{(user.user_metadata?.full_name || user.email || "U")[0].toUpperCase()}</div>
+                    <div className={styles.avatarLarge}>{(name || user.email || "U")[0].toUpperCase()}</div>
                     <div className={styles.headerInfo}>
-                        <h1>{user.user_metadata?.full_name || user.email || "User"}</h1>
-                        <p>Member since Jan 2024</p>
+                        <h1>{name || user.email || "User"}</h1>
+                        <p>Member since {new Date(user.created_at).toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}</p>
                     </div>
                 </div>
 
                 <div className={styles.sections}>
                     <div className={styles.section}>
-                        <h3>Account Details</h3>
+                        <div className={styles.headerWithAction}>
+                            <h3>Account Details</h3>
+                            {!editMode && (
+                                <button className={styles.editProfileBtn} onClick={() => setEditMode(true)}>
+                                    Edit Profile
+                                </button>
+                            )}
+                        </div>
+
+                        {error && <p style={{ color: '#ef4444', marginBottom: '16px' }}>{error}</p>}
+
                         <div className={styles.detail}>
                             <label>Full Name</label>
-                            <span>{user.user_metadata?.full_name || "Not set"}</span>
+                            {editMode ? (
+                                <input
+                                    type="text"
+                                    className={styles.inputField}
+                                    value={name}
+                                    onChange={(e) => setName(e.target.value)}
+                                    placeholder="Enter your full name"
+                                />
+                            ) : (
+                                <span>{name || "Not set"}</span>
+                            )}
                         </div>
                         <div className={styles.detail}>
                             <label>Email Address</label>
                             <span>{user.email}</span>
                         </div>
                         <div className={styles.detail}>
-                            <label>Account Status</label>
-                            <span className={styles.statusBadge}>Verified</span>
+                            <label>Phone Number</label>
+                            {editMode ? (
+                                <PhoneInput
+                                    value={phone}
+                                    onChange={(val) => setPhone(val)}
+                                />
+                            ) : (
+                                <span>{phone || "Not set"}</span>
+                            )}
                         </div>
+
+                        {editMode && (
+                            <div className={styles.editActions}>
+                                <button
+                                    className={styles.cancelBtn}
+                                    onClick={() => {
+                                        setEditMode(false);
+                                        setName(user.user_metadata?.full_name || "");
+                                        setPhone(user.phone || "");
+                                    }}
+                                    disabled={loading}
+                                >
+                                    Cancel
+                                </button>
+                                <button
+                                    className={styles.primaryBtn}
+                                    onClick={handleSave}
+                                    disabled={loading}
+                                >
+                                    {loading ? "Saving..." : "Save Changes"}
+                                </button>
+                            </div>
+                        )}
                     </div>
 
                     <div className={styles.section}>

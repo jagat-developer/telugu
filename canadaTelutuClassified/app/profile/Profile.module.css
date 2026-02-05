@@ -128,6 +128,92 @@
     background: #fecaca;
 }
 
+.editActions {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 24px;
+}
+
+.editProfileBtn {
+    background: #2563eb;
+    color: white;
+    padding: 8px 16px;
+    border-radius: 8px;
+    font-weight: 600;
+    cursor: pointer;
+    border: none;
+    font-size: 0.9rem;
+    transition: background 0.2s;
+}
+
+.editProfileBtn:hover {
+    background: #1d4ed8;
+}
+
+.primaryBtn {
+    background: #2563eb;
+    color: white;
+    padding: 10px 24px;
+    border-radius: 8px;
+    font-weight: 600;
+    cursor: pointer;
+    border: none;
+    transition: background 0.2s;
+}
+
+.primaryBtn:hover {
+    background: #1d4ed8;
+}
+
+.primaryBtn:disabled {
+    background: #94a3b8;
+    cursor: not-allowed;
+}
+
+.cancelBtn {
+    background: #f1f5f9;
+    color: #475569;
+    padding: 10px 24px;
+    border-radius: 8px;
+    font-weight: 600;
+    cursor: pointer;
+    border: none;
+    margin-right: 12px;
+    transition: background 0.2s;
+}
+
+.cancelBtn:hover {
+    background: #e2e8f0;
+}
+
+.inputField {
+    width: 100%;
+    padding: 8px 12px;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    font-size: 1rem;
+    color: #1a1a1a;
+    background: #f8fafc;
+    transition: border-color 0.2s;
+}
+
+.inputField:focus {
+    outline: none;
+    border-color: #2563eb;
+    background: white;
+}
+
+.headerWithAction {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+}
+
+.headerWithAction h3 {
+    margin-bottom: 0;
+}
+
 @media (max-width: 640px) {
     .profileHeader {
         flex-direction: column;

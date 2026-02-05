@@ -4,20 +4,25 @@ import React, { createContext, useContext, useState, useEffect } from "react";
 import { Listing, initialListings, ChatMessage, initialMessages, Order, initialOrders } from "@/lib/MockData";
 import { supabase } from "@/lib/supabase";
 import { getCategoriesTree, CategoryDto } from "@/lib/db/categories";
+import { getLocations, Province } from "@/lib/db/locations";
+import { ChatRoom, ChatMessage as DbChatMessage, sendChatMessage } from "@/lib/db/chat";
 import { User, Session } from "@supabase/supabase-js";
 
 interface AppContextType {
     user: User | null;
     session: Session | null;
     categories: CategoryDto[];
+    locations: Province[];
     listings: Listing[];
     favorites: string[];
     messages: ChatMessage[];
+    conversations: ChatRoom[];
     orders: Order[];
     signOut: () => Promise<void>;
     toggleFavorite: (id: string) => void;
     addListing: (listing: Listing) => void;
-    sendMessage: (content: string, sender?: string) => void;
+    sendMessage: (roomId: string, content: string) => Promise<void>;
+    refreshConversations: () => Promise<void>;
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
@@ -26,19 +31,20 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     const [user, setUser] = useState<User | null>(null);
     const [session, setSession] = useState<Session | null>(null);
     const [categories, setCategories] = useState<CategoryDto[]>([]);
+    const [locations, setLocations] = useState<Province[]>([]);
     const [listings, setListings] = useState<Listing[]>(initialListings);
     const [favorites, setFavorites] = useState<string[]>([]);
     const [messages, setMessages] = useState<ChatMessage[]>(initialMessages);
+    const [conversations, setConversations] = useState<ChatRoom[]>([]);
     const [orders, setOrders] = useState<Order[]>(initialOrders);
 
+    // Authenticated state
     useEffect(() => {
-        // Get initial session
         supabase.auth.getSession().then(({ data: { session } }) => {
             setSession(session);
             setUser(session?.user ?? null);
         });
 
-        // Listen for auth changes
         const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
             setSession(session);
             setUser(session?.user ?? null);
@@ -47,26 +53,108 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         return () => subscription.unsubscribe();
     }, []);
 
-    // Initialize from localStorage for non-auth state
-    useEffect(() => {
-        const savedListings = localStorage.getItem("userListings");
-        const savedFavorites = localStorage.getItem("favorites");
-        const savedMessages = localStorage.getItem("messages");
+    // Fetch real listings from Supabase
+    const fetchListings = async () => {
+        try {
+            const { data, error } = await supabase
+                .from('listings')
+                .select(`
+                    *,
+                    profiles:user_id (full_name, avatar_url)
+                `)
+                .eq('status', 'active')
+                .order('created_at', { ascending: false });
 
-        if (savedListings) {
-            const parsed = JSON.parse(savedListings);
-            setListings([...initialListings, ...parsed]);
+            if (error) throw error;
+
+            // Transform DB data to UI Listing format
+            const transformed: Listing[] = data.map(item => {
+                const priceStr = item.price_type === 'amount' ? `$${item.price}` :
+                    item.price_type === 'free' ? 'Free' :
+                        item.price_type === 'contact' ? 'Please Contact' : 'Swap/Trade';
+
+                return {
+                    id: item.id,
+                    image: item.images?.[0] || "https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&q=80&w=800",
+                    price: priceStr,
+                    time: item.created_at ? new Date(item.created_at).toLocaleDateString() : 'N/A',
+                    title: item.title,
+                    description: item.description,
+                    location: `${item.city || "Unknown"}, ${item.province_code || ""}`,
+                    province_code: item.province_code || undefined,
+                    category: item.sub_category_label || item.category_id || "Other",
+                    badge: item.boost_plan === 'premium' ? 'FEATURED' : undefined,
+                    actionType: item.category_id === 'jobs' ? 'Apply Now' : 'Contact Seller',
+                    user_id: item.user_id || undefined,
+                    seller: (item.profiles && !Array.isArray(item.profiles)) ? {
+                        name: (item.profiles as any).full_name || 'User',
+                        initials: ((item.profiles as any).full_name || 'U')[0].toUpperCase(),
+                        memberSince: 'Member',
+                        rating: '5.0',
+                        reviews: '0 reviews',
+                        responseTime: 'Replies fast'
+                    } : undefined
+                };
+            });
+
+            setListings(transformed);
+        } catch (err) {
+            console.error("Error fetching listings:", err);
         }
-        if (savedFavorites) setFavorites(JSON.parse(savedFavorites));
-        if (savedMessages) setMessages(JSON.parse(savedMessages));
+    };
+
+    useEffect(() => {
+        fetchListings();
     }, []);
 
-    // Fetch Categories from Supabase
+    // Fetch Categories and Locations
     useEffect(() => {
         getCategoriesTree()
             .then(data => setCategories(data))
             .catch(err => console.error("Failed to fetch categories:", err));
+
+        getLocations()
+            .then(data => setLocations(data))
+            .catch(err => console.error("Failed to fetch locations:", err));
     }, []);
+
+    // Fetch and Subscribe to Conversations
+    const fetchConversations = async () => {
+        if (!user) return;
+        const { getChatRooms } = await import("@/lib/db/chat");
+        try {
+            const rooms = await getChatRooms(user.id);
+            setConversations(rooms);
+        } catch (err) {
+            console.error("Error fetching conversations:", err);
+        }
+    };
+
+    useEffect(() => {
+        if (user) {
+            fetchConversations();
+
+            // Subscribe to room updates
+            const channel = supabase
+                .channel('chat_rooms_updates')
+                .on('postgres_changes', {
+                    event: '*',
+                    schema: 'public',
+                    table: 'chat_rooms'
+                }, () => {
+                    fetchConversations();
+                })
+                .subscribe();
+
+            return () => {
+                supabase.removeChannel(channel);
+            };
+        }
+    }, [user]);
+
+    const refreshConversations = async () => {
+        await fetchConversations();
+    };
 
     const signOut = async () => {
         await supabase.auth.signOut();
@@ -80,29 +168,23 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         });
     };
 
+    // Updated addListing to trigger a re-fetch or just update local state
     const addListing = (listing: Listing) => {
-        setListings(prev => {
-            const newest = [listing, ...prev];
-            const userAdded = newest.filter(l => !initialListings.find(il => il.id === l.id));
-            localStorage.setItem("userListings", JSON.stringify(userAdded));
-            return newest;
-        });
+        setListings(prev => [listing, ...prev]);
+        // Explicitly re-fetch to ensure sync with DB if needed
+        fetchListings();
     };
 
-    const sendMessage = (content: string, sender: string = "Me") => {
-        const newMessage: ChatMessage = {
-            id: Date.now().toString(),
-            sender: sender,
-            message: content,
-            time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-            avatar: sender[0].toUpperCase()
-        };
-
-        setMessages(prev => {
-            const updated = [newMessage, ...prev];
-            localStorage.setItem("messages", JSON.stringify(updated));
-            return updated;
-        });
+    // Updated sendMessage to use Supabase
+    const sendMessage = async (roomId: string, content: string) => {
+        if (!user) return;
+        try {
+            await sendChatMessage(roomId, user.id, content);
+            // The subscription in ChatPage will handle updating the message local state
+            // and the subscription in fetchConversations handles the inbox view.
+        } catch (err) {
+            console.error("Error sending message:", err);
+        }
     };
 
     return (
@@ -110,14 +192,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             user,
             session,
             categories,
+            locations,
             listings,
             favorites,
             messages,
+            conversations,
             orders,
             signOut,
             toggleFavorite,
             addListing,
-            sendMessage
+            sendMessage,
+            refreshConversations
         }}>
             {children}
         </AppContext.Provider>

@@ -60,49 +60,109 @@ export type Database = {
             }
             listings: {
                 Row: {
-                    attributes: Json | null
-                    category_id: string | null
-                    created_at: string | null
-                    currency: string | null
-                    description: string | null
                     id: string
-                    images: string[] | null
-                    listing_type_id: number | null
-                    price: number | null
-                    status: string | null
-                    sub_category_id: number | null
                     title: string
+                    description: string | null
+                    price: number | null
+                    currency: string | null
+                    price_type: string | null
+                    category_id: string | null
+                    sub_category_label: string | null
+                    sub_item_label: string | null
+                    ad_type: string | null
+                    for_sale_by: string | null
+                    item_condition: string | null
+                    contact_name: string | null
+                    contact_phone: string | null
+                    contact_email: string | null
+                    hide_phone_on_ad: boolean | null
+                    city: string | null
+                    province_code: string | null
+                    postal_code: string | null
+                    latitude: number | null
+                    longitude: number | null
                     user_id: string | null
+                    images: string[] | null
+                    tags: string[] | null
+                    youtube_video_url: string | null
+                    website_url: string | null
+                    attributes: Json | null
+                    boost_plan: string | null
+                    status: string | null
+                    listing_type_id: number | null
+                    sub_category_id: number | null
+                    created_at: string | null
+                    updated_at: string | null
                 }
                 Insert: {
-                    attributes?: Json | null
-                    category_id?: string | null
-                    created_at?: string | null
-                    currency?: string | null
-                    description?: string | null
                     id?: string
-                    images?: string[] | null
-                    listing_type_id?: number | null
-                    price?: number | null
-                    status?: string | null
-                    sub_category_id?: number | null
                     title: string
+                    description?: string | null
+                    price?: number | null
+                    currency?: string | null
+                    price_type?: string | null
+                    category_id?: string | null
+                    sub_category_label?: string | null
+                    sub_item_label?: string | null
+                    ad_type?: string | null
+                    for_sale_by?: string | null
+                    item_condition?: string | null
+                    contact_name?: string | null
+                    contact_phone?: string | null
+                    contact_email?: string | null
+                    hide_phone_on_ad?: boolean | null
+                    city?: string | null
+                    province_code?: string | null
+                    postal_code?: string | null
+                    latitude?: number | null
+                    longitude?: number | null
                     user_id?: string | null
+                    images?: string[] | null
+                    tags?: string[] | null
+                    youtube_video_url?: string | null
+                    website_url?: string | null
+                    attributes?: Json | null
+                    boost_plan?: string | null
+                    status?: string | null
+                    listing_type_id?: number | null
+                    sub_category_id?: number | null
+                    created_at?: string | null
+                    updated_at?: string | null
                 }
                 Update: {
-                    attributes?: Json | null
-                    category_id?: string | null
-                    created_at?: string | null
-                    currency?: string | null
-                    description?: string | null
                     id?: string
-                    images?: string[] | null
-                    listing_type_id?: number | null
-                    price?: number | null
-                    status?: string | null
-                    sub_category_id?: number | null
                     title?: string
+                    description?: string | null
+                    price?: number | null
+                    currency?: string | null
+                    price_type?: string | null
+                    category_id?: string | null
+                    sub_category_label?: string | null
+                    sub_item_label?: string | null
+                    ad_type?: string | null
+                    for_sale_by?: string | null
+                    item_condition?: string | null
+                    contact_name?: string | null
+                    contact_phone?: string | null
+                    contact_email?: string | null
+                    hide_phone_on_ad?: boolean | null
+                    city?: string | null
+                    province_code?: string | null
+                    postal_code?: string | null
+                    latitude?: number | null
+                    longitude?: number | null
                     user_id?: string | null
+                    images?: string[] | null
+                    tags?: string[] | null
+                    youtube_video_url?: string | null
+                    website_url?: string | null
+                    attributes?: Json | null
+                    boost_plan?: string | null
+                    status?: string | null
+                    listing_type_id?: number | null
+                    sub_category_id?: number | null
+                    created_at?: string | null
+                    updated_at?: string | null
                 }
                 Relationships: [
                     {
@@ -124,6 +184,145 @@ export type Database = {
                         columns: ["sub_category_id"]
                         isOneToOne: false
                         referencedRelation: "sub_categories"
+                        referencedColumns: ["id"]
+                    },
+                    {
+                        foreignKeyName: "listings_province_code_fkey"
+                        columns: ["province_code"]
+                        isOneToOne: false
+                        referencedRelation: "locations"
+                        referencedColumns: ["code"]
+                    },
+                ]
+            }
+            locations: {
+                Row: {
+                    id: string
+                    name: string
+                    code: string
+                    is_active: boolean
+                    created_at: string
+                }
+                Insert: {
+                    id?: string
+                    name: string
+                    code: string
+                    is_active?: boolean
+                    created_at?: string
+                }
+                Update: {
+                    id?: string
+                    name?: string
+                    code?: string
+                    is_active?: boolean
+                    created_at?: string
+                }
+                Relationships: []
+            }
+            chat_messages: {
+                Row: {
+                    content: string
+                    created_at: string | null
+                    id: string
+                    is_read: boolean | null
+                    room_id: string
+                    sender_id: string
+                }
+                Insert: {
+                    content: string
+                    created_at?: string | null
+                    id?: string
+                    is_read?: boolean | null
+                    room_id: string
+                    sender_id: string
+                }
+                Update: {
+                    content?: string
+                    created_at?: string | null
+                    id?: string
+                    is_read?: boolean | null
+                    room_id?: string
+                    sender_id?: string
+                }
+                Relationships: [
+                    {
+                        foreignKeyName: "chat_messages_room_id_fkey"
+                        columns: ["room_id"]
+                        isOneToOne: false
+                        referencedRelation: "chat_rooms"
+                        referencedColumns: ["id"]
+                    },
+                ]
+            }
+            chat_rooms: {
+                Row: {
+                    buyer_id: string
+                    created_at: string | null
+                    id: string
+                    last_message: string | null
+                    last_message_at: string | null
+                    listing_id: string | null
+                    seller_id: string
+                }
+                Insert: {
+                    buyer_id: string
+                    created_at?: string | null
+                    id?: string
+                    last_message?: string | null
+                    last_message_at?: string | null
+                    listing_id?: string | null
+                    seller_id: string
+                }
+                Update: {
+                    buyer_id?: string
+                    created_at?: string | null
+                    id?: string
+                    last_message?: string | null
+                    last_message_at?: string | null
+                    listing_id?: string | null
+                    seller_id?: string
+                }
+                Relationships: [
+                    {
+                        foreignKeyName: "chat_rooms_listing_id_fkey"
+                        columns: ["listing_id"]
+                        isOneToOne: false
+                        referencedRelation: "listings"
+                        referencedColumns: ["id"]
+                    },
+                ]
+            }
+            profiles: {
+                Row: {
+                    id: string
+                    full_name: string | null
+                    phone: string | null
+                    avatar_url: string | null
+                    updated_at: string | null
+                    created_at: string | null
+                }
+                Insert: {
+                    id: string
+                    full_name?: string | null
+                    phone?: string | null
+                    avatar_url?: string | null
+                    updated_at?: string | null
+                    created_at?: string | null
+                }
+                Update: {
+                    id?: string
+                    full_name?: string | null
+                    phone?: string | null
+                    avatar_url?: string | null
+                    updated_at?: string | null
+                    created_at?: string | null
+                }
+                Relationships: [
+                    {
+                        foreignKeyName: "profiles_id_fkey"
+                        columns: ["id"]
+                        isOneToOne: true
+                        referencedRelation: "users"
                         referencedColumns: ["id"]
                     },
                 ]
