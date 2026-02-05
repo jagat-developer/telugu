@@ -87,7 +87,19 @@ export async function GET() {
             console.warn("Demo listings failed (likely due to FKs), but categories migrated:", demoErr);
         }
 
-        return NextResponse.json({ success: true, message: 'Relational migration completed!' });
+        // 5. Attempt to trigger PostgREST reload (may require higher permissions)
+        try {
+            await supabase.rpc('reload_schema');
+        } catch (e) {
+            // Silently fail as this is a 'nice to have' and often restricted
+            console.log("Remote schema reload RPC not found or restricted. Manual refresh required.");
+        }
+
+        return NextResponse.json({
+            success: true,
+            message: 'Relational migration completed!',
+            instructions: 'IMPORTANT: If you still see "column not found" errors, please go to Supabase Settings > API and click "Reload PostgREST" or wait 5 minutes.'
+        });
     } catch (err: any) {
         console.error(err);
         return NextResponse.json({ success: false, error: err.message }, { status: 500 });

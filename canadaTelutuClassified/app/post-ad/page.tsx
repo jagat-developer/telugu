@@ -38,9 +38,9 @@ export default function PostAdPage() {
     const [priceAmount, setPriceAmount] = useState("");
 
     // Contact
-    const [contactName, setContactName] = useState("John Doe");
+    const [contactName, setContactName] = useState("");
     const [phone, setPhone] = useState("");
-    const [email, setEmail] = useState("contact.startupapps@gmail.com");
+    const [email, setEmail] = useState("");
     const [hidePhone, setHidePhone] = useState(false);
 
     // Location
@@ -119,6 +119,12 @@ export default function PostAdPage() {
     }, [selectedCatId, selectedSubCatLabel, subItems, selectedSubItemLabel]);
 
     // Removal of automatic transition effect
+    useEffect(() => {
+        if (user) {
+            setContactName(prev => prev || user.user_metadata?.full_name || "");
+            setEmail(prev => prev || user.email || "");
+        }
+    }, [user]);
 
     const handleAddTag = () => {
         if (tagInput.trim() && tags.length < 5) {
@@ -245,7 +251,7 @@ export default function PostAdPage() {
                 id: data.id,
                 price: priceType === "amount" ? `$${priceAmount}` : priceType,
                 time: "Just now",
-                image: "https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&q=80&w=800", // Placeholder until images are uploaded
+                image: uploadedImageUrls[0] || "https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&q=80&w=800",
                 location: `${city}, ${selectedProvinceCode}`,
                 category: currentCategory?.label || "Other",
                 subCategory: selectedSubCatLabel,
@@ -257,7 +263,14 @@ export default function PostAdPage() {
             router.push("/dashboard?tab=my-ads");
         } catch (error: any) {
             console.error("Error publishing ad:", error);
-            alert("Failed to publish ad: " + error.message);
+            let userMessage = error.message;
+
+            // Specialized hint for common Supabase schema cache issues
+            if (error.message?.includes("column") && error.message?.includes("not found")) {
+                userMessage += "\n\nTip: If you recently added this column, you may need to wait a few seconds or refresh the Supabase schema cache.";
+            }
+
+            alert("Failed to publish ad: " + userMessage);
         } finally {
             setIsPublishing(false);
         }

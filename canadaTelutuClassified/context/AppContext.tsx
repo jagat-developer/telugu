@@ -77,7 +77,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
                 return {
                     id: item.id,
-                    image: item.images?.[0] || "https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&q=80&w=800",
+                    image: item.images?.[0] || "",
                     price: priceStr,
                     time: item.created_at ? new Date(item.created_at).toLocaleDateString() : 'N/A',
                     title: item.title,
@@ -91,10 +91,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
                     seller: (item.profiles && !Array.isArray(item.profiles)) ? {
                         name: (item.profiles as any).full_name || 'User',
                         initials: ((item.profiles as any).full_name || 'U')[0].toUpperCase(),
-                        memberSince: 'Member',
-                        rating: '5.0',
-                        reviews: '0 reviews',
-                        responseTime: 'Replies fast'
+                        memberSince: item.created_at ? new Date(item.created_at).getFullYear().toString() : '',
+                        rating: '',
+                        reviews: '',
+                        responseTime: ''
                     } : undefined
                 };
             });
