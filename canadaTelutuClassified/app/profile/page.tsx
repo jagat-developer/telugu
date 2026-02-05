@@ -16,7 +16,9 @@ export default function ProfilePage() {
     const [loading, setLoading] = useState(false);
     const [name, setName] = useState("");
     const [phone, setPhone] = useState("");
+    const [email, setEmail] = useState("");
     const [error, setError] = useState("");
+    const [success, setSuccess] = useState("");
 
     useEffect(() => {
         if (!user) {
@@ -25,6 +27,7 @@ export default function ProfilePage() {
         }
         setName(user.user_metadata?.full_name || "");
         setPhone(user.phone || "");
+        setEmail(user.email || "");
     }, [user, router]);
 
     if (!user) return null;
@@ -32,17 +35,31 @@ export default function ProfilePage() {
     const handleSave = async () => {
         setLoading(true);
         setError("");
+        setSuccess("");
         try {
-            // Update auth metadata
-            const { error: authError } = await supabase.auth.updateUser({
+            const updates: any = {
                 data: { full_name: name }
-            });
+            };
+
+            // Only update email/phone if they've actually changed and were previously empty/different
+            if (email !== user.email) {
+                updates.email = email;
+            }
+            if (phone !== user.phone) {
+                updates.phone = phone;
+            }
+
+            const { error: authError } = await supabase.auth.updateUser(updates);
 
             if (authError) throw authError;
 
-            // Trigger handles the profile table sync
-            setEditMode(false);
-            window.location.reload(); // Refresh to get updated context
+            setSuccess("Profile updated successfully!");
+            setTimeout(() => {
+                setEditMode(false);
+                setSuccess("");
+                // We don't necessarily need a hard reload if the context updates, 
+                // but updateUser might require verification for email/phone changes
+            }, 2000);
         } catch (err: any) {
             setError(err.message || "Failed to update profile");
         } finally {
@@ -91,15 +108,34 @@ export default function ProfilePage() {
                         </div>
                         <div className={styles.detail}>
                             <label>Email Address</label>
-                            <span>{user.email}</span>
+                            {editMode ? (
+                                <input
+                                    type="email"
+                                    className={styles.inputField}
+                                    value={email}
+                                    onChange={(e) => setEmail(e.target.value)}
+                                    placeholder="Add your email address"
+                                    disabled={!!user.email && user.email !== ""}
+                                />
+                            ) : (
+                                <span>{email || "Not set"}</span>
+                            )}
+                            {editMode && user.email && (
+                                <p className={styles.hint}>Email cannot be changed once verified.</p>
+                            )}
                         </div>
                         <div className={styles.detail}>
                             <label>Phone Number</label>
                             {editMode ? (
-                                <PhoneInput
-                                    value={phone}
-                                    onChange={(val) => setPhone(val)}
-                                />
+                                <div className={styles.phoneInputWrapper}>
+                                    <PhoneInput
+                                        value={phone}
+                                        onChange={(val) => setPhone(val)}
+                                    />
+                                    {user.phone && (
+                                        <p className={styles.hint}>Updating verified phone may require re-verification.</p>
+                                    )}
+                                </div>
                             ) : (
                                 <span>{phone || "Not set"}</span>
                             )}
@@ -107,6 +143,7 @@ export default function ProfilePage() {
 
                         {editMode && (
                             <div className={styles.editActions}>
+                                {success && <p className={styles.successMessage}>{success}</p>}
                                 <button
                                     className={styles.cancelBtn}
                                     onClick={() => {

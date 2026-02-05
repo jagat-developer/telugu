@@ -7,8 +7,26 @@ import styles from "./PostAd.module.css";
 import { useAppContext } from "@/context/AppContext";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
+import { GoogleMap, Marker, useJsApiLoader } from "@react-google-maps/api";
+import { useCallback } from "react";
 
 type Phase = "category" | "details";
+
+const MAJOR_CITIES: Record<string, string[]> = {
+    ON: ["Toronto", "Ottawa", "Mississauga", "Brampton", "Hamilton", "London", "Markham", "Vaughan", "Kitchener", "Windsor"],
+    BC: ["Vancouver", "Surrey", "Burnaby", "Richmond", "Abbotsford", "Coquitlam", "Kelowna", "Langley", "Saanich", "Victoria"],
+    AB: ["Calgary", "Edmonton", "Red Deer", "Lethbridge", "Strathcona County", "Medicine Hat", "Wood Buffalo"],
+    QC: ["Montreal", "Quebec City", "Laval", "Gatineau", "Longueuil", "Sherbrooke", "Levis", "Saguenay"],
+    MB: ["Winnipeg", "Brandon", "Steinbach", "Thompson", "Portage la Prairie"],
+    NB: ["Moncton", "Saint John", "Fredericton", "Dieppe", "Riverview"],
+    NL: ["St. John's", "Conception Bay South", "Mount Pearl", "Paradise", "Corner Brook"],
+    NS: ["Halifax", "Sydney", "Truro", "New Glasgow", "Glace Bay"],
+    PE: ["Charlottetown", "Summerside", "Stratford", "Cornwall"],
+    SK: ["Saskatoon", "Regina", "Prince Albert", "Moose Jaw", "Lloydminster"],
+    NT: ["Yellowknife"],
+    NU: ["Iqaluit"],
+    YT: ["Whitehorse"]
+};
 
 export default function PostAdPage() {
     const router = useRouter();
@@ -46,7 +64,17 @@ export default function PostAdPage() {
     // Location
     const [selectedProvinceCode, setSelectedProvinceCode] = useState("ON");
     const [city, setCity] = useState("Toronto");
+    const [isOtherCity, setIsOtherCity] = useState(false);
     const [postalCode, setPostalCode] = useState("");
+
+    // Coordinates
+    const [coords, setCoords] = useState<{ lat: number, lng: number } | null>(null);
+    const [isMapModalOpen, setIsMapModalOpen] = useState(false);
+
+    const { isLoaded } = useJsApiLoader({
+        id: 'google-map-script',
+        googleMapsApiKey: process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY || ""
+    });
 
     const [boostPlan, setBoostPlan] = useState("");
 
@@ -80,6 +108,16 @@ export default function PostAdPage() {
     const [modalLevel, setModalLevel] = useState<"subCategory" | "subItem">("subCategory");
 
     const [selectedPromotions, setSelectedPromotions] = useState<string[]>([]);
+
+    // Sync city when province changes
+    useEffect(() => {
+        // If switching provinces, reset city to avoid invalid combinations
+        // But keep Toronto if ON is default load
+        if (selectedProvinceCode !== "ON") {
+            setCity("");
+            setIsOtherCity(false);
+        }
+    }, [selectedProvinceCode]);
 
     const promoFeatures = [
         { id: "top", label: "Top Ad", price: 15.95, duration: "7 days" },
@@ -127,10 +165,17 @@ export default function PostAdPage() {
     }, [user]);
 
     const handleAddTag = () => {
-        if (tagInput.trim() && tags.length < 5) {
-            setTags([...tags, tagInput.trim()]);
-            setTagInput("");
-        }
+        if (!tagInput.trim()) return;
+
+        // Split by comma, trim, filter empty, and remove duplicates
+        const newTags = tagInput
+            .split(",")
+            .map(t => t.trim())
+            .filter(t => t !== "" && !tags.includes(t));
+
+        const totalTags = [...tags, ...newTags].slice(0, 5);
+        setTags(totalTags);
+        setTagInput("");
     };
 
     const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -229,6 +274,8 @@ export default function PostAdPage() {
                 postal_code: postalCode,
                 province_code: selectedProvinceCode,
                 tags: tags,
+                latitude: coords?.lat || null,
+                longitude: coords?.lng || null,
                 images: uploadedImageUrls,
                 youtube_video_url: youtubeVideo,
                 website_url: websiteUrlEnabled ? websiteUrl : null,
@@ -582,21 +629,42 @@ export default function PostAdPage() {
                                 <input
                                     type="text"
                                     className={styles.input}
-                                    placeholder="Add a tag..."
+                                    placeholder="Enter tags (e.g. car, sedan, cheap)"
                                     value={tagInput}
                                     onChange={(e) => setTagInput(e.target.value)}
-                                    onKeyDown={(e) => e.key === "Enter" && handleAddTag()}
+                                    onKeyDown={(e) => {
+                                        if (e.key === "Enter") {
+                                            e.preventDefault();
+                                            handleAddTag();
+                                        }
+                                    }}
                                 />
-                                <button className={styles.addTagBtn} onClick={handleAddTag}>Add</button>
+                                <button
+                                    type="button"
+                                    className={styles.addTagBtn}
+                                    onClick={(e) => {
+                                        e.preventDefault();
+                                        handleAddTag();
+                                    }}
+                                >
+                                    Add
+                                </button>
                             </div>
+                            <span className={styles.instructionText}>
+                                Tip: Put comma between tags and press Add.
+                            </span>
                             <div className={styles.tagList}>
                                 {tags.map((tag, index) => (
-                                    <span key={index} className={styles.tagChip}>
-                                        {tag}
-                                        <button className={styles.removeTagBtn} onClick={() => setTags(tags.filter((_, i) => i !== index))}>
+                                    <div key={index} className={styles.tagChip}>
+                                        <span>{tag}</span>
+                                        <button
+                                            type="button"
+                                            className={styles.removeTagBtn}
+                                            onClick={() => setTags(tags.filter((_, i) => i !== index))}
+                                        >
                                             ×
                                         </button>
-                                    </span>
+                                    </div>
                                 ))}
                             </div>
                             <span className={styles.inputSubtext}>Add up to 5 tags to help buyers find your ad.</span>
@@ -725,14 +793,37 @@ export default function PostAdPage() {
                                 <label className={styles.label}>City</label>
                                 <div className={styles.locationInputWrapper}>
                                     <span className={styles.locationIcon}>📍</span>
+                                    <select
+                                        className={styles.select}
+                                        value={isOtherCity ? "other" : city}
+                                        onChange={(e) => {
+                                            const val = e.target.value;
+                                            if (val === "other") {
+                                                setIsOtherCity(true);
+                                                setCity("");
+                                            } else {
+                                                setIsOtherCity(false);
+                                                setCity(val);
+                                            }
+                                        }}
+                                    >
+                                        <option value="">Select City</option>
+                                        {(MAJOR_CITIES[selectedProvinceCode] || []).map(c => (
+                                            <option key={c} value={c}>{c}</option>
+                                        ))}
+                                        <option value="other">Other / Not Listed</option>
+                                    </select>
+                                </div>
+                                {isOtherCity && (
                                     <input
                                         type="text"
-                                        className={styles.input}
+                                        className={`${styles.input} ${styles.mt2}`}
                                         value={city}
                                         onChange={(e) => setCity(e.target.value)}
-                                        placeholder="Enter City"
+                                        placeholder="Enter your city"
+                                        autoFocus
                                     />
-                                </div>
+                                )}
                             </div>
                             <div className={styles.formGroup}>
                                 <label className={styles.label}>Postal Code</label>
@@ -746,11 +837,30 @@ export default function PostAdPage() {
                             </div>
 
                             <div className={styles.mapPreviewWrapper}>
-                                <img src="https://api.mapbox.com/styles/v1/mapbox/streets-v11/static/-79.3832,43.6532,12,0/600x400?access_token=pk.eyJ1IjoiYm9vdHN0cmFwIiwiYSI6ImNrYmt" alt="Map" className={styles.mapImg} />
+                                {coords ? (
+                                    <img
+                                        src={`https://api.mapbox.com/styles/v1/mapbox/streets-v11/static/pin-s+2563eb(${coords.lng},${coords.lat})/${coords.lng},${coords.lat},12,0/600x400?access_token=pk.eyJ1IjoiYm9vdHN0cmFwIiwiYSI6ImNrYmt`}
+                                        alt="Map"
+                                        className={styles.mapImg}
+                                    />
+                                ) : (
+                                    <img src="https://api.mapbox.com/styles/v1/mapbox/streets-v11/static/-79.3832,43.6532,12,0/600x400?access_token=pk.eyJ1IjoiYm9vdHN0cmFwIiwiYSI6ImNrYmt" alt="Map" className={styles.mapImg} />
+                                )}
                                 <div className={styles.mapOverlay}>
-                                    <button className={styles.setSpecificLocBtn}>Set specific location</button>
+                                    <button
+                                        type="button"
+                                        className={styles.setSpecificLocBtn}
+                                        onClick={() => setIsMapModalOpen(true)}
+                                    >
+                                        {coords ? "Update specific location" : "Set specific location"}
+                                    </button>
                                 </div>
                             </div>
+                            {coords && (
+                                <p className={styles.coordsLabel}>
+                                    Coordinates: {coords.lat.toFixed(4)}, {coords.lng.toFixed(4)}
+                                </p>
+                            )}
                         </div>
 
                         <div className={styles.verticalDivider}></div>
@@ -849,13 +959,6 @@ export default function PostAdPage() {
                     </button>
                 </div>
             </div >
-
-            <aside className={styles.promoSidebar}>
-                <h4>Recommended</h4>
-                <div style={{ background: '#fef3c7', padding: '1rem', borderRadius: '8px' }}>
-                    <p style={{ fontSize: '0.8rem' }}>Boost your ad visibility with features.</p>
-                </div>
-            </aside>
         </div >
     );
 
@@ -863,7 +966,7 @@ export default function PostAdPage() {
         <div className={styles.pageWrapper}>
             <Navbar />
             <main className={styles.page}>
-                <div className="container" style={{ maxWidth: phase === "details" ? "1200px" : "900px" }}>
+                <div className="container" style={{ maxWidth: "900px" }}>
                     <div className={styles.header}>
                         <h1>{phase === "category" ? "Post a New Ad" : "Enter Ad Details"}</h1>
                     </div>
@@ -872,6 +975,46 @@ export default function PostAdPage() {
                     </div>
                 </div>
             </main>
+
+            {/* Map Picker Modal */}
+            {isMapModalOpen && (
+                <div className={styles.modalOverlay}>
+                    <div className={styles.mapModal}>
+                        <div className={styles.modalHeader}>
+                            <h3>Pick a Location</h3>
+                            <button onClick={() => setIsMapModalOpen(false)} className={styles.closeBtn}>&times;</button>
+                        </div>
+                        <div className={styles.modalBody}>
+                            {!isLoaded ? (
+                                <div className={styles.mapLoading}>Loading Google Maps...</div>
+                            ) : (
+                                <GoogleMap
+                                    mapContainerStyle={{ width: '100%', height: '400px' }}
+                                    center={coords || { lat: 43.6532, lng: -79.3832 }}
+                                    zoom={12}
+                                    onClick={(e) => {
+                                        if (e.latLng) {
+                                            setCoords({ lat: e.latLng.lat(), lng: e.latLng.lng() });
+                                        }
+                                    }}
+                                >
+                                    {coords && <Marker position={coords} draggable onDragEnd={(e) => {
+                                        if (e.latLng) {
+                                            setCoords({ lat: e.latLng.lat(), lng: e.latLng.lng() });
+                                        }
+                                    }} />}
+                                </GoogleMap>
+                            )}
+                            <p className={styles.modalHint}>Click on the map to set the exact location for your ad.</p>
+                        </div>
+                        <div className={styles.modalFooter}>
+                            <button className={styles.btnSec} onClick={() => setIsMapModalOpen(false)}>Cancel</button>
+                            <button className={styles.btnPri} onClick={() => setIsMapModalOpen(false)}>Confirm Location</button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
             <Footer />
         </div>
     );

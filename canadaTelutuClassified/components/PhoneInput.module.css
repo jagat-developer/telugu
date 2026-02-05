@@ -90,8 +90,23 @@
     background: #f1f5f9;
 }
 
-.flag {
-    font-size: 1.2rem;
+.flagWrapper {
+    width: 20px;
+    height: 15px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    border-radius: 2px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+    background: #f1f5f9;
+}
+
+.flagImage {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
 }
 
 .countryName {
@@ -107,6 +122,12 @@
     font-size: 0.85rem;
     color: #94a3b8;
     font-weight: 600;
+}
+
+.chevron {
+    color: #94a3b8;
+    font-size: 0.8rem;
+    margin-left: 4px;
 }
 
 .inputField {

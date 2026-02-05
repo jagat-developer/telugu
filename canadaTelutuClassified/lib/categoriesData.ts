@@ -115,12 +115,7 @@ export const CATEGORIES: Category[] = [
             { label: "Other", subItems: [] }
         ]
     },
-    {
-        id: "community", label: "Community", icon: "👥", subCategories: [
-            { label: "Volunteers", subItems: [] },
-            { label: "Classes", subItems: [] }
-        ]
-    },
+
     {
         id: "events", label: "Events", icon: "📅", subCategories: [
             { label: "Concerts", subItems: [] },
