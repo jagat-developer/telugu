@@ -89,7 +89,7 @@ export async function GET() {
 
         // 5. Attempt to trigger PostgREST reload (may require higher permissions)
         try {
-            await supabase.rpc('reload_schema');
+            await supabase.rpc('reload_schema' as any);
         } catch (e) {
             // Silently fail as this is a 'nice to have' and often restricted
             console.log("Remote schema reload RPC not found or restricted. Manual refresh required.");
