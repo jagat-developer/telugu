@@ -12,7 +12,7 @@ type Phase = "category" | "details";
 
 export default function PostAdPage() {
     const router = useRouter();
-    const { user, addListing, categories, locations } = useAppContext();
+    const { user, addListing, categories, locations, isLoadingCategories } = useAppContext();
 
     const [isPublishing, setIsPublishing] = useState(false);
 
@@ -270,24 +270,43 @@ export default function PostAdPage() {
                 <h2>Select Category</h2>
             </div>
 
-            <div className={styles.categoryGrid}>
-                {categories.map((cat) => (
-                    <button
-                        key={cat.id}
-                        className={`${styles.catBtn} ${selectedCatId === cat.id ? styles.catBtnActive : ""}`}
-                        onClick={() => {
-                            setSelectedCatId(cat.id);
-                            setSelectedSubCatLabel("");
-                            setSelectedSubItemLabel("");
-                            setModalLevel("subCategory");
-                            setIsModalOpen(true);
-                        }}
-                    >
-                        <span className={styles.catIcon}>{cat.icon}</span>
-                        <span className={styles.catLabel}>{cat.label}</span>
-                    </button>
-                ))}
-            </div>
+            {isLoadingCategories ? (
+                <div className={styles.loadingContainer}>
+                    <div className={styles.loader}></div>
+                    <p>Loading categories...</p>
+                </div>
+            ) : categories.length === 0 ? (
+                <div className={styles.emptyCategories}>
+                    <p>No categories found in database.</p>
+                    <div style={{ display: 'flex', gap: '1rem', justifyContent: 'center' }}>
+                        <button onClick={() => window.location.reload()} className={styles.btnSec}>
+                            Retry
+                        </button>
+                        <a href="/api/migrate" className={styles.btnSec} target="_blank" rel="noopener noreferrer">
+                            Run Migration
+                        </a>
+                    </div>
+                </div>
+            ) : (
+                <div className={styles.categoryGrid}>
+                    {categories.map((cat) => (
+                        <button
+                            key={cat.id}
+                            className={`${styles.catBtn} ${selectedCatId === cat.id ? styles.catBtnActive : ""}`}
+                            onClick={() => {
+                                setSelectedCatId(cat.id);
+                                setSelectedSubCatLabel("");
+                                setSelectedSubItemLabel("");
+                                setModalLevel("subCategory");
+                                setIsModalOpen(true);
+                            }}
+                        >
+                            <span className={styles.catIcon}>{cat.icon}</span>
+                            <span className={styles.catLabel}>{cat.label}</span>
+                        </button>
+                    ))}
+                </div>
+            )}
 
             {isModalOpen && (
                 <div className={styles.modalOverlay} onClick={() => setIsModalOpen(false)}>

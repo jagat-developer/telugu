@@ -23,6 +23,7 @@ interface AppContextType {
     addListing: (listing: Listing) => void;
     sendMessage: (roomId: string, content: string) => Promise<void>;
     refreshConversations: () => Promise<void>;
+    isLoadingCategories: boolean;
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
@@ -37,6 +38,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     const [messages, setMessages] = useState<ChatMessage[]>(initialMessages);
     const [conversations, setConversations] = useState<ChatRoom[]>([]);
     const [orders, setOrders] = useState<Order[]>(initialOrders);
+    const [isLoadingCategories, setIsLoadingCategories] = useState(true);
 
     // Authenticated state
     useEffect(() => {
@@ -109,13 +111,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
     // Fetch Categories and Locations
     useEffect(() => {
-        getCategoriesTree()
-            .then(data => setCategories(data))
-            .catch(err => console.error("Failed to fetch categories:", err));
-
-        getLocations()
-            .then(data => setLocations(data))
-            .catch(err => console.error("Failed to fetch locations:", err));
+        setIsLoadingCategories(true);
+        Promise.all([
+            getCategoriesTree().then(data => setCategories(data)),
+            getLocations().then(data => setLocations(data))
+        ])
+            .catch(err => console.error("Failed to fetch initial data:", err))
+            .finally(() => setIsLoadingCategories(false));
     }, []);
 
     // Fetch and Subscribe to Conversations
@@ -202,7 +204,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             toggleFavorite,
             addListing,
             sendMessage,
-            refreshConversations
+            refreshConversations,
+            isLoadingCategories
         }}>
             {children}
         </AppContext.Provider>

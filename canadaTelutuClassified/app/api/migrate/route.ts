@@ -69,23 +69,23 @@ export async function GET() {
                 description: 'Beautiful 2 bedroom condo with city view.',
                 price: 750000,
                 category_id: 'housing',
-                // Note: In real app, we would look up IDs. Hardcoding logic or fetching freshly inserted IDs is needed.
-                // For this demo, we will skip hard relations or fetch one valid relation.
                 currency: 'CAD',
                 attributes: { bedrooms: 2, bathrooms: 2, sqft: 900 }
             },
             {
                 title: 'Software Developer @ TechCorp',
                 description: 'React/Next.js developer needed.',
-                price: 0, // Jobs might not have price or use it for salary
+                price: 0,
                 category_id: 'jobs',
                 attributes: { type: 'Full-time', remote: true }
             }
         ];
 
-        const { error: demoError } = await supabase.from('listings').insert(demoListings);
-        // Ignore demo error if it fails on FKs (since we didn't fetch IDs dynamically above), 
-        // but the categories migration is the important part.
+        try {
+            await supabase.from('listings').insert(demoListings);
+        } catch (demoErr) {
+            console.warn("Demo listings failed (likely due to FKs), but categories migrated:", demoErr);
+        }
 
         return NextResponse.json({ success: true, message: 'Relational migration completed!' });
     } catch (err: any) {
