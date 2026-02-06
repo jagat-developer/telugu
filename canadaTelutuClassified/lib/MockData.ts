@@ -7,6 +7,7 @@ export interface Listing {
     description?: string | null;
     location: string;
     province_code?: string;
+    address?: string | null;
     category: string;
     badge?: "FEATURED" | "URGENT";
     actionType?: "Contact Seller" | "Apply Now" | "View Details";

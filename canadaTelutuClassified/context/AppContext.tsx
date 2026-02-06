@@ -86,6 +86,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
                     description: item.description,
                     location: `${item.city || "Unknown"}, ${item.province_code || ""}`,
                     province_code: item.province_code || undefined,
+                    address: item.address,
                     category: item.sub_category_label || item.category_id || "Other",
                     badge: item.boost_plan === 'premium' ? 'FEATURED' : undefined,
                     actionType: item.category_id === 'jobs' ? 'Apply Now' : 'Contact Seller',

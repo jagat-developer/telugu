@@ -52,6 +52,7 @@ export default function ProductDetail() {
                                         <h1 className={styles.title}>{product.title}</h1>
                                         <div className={styles.meta}>
                                             <span>📍 {product.location}</span>
+                                            {product.address && <span>🏢 {product.address}</span>}
                                             <span>🕒 {product.time}</span>
                                         </div>
                                     </div>

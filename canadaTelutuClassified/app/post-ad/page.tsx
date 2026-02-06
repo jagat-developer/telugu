@@ -73,6 +73,7 @@ function PostAdContent() {
     const [selectedProvinceCode, setSelectedProvinceCode] = useState("ON");
     const [city, setCity] = useState("Toronto");
     const [isOtherCity, setIsOtherCity] = useState(false);
+    const [address, setAddress] = useState("");
     const [postalCode, setPostalCode] = useState("");
 
     // Coordinates
@@ -166,6 +167,7 @@ function PostAdContent() {
                     setHidePhone(data.hide_phone_on_ad || false);
                     setSelectedProvinceCode(data.province_code || "ON");
                     setCity(data.city || "");
+                    setAddress(data.address || "");
                     setPostalCode(data.postal_code || "");
                     setCoords(data.latitude && data.longitude ? { lat: data.latitude, lng: data.longitude } : null);
                     setExistingImageUrls(data.images || []);
@@ -439,6 +441,7 @@ function PostAdContent() {
                 city: city,
                 postal_code: postalCode,
                 province_code: selectedProvinceCode,
+                address: address,
                 tags: tags,
                 latitude: coords?.lat || null,
                 longitude: coords?.lng || null,
@@ -1054,7 +1057,7 @@ function PostAdContent() {
                         </div>
                         <div className={styles.priceOptions}>
                             <label className={styles.radioOption}>
-                                <input type="radio" name="price" value="amount" checked={priceType === "amount"} onChange={() => setPriceType("amount"} />
+                                <input type="radio" name="price" value="amount" checked={priceType === "amount"} onChange={() => setPriceType("amount")} />
                                 <span className={styles.priceInputWrapper}>
                                     <span className={styles.currencySymbol}>$</span>
                                     <input type="text" className={styles.input} style={{ width: '150px' }} disabled={priceType !== "amount"} value={priceAmount} onChange={(e) => setPriceAmount(e.target.value)} />
@@ -1129,6 +1132,16 @@ function PostAdContent() {
                                         autoFocus
                                     />
                                 )}
+                            </div>
+                            <div className={styles.formGroup}>
+                                <label className={styles.label}>Address</label>
+                                <input
+                                    type="text"
+                                    className={styles.input}
+                                    value={address}
+                                    onChange={(e) => setAddress(e.target.value)}
+                                    placeholder="Enter street address"
+                                />
                             </div>
                             <div className={styles.formGroup}>
                                 <label className={styles.label}>Postal Code</label>
