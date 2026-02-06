@@ -91,7 +91,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
                     actionType: item.category_id === 'jobs' ? 'Apply Now' : 'Contact Seller',
                     user_id: item.user_id || undefined,
                     seller: {
-                        id: item.user_id,
+                        id: item.user_id || undefined,
                         name: item.contact_name || 'User',
                         initials: (item.contact_name || 'U')[0].toUpperCase(),
                         memberSince: item.created_at ? new Date(item.created_at).getFullYear().toString() : '',
