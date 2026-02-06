@@ -63,8 +63,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             const { data, error } = await supabase
                 .from('listings')
                 .select(`
-                    *,
-                    profiles:user_id (full_name, avatar_url)
+                    *
                 `)
                 .eq('status', 'active')
                 .order('created_at', { ascending: false });
@@ -91,14 +90,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
                     badge: item.boost_plan === 'premium' ? 'FEATURED' : undefined,
                     actionType: item.category_id === 'jobs' ? 'Apply Now' : 'Contact Seller',
                     user_id: item.user_id || undefined,
-                    seller: (item.profiles && !Array.isArray(item.profiles)) ? {
-                        name: (item.profiles as any).full_name || 'User',
-                        initials: ((item.profiles as any).full_name || 'U')[0].toUpperCase(),
+                    seller: {
+                        id: item.user_id,
+                        name: item.contact_name || 'User',
+                        initials: (item.contact_name || 'U')[0].toUpperCase(),
                         memberSince: item.created_at ? new Date(item.created_at).getFullYear().toString() : '',
                         rating: '',
                         reviews: '',
                         responseTime: ''
-                    } : undefined
+                    }
                 };
             });
 
@@ -110,7 +110,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
     useEffect(() => {
         fetchListings();
-    }, []);
+    }, [user]); // Re-fetch when user logs in/out to handle RLS/session correctly
 
     // Fetch Categories and Locations
     useEffect(() => {
