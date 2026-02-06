@@ -19,6 +19,7 @@ export default function LoginPage() {
     const [otpSent, setOtpSent] = useState(false);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
+    const [countryCode, setCountryCode] = useState("ca");
     const router = useRouter();
 
     const handleEmailLogin = async (e: React.FormEvent) => {
@@ -42,6 +43,30 @@ export default function LoginPage() {
 
     const handleSendOtp = async (e: React.FormEvent) => {
         e.preventDefault();
+        // Phone validation
+        const rawPhone = phone.replace(/\D/g, "");
+        if (countryCode === "in") {
+            // India numbers should be 10 digits after +91
+            const digitsOnly = rawPhone.replace(/^91/, "");
+            if (digitsOnly.length !== 10) {
+                setError("Please enter a valid 10-digit mobile number for India.");
+                return;
+            }
+        } else if (countryCode === "ca" || countryCode === "us") {
+            // Canada/US numbers should be 10 digits after +1
+            const digitsOnly = rawPhone.replace(/^1/, "");
+            if (digitsOnly.length !== 10) {
+                setError("Please enter a valid 10-digit phone number.");
+                return;
+            }
+        } else {
+            // Generic validation for other countries - at least 7 digits
+            if (rawPhone.length < 7) {
+                setError("Please enter a valid phone number.");
+                return;
+            }
+        }
+
         setLoading(true);
         setError(null);
 
@@ -154,6 +179,7 @@ export default function LoginPage() {
                             <PhoneInput
                                 value={phone}
                                 onChange={(fullNumber) => setPhone(fullNumber)}
+                                onCountryChange={(code) => setCountryCode(code.toLowerCase())}
                                 disabled={otpSent}
                                 required
                             />

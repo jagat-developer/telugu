@@ -45,18 +45,27 @@ export async function GET() {
 
                     // 3. Insert Listing Types (subItems)
                     if (sub.subItems && sub.subItems.length > 0) {
-                        const typesPayload = sub.subItems.map(item => ({
-                            sub_category_id: subId,
-                            label: item
-                        }));
-
-                        // Just insert, assuming we wiped clean or don't care about dupes for types in this simple logic
-                        // A better way is Upsert but we lack a natural key besides label+sub_id.
-                        const { error: typeError } = await supabase
+                        // Get existing types for this subCategory to avoid duplicates
+                        const { data: existingTypes } = await supabase
                             .from('listing_types')
-                            .insert(typesPayload);
+                            .select('label')
+                            .eq('sub_category_id', subId);
 
-                        if (typeError) throw new Error(`Type Error for ${sub.label}: ${typeError.message}`);
+                        const existingLabels = new Set(existingTypes?.map(t => t.label) || []);
+                        const newItems = sub.subItems.filter(item => !existingLabels.has(item));
+
+                        if (newItems.length > 0) {
+                            const typesPayload = newItems.map(item => ({
+                                sub_category_id: subId,
+                                label: item
+                            }));
+
+                            const { error: typeError } = await supabase
+                                .from('listing_types')
+                                .insert(typesPayload);
+
+                            if (typeError) throw new Error(`Type Error for ${sub.label}: ${typeError.message}`);
+                        }
                     }
                 }
             }

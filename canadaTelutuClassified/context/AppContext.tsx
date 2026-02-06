@@ -23,6 +23,8 @@ interface AppContextType {
     addListing: (listing: Listing) => void;
     sendMessage: (roomId: string, content: string) => Promise<void>;
     refreshConversations: () => Promise<void>;
+    deleteListing: (id: string) => Promise<void>;
+    refreshListings: () => Promise<void>;
     isLoadingCategories: boolean;
 }
 
@@ -182,10 +184,23 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         if (!user) return;
         try {
             await sendChatMessage(roomId, user.id, content);
-            // The subscription in ChatPage will handle updating the message local state
-            // and the subscription in fetchConversations handles the inbox view.
         } catch (err) {
             console.error("Error sending message:", err);
+        }
+    };
+
+    const deleteListing = async (id: string) => {
+        try {
+            const { error } = await supabase
+                .from('listings')
+                .delete()
+                .eq('id', id);
+
+            if (error) throw error;
+            await fetchListings();
+        } catch (err) {
+            console.error("Error deleting listing:", err);
+            throw err;
         }
     };
 
@@ -205,6 +220,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             addListing,
             sendMessage,
             refreshConversations,
+            deleteListing,
+            refreshListings: fetchListings,
             isLoadingCategories
         }}>
             {children}

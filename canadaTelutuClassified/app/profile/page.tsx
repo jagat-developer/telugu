@@ -19,6 +19,7 @@ export default function ProfilePage() {
     const [email, setEmail] = useState("");
     const [error, setError] = useState("");
     const [success, setSuccess] = useState("");
+    const [countryCode, setCountryCode] = useState("ca");
 
     useEffect(() => {
         if (!user) {
@@ -46,6 +47,27 @@ export default function ProfilePage() {
                 updates.email = email;
             }
             if (phone !== user.phone) {
+                // Phone validation
+                const rawPhone = phone.replace(/\D/g, "");
+                if (countryCode === "in") {
+                    const digitsOnly = rawPhone.replace(/^91/, "");
+                    if (digitsOnly.length !== 10) {
+                        setError("Please enter a valid 10-digit mobile number for India.");
+                        setLoading(false);
+                        return;
+                    }
+                } else if (countryCode === "ca" || countryCode === "us") {
+                    const digitsOnly = rawPhone.replace(/^1/, "");
+                    if (digitsOnly.length !== 10) {
+                        setError("Please enter a valid 10-digit phone number.");
+                        setLoading(false);
+                        return;
+                    }
+                } else if (rawPhone.length < 7) {
+                    setError("Please enter a valid phone number.");
+                    setLoading(false);
+                    return;
+                }
                 updates.phone = phone;
             }
 
@@ -131,6 +153,7 @@ export default function ProfilePage() {
                                     <PhoneInput
                                         value={phone}
                                         onChange={(val) => setPhone(val)}
+                                        onCountryChange={(code) => setCountryCode(code.toLowerCase())}
                                     />
                                     {user.phone && (
                                         <p className={styles.hint}>Updating verified phone may require re-verification.</p>

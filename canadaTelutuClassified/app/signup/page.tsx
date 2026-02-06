@@ -22,6 +22,7 @@ export default function SignupPage() {
     const [error, setError] = useState<string | null>(null);
     const [acceptedTerms, setAcceptedTerms] = useState(false);
     const [acceptedPrivacy, setAcceptedPrivacy] = useState(false);
+    const [countryCode, setCountryCode] = useState("ca");
     const router = useRouter();
 
     const handleSendOtp = async (e: React.FormEvent) => {
@@ -29,6 +30,30 @@ export default function SignupPage() {
         if (!name || !acceptedTerms || !acceptedPrivacy) {
             setError("Please fill in your name and accept the terms and conditions.");
             return;
+        }
+
+        // Phone validation
+        const rawPhone = phone.replace(/\D/g, "");
+        if (countryCode === "in") {
+            // India numbers should be 10 digits after +91
+            const digitsOnly = rawPhone.replace(/^91/, "");
+            if (digitsOnly.length !== 10) {
+                setError("Please enter a valid 10-digit mobile number for India.");
+                return;
+            }
+        } else if (countryCode === "ca" || countryCode === "us") {
+            // Canada/US numbers should be 10 digits after +1
+            const digitsOnly = rawPhone.replace(/^1/, "");
+            if (digitsOnly.length !== 10) {
+                setError("Please enter a valid 10-digit phone number.");
+                return;
+            }
+        } else {
+            // Generic validation for other countries - at least 7 digits
+            if (rawPhone.length < 7) {
+                setError("Please enter a valid phone number.");
+                return;
+            }
         }
         setLoading(true);
         setError(null);
@@ -198,6 +223,7 @@ export default function SignupPage() {
                                 <PhoneInput
                                     value={phone}
                                     onChange={(fullNumber) => setPhone(fullNumber)}
+                                    onCountryChange={(code) => setCountryCode(code.toLowerCase())}
                                     disabled={otpSent}
                                     required
                                 />

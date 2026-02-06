@@ -1,11 +1,11 @@
 "use client";
 
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, Suspense } from "react";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import styles from "./PostAd.module.css";
 import { useAppContext } from "@/context/AppContext";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { GoogleMap, Marker, useJsApiLoader } from "@react-google-maps/api";
 import { useCallback } from "react";
@@ -29,6 +29,14 @@ const MAJOR_CITIES: Record<string, string[]> = {
 };
 
 export default function PostAdPage() {
+    return (
+        <Suspense fallback={<div>Loading...</div>}>
+            <PostAdContent />
+        </Suspense>
+    );
+}
+
+function PostAdContent() {
     const router = useRouter();
     const { user, addListing, categories, locations, isLoadingCategories } = useAppContext();
 
@@ -89,6 +97,20 @@ export default function PostAdPage() {
     const [bathrooms, setBathrooms] = useState("");
     const [sqft, setSqft] = useState("");
     const [additionalOptions, setAdditionalOptions] = useState<string[]>([]);
+    const [unitType, setUnitType] = useState("");
+    const [agreementType, setAgreementType] = useState("");
+    const [moveInDate, setMoveInDate] = useState("");
+    const [petFriendly, setPetFriendly] = useState("");
+    const [furnished, setFurnished] = useState("");
+    const [appliances, setAppliances] = useState<string[]>([]);
+    const [airConditioning, setAirConditioning] = useState("");
+    const [outdoorSpace, setOutdoorSpace] = useState<string[]>([]);
+    const [smoking, setSmoking] = useState("");
+    const [accessibility, setAccessibility] = useState<string[]>([]);
+    const [utilities, setUtilities] = useState<string[]>([]);
+    const [wifiMore, setWifiMore] = useState<string[]>([]);
+    const [parking, setParking] = useState("");
+    const [termAgreement, setTermAgreement] = useState<string[]>([]);
     const [youtubeVideo, setYoutubeVideo] = useState("");
     const [websiteUrlEnabled, setWebsiteUrlEnabled] = useState(false);
     const [websiteUrl, setWebsiteUrl] = useState("");
@@ -102,6 +124,121 @@ export default function PostAdPage() {
     // Media States
     const [selectedImages, setSelectedImages] = useState<File[]>([]);
     const [imagePreviews, setImagePreviews] = useState<string[]>([]);
+    const [existingImageUrls, setExistingImageUrls] = useState<string[]>([]);
+
+    const searchParams = useSearchParams();
+    const listingId = searchParams.get("id");
+
+    // Fetch listing for edit mode
+    useEffect(() => {
+        if (listingId && user) {
+            const fetchListing = async () => {
+                const { data, error } = await supabase
+                    .from('listings')
+                    .select('*')
+                    .eq('id', listingId)
+                    .single();
+
+                if (data && !error) {
+                    // Check ownership
+                    if (data.user_id !== user.id) {
+                        alert("You don't have permission to edit this listing.");
+                        router.push("/dashboard");
+                        return;
+                    }
+
+                    // Populate state
+                    setPhase("details");
+                    setSelectedCatId(data.category_id || "");
+                    setSelectedSubCatLabel(data.sub_category_label || "");
+                    setSelectedSubItemLabel(data.sub_item_label || "");
+                    setAdType(data.ad_type || "offering");
+                    setForSaleBy(data.for_sale_by || "owner");
+                    setItemCondition(data.item_condition || "");
+                    setAdTitle(data.title || "");
+                    setDescription(data.description || "");
+                    setTags(data.tags || []);
+                    setPriceType(data.price_type || "amount");
+                    setPriceAmount(data.price?.toString() || "");
+                    setContactName(data.contact_name || "");
+                    setPhone(data.contact_phone || "");
+                    setEmail(data.contact_email || "");
+                    setHidePhone(data.hide_phone_on_ad || false);
+                    setSelectedProvinceCode(data.province_code || "ON");
+                    setCity(data.city || "");
+                    setPostalCode(data.postal_code || "");
+                    setCoords(data.latitude && data.longitude ? { lat: data.latitude, lng: data.longitude } : null);
+                    setExistingImageUrls(data.images || []);
+                    setImagePreviews(data.images || []);
+                    setYoutubeVideo(data.youtube_video_url || "");
+                    setWebsiteUrlEnabled(!!data.website_url);
+                    setWebsiteUrl(data.website_url || "");
+                    setBoostPlan(data.boost_plan || "");
+
+                    if (data.attributes) {
+                        const attrs = data.attributes as any;
+                        setBedrooms(attrs.bedrooms || "");
+                        setBathrooms(attrs.bathrooms || "");
+                        setSqft(attrs.sqft || "");
+                        setUnitType(attrs.unitType || "");
+                        setAgreementType(attrs.agreementType || "");
+                        setMoveInDate(attrs.moveInDate || "");
+                        setPetFriendly(attrs.petFriendly || "");
+                        setFurnished(attrs.furnished || "");
+                        setAppliances(attrs.appliances || []);
+                        setAirConditioning(attrs.airConditioning || "");
+                        setOutdoorSpace(attrs.outdoorSpace || []);
+                        setSmoking(attrs.smoking || "");
+                        setAccessibility(attrs.accessibility || []);
+                        setUtilities(attrs.utilities || []);
+                        setWifiMore(attrs.wifiMore || []);
+                        setParking(attrs.parking || "");
+                        setTermAgreement(attrs.termAgreement || []);
+                        setAdditionalOptions(attrs.additionalOptions || attrs.additional_options || []);
+
+                        setJobOfferedBy(attrs.job_offered_by || "individual");
+                        setCompanyName(attrs.company_name || "");
+                        setJobType(attrs.job_type || "");
+                    }
+                }
+            };
+            fetchListing();
+        }
+    }, [listingId, user, router]);
+
+    // Reset fields when category changes
+    useEffect(() => {
+        if (!listingId) { // Only reset if not in edit mode (or we might want to reset if category is changed even in edit mode)
+            setBedrooms("");
+            setBathrooms("");
+            setSqft("");
+            setUnitType("");
+            setAgreementType("");
+            setMoveInDate("");
+            setPetFriendly("");
+            setFurnished("");
+            setAppliances([]);
+            setAirConditioning("");
+            setOutdoorSpace([]);
+            setSmoking("");
+            setAccessibility([]);
+            setUtilities([]);
+            setWifiMore([]);
+            setParking("");
+            setTermAgreement([]);
+            setAdditionalOptions([]);
+
+            setItemCondition(""); // Reset condition
+            setForSaleBy("owner"); // Reset for sale by
+            setPriceAmount("");
+            setPriceType("amount");
+            setCoords(null);
+
+            setJobOfferedBy("individual");
+            setCompanyName("");
+            setJobType("");
+        }
+    }, [selectedCatId, listingId]);
 
     // Modal State
     const [isModalOpen, setIsModalOpen] = useState(false);
@@ -190,10 +327,24 @@ export default function PostAdPage() {
     };
 
     const removeImage = (index: number) => {
-        const newImages = selectedImages.filter((_, i) => i !== index);
+        const previewToRemove = imagePreviews[index];
         const newPreviews = imagePreviews.filter((_, i) => i !== index);
-        setSelectedImages(newImages);
         setImagePreviews(newPreviews);
+
+        // If it was an existing URL
+        if (existingImageUrls.includes(previewToRemove)) {
+            setExistingImageUrls(existingImageUrls.filter(url => url !== previewToRemove));
+        } else {
+            // It was a new file, find its index in selectedImages
+            // Note: This matches by preview index logic, but we need to be careful
+            // Simple way: if it's not in existing, it must be from selectedImages
+            // We need to find which File it corresponds to.
+            // A more robust way would be to store objects { file?: File, url: string }
+            // For now, let's just find the relative index in selectedImages
+            const existingCountBefore = imagePreviews.slice(0, index).filter(url => existingImageUrls.includes(url)).length;
+            const fileIndexInSelected = index - existingCountBefore;
+            setSelectedImages(selectedImages.filter((_, i) => i !== fileIndexInSelected));
+        }
     };
 
     const uploadImages = async (): Promise<string[]> => {
@@ -238,8 +389,9 @@ export default function PostAdPage() {
         setIsPublishing(true);
 
         try {
-            // 1. Upload Images first
-            const uploadedImageUrls = await uploadImages();
+            // 1. Upload new Images
+            const newUploadedUrls = await uploadImages();
+            const finalImageUrls = [...existingImageUrls, ...newUploadedUrls];
 
             // 2. Collect category-specific attributes
             const attributes: any = {};
@@ -247,7 +399,21 @@ export default function PostAdPage() {
                 if (bedrooms) attributes.bedrooms = bedrooms;
                 if (bathrooms) attributes.bathrooms = bathrooms;
                 if (sqft) attributes.sqft = sqft;
-                if (additionalOptions.length > 0) attributes.additional_options = additionalOptions;
+                if (unitType) attributes.unitType = unitType;
+                if (agreementType) attributes.agreementType = agreementType;
+                if (moveInDate) attributes.moveInDate = moveInDate;
+                if (petFriendly) attributes.petFriendly = petFriendly;
+                if (furnished) attributes.furnished = furnished;
+                if (appliances.length > 0) attributes.appliances = appliances;
+                if (airConditioning) attributes.airConditioning = airConditioning;
+                if (outdoorSpace.length > 0) attributes.outdoorSpace = outdoorSpace;
+                if (smoking) attributes.smoking = smoking;
+                if (accessibility.length > 0) attributes.accessibility = accessibility;
+                if (utilities.length > 0) attributes.utilities = utilities;
+                if (wifiMore.length > 0) attributes.wifiMore = wifiMore;
+                if (parking) attributes.parking = parking;
+                if (termAgreement.length > 0) attributes.termAgreement = termAgreement;
+                if (additionalOptions.length > 0) attributes.additionalOptions = additionalOptions;
             } else if (selectedCatId === "jobs") {
                 if (jobOfferedBy) attributes.job_offered_by = jobOfferedBy;
                 if (companyName) attributes.company_name = companyName;
@@ -276,7 +442,7 @@ export default function PostAdPage() {
                 tags: tags,
                 latitude: coords?.lat || null,
                 longitude: coords?.lng || null,
-                images: uploadedImageUrls,
+                images: finalImageUrls,
                 youtube_video_url: youtubeVideo,
                 website_url: websiteUrlEnabled ? websiteUrl : null,
                 boost_plan: boostPlan || null,
@@ -284,21 +450,35 @@ export default function PostAdPage() {
                 status: 'active'
             };
 
-            const { data, error } = await supabase
-                .from('listings')
-                .insert(listingData)
-                .select()
-                .single();
+            let result;
+            if (listingId) {
+                // Update existing
+                result = await supabase
+                    .from('listings')
+                    .update(listingData)
+                    .eq('id', listingId)
+                    .select()
+                    .single();
+            } else {
+                // Insert new
+                result = await supabase
+                    .from('listings')
+                    .insert(listingData)
+                    .select()
+                    .single();
+            }
+
+            const { data, error } = result;
 
             if (error) throw error;
 
-            // Also add to local state if needed (optional since we'll likely fetch from DB in dashboard)
+            // Also add to local state if needed
             addListing({
                 ...listingData,
                 id: data.id,
                 price: priceType === "amount" ? `$${priceAmount}` : priceType,
-                time: "Just now",
-                image: uploadedImageUrls[0] || "https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&q=80&w=800",
+                time: listingId ? "Updated just now" : "Just now",
+                image: finalImageUrls[0] || "https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&q=80&w=800",
                 location: `${city}, ${selectedProvinceCode}`,
                 category: currentCategory?.label || "Other",
                 subCategory: selectedSubCatLabel,
@@ -306,7 +486,7 @@ export default function PostAdPage() {
                 actionType: "Contact Seller"
             } as any);
 
-            alert("Ad published successfully!");
+            alert(listingId ? "Ad updated successfully!" : "Ad published successfully!");
             router.push("/dashboard?tab=my-ads");
         } catch (error: any) {
             console.error("Error publishing ad:", error);
@@ -446,7 +626,7 @@ export default function PostAdPage() {
             {isCategorySelectionComplete && phase === "category" && !isModalOpen && (
                 <div style={{ marginTop: '2rem', display: 'flex', justifyContent: 'flex-end' }}>
                     <button
-                        className={styles.primaryBtn}
+                        className="btn-ghost btn-ghost-primary"
                         onClick={() => setPhase("details")}
                         style={{ padding: '12px 32px', fontSize: '1rem' }}
                     >
@@ -490,30 +670,34 @@ export default function PostAdPage() {
                             </div>
                         </div>
 
-                        <div className={styles.formGroup}>
-                            <label className={styles.label}>For Sale By</label>
-                            <div className={styles.radioGroup}>
-                                <label className={styles.radioOption}>
-                                    <input type="radio" name="saleBy" value="owner" checked={forSaleBy === "owner"} onChange={() => setForSaleBy("owner")} className={styles.radioInput} />
-                                    <span>Owner</span>
-                                </label>
-                                <label className={styles.radioOption}>
-                                    <input type="radio" name="saleBy" value="business" checked={forSaleBy === "business"} onChange={() => setForSaleBy("business")} className={styles.radioInput} />
-                                    <span>Business</span>
-                                </label>
+                        {selectedCatId !== "services" && (
+                            <div className={styles.formGroup}>
+                                <label className={styles.label}>For Sale By</label>
+                                <div className={styles.radioGroup}>
+                                    <label className={styles.radioOption}>
+                                        <input type="radio" name="saleBy" value="owner" checked={forSaleBy === "owner"} onChange={() => setForSaleBy("owner")} className={styles.radioInput} />
+                                        <span>Owner</span>
+                                    </label>
+                                    <label className={styles.radioOption}>
+                                        <input type="radio" name="saleBy" value="business" checked={forSaleBy === "business"} onChange={() => setForSaleBy("business")} className={styles.radioInput} />
+                                        <span>Business</span>
+                                    </label>
+                                </div>
                             </div>
-                        </div>
+                        )}
 
-                        <div className={styles.formGroup}>
-                            <label className={styles.label}>Condition</label>
-                            <select className={styles.select} value={itemCondition} onChange={(e) => setItemCondition(e.target.value)}>
-                                <option value="">- Select -</option>
-                                <option value="new">New</option>
-                                <option value="used_like_new">Used - Like New</option>
-                                <option value="used_good">Used - Good</option>
-                                <option value="used_fair">Used - Fair</option>
-                            </select>
-                        </div>
+                        {selectedCatId !== "services" && (
+                            <div className={styles.formGroup}>
+                                <label className={styles.label}>Condition</label>
+                                <select className={styles.select} value={itemCondition} onChange={(e) => setItemCondition(e.target.value)}>
+                                    <option value="">- Select -</option>
+                                    <option value="new">New</option>
+                                    <option value="used_like_new">Used - Like New</option>
+                                    <option value="used_good">Used - Good</option>
+                                    <option value="used_fair">Used - Fair</option>
+                                </select>
+                            </div>
+                        )}
 
                         {selectedCatId === "housing" && (
                             <>
@@ -543,8 +727,127 @@ export default function PostAdPage() {
 
                                 <div className={styles.formGroup}>
                                     <label className={styles.label}>Size (sqft)</label>
-                                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                        <input type="text" className={styles.input} placeholder="Optional" value={sqft} onChange={(e) => setSqft(e.target.value)} />
+                                    <input type="text" className={styles.input} placeholder="Optional" value={sqft} onChange={(e) => setSqft(e.target.value)} />
+                                </div>
+
+                                <div className={styles.formGroup}>
+                                    <label className={styles.label}>Unit Type</label>
+                                    <select className={styles.select} value={unitType} onChange={(e) => setUnitType(e.target.value)}>
+                                        <option value="">- Select -</option>
+                                        {["Apartment", "Basement", "Condo", "House", "Townhouse", "Duplex/Triplex", "Loft"].map(t => <option key={t} value={t}>{t}</option>)}
+                                    </select>
+                                </div>
+
+                                <div className={styles.formGroup}>
+                                    <label className={styles.label}>Agreement Type</label>
+                                    <select className={styles.select} value={agreementType} onChange={(e) => setAgreementType(e.target.value)}>
+                                        <option value="">- Select -</option>
+                                        {["Month-to-month", "1 Year", "Fixed Term"].map(t => <option key={t} value={t}>{t}</option>)}
+                                    </select>
+                                </div>
+
+                                <div className={styles.formGroup}>
+                                    <label className={styles.label}>Move-in Date</label>
+                                    <input type="date" className={styles.input} value={moveInDate} onChange={(e) => setMoveInDate(e.target.value)} />
+                                </div>
+
+                                <div className={styles.formGroup}>
+                                    <label className={styles.label}>Pet Friendly</label>
+                                    <div className={styles.radioGroupHorizontal}>
+                                        {["Yes", "No", "Limited"].map(opt => (
+                                            <label key={opt} className={styles.radioOption}>
+                                                <input type="radio" value={opt} checked={petFriendly === opt} onChange={() => setPetFriendly(opt)} />
+                                                <span>{opt}</span>
+                                            </label>
+                                        ))}
+                                    </div>
+                                </div>
+
+                                <div className={styles.formGroup}>
+                                    <label className={styles.label}>Furnished</label>
+                                    <div className={styles.radioGroupHorizontal}>
+                                        {["Yes", "No"].map(opt => (
+                                            <label key={opt} className={styles.radioOption}>
+                                                <input type="radio" value={opt} checked={furnished === opt} onChange={() => setFurnished(opt)} />
+                                                <span>{opt}</span>
+                                            </label>
+                                        ))}
+                                    </div>
+                                </div>
+
+                                <div className={styles.formGroup}>
+                                    <label className={styles.label}>Air Conditioning</label>
+                                    <select className={styles.select} value={airConditioning} onChange={(e) => setAirConditioning(e.target.value)}>
+                                        <option value="">- Select -</option>
+                                        {["Central", "Window Unit", "None"].map(t => <option key={t} value={t}>{t}</option>)}
+                                    </select>
+                                </div>
+
+                                <div className={styles.formGroup}>
+                                    <label className={styles.label}>Parking</label>
+                                    <select className={styles.select} value={parking} onChange={(e) => setParking(e.target.value)}>
+                                        <option value="">- Select -</option>
+                                        {["Included", "Available for Fee", "None"].map(t => <option key={t} value={t}>{t}</option>)}
+                                    </select>
+                                </div>
+
+                                <div className={styles.formGroup}>
+                                    <label className={styles.label}>Smoking Permitted</label>
+                                    <div className={styles.radioGroupHorizontal}>
+                                        {["Yes", "No", "Outside only"].map(opt => (
+                                            <label key={opt} className={styles.radioOption}>
+                                                <input type="radio" value={opt} checked={smoking === opt} onChange={() => setSmoking(opt)} />
+                                                <span>{opt}</span>
+                                            </label>
+                                        ))}
+                                    </div>
+                                </div>
+
+                                <div className={`${styles.formGroup} ${styles.fullWidth}`}>
+                                    <label className={styles.label}>Appliances</label>
+                                    <div className={styles.checkboxGroupHorizontal}>
+                                        {["Fridge", "Stove", "Washer", "Dryer", "Dishwasher"].map((app) => (
+                                            <label key={app} className={styles.checkboxOption}>
+                                                <input type="checkbox" checked={appliances.includes(app)} onChange={(e) => e.target.checked ? setAppliances([...appliances, app]) : setAppliances(appliances.filter(a => a !== app))} />
+                                                <span>{app}</span>
+                                            </label>
+                                        ))}
+                                    </div>
+                                </div>
+
+                                <div className={`${styles.formGroup} ${styles.fullWidth}`}>
+                                    <label className={styles.label}>Outdoor Space</label>
+                                    <div className={styles.checkboxGroupHorizontal}>
+                                        {["Balcony", "Yard", "Deck", "Patio"].map((opt) => (
+                                            <label key={opt} className={styles.checkboxOption}>
+                                                <input type="checkbox" checked={outdoorSpace.includes(opt)} onChange={(e) => e.target.checked ? setOutdoorSpace([...outdoorSpace, opt]) : setOutdoorSpace(outdoorSpace.filter(o => o !== opt))} />
+                                                <span>{opt}</span>
+                                            </label>
+                                        ))}
+                                    </div>
+                                </div>
+
+                                <div className={`${styles.formGroup} ${styles.fullWidth}`}>
+                                    <label className={styles.label}>Utilities Included</label>
+                                    <div className={styles.checkboxGroupHorizontal}>
+                                        {["Heat", "Water", "Electricity", "Internet"].map((opt) => (
+                                            <label key={opt} className={styles.checkboxOption}>
+                                                <input type="checkbox" checked={utilities.includes(opt)} onChange={(e) => e.target.checked ? setUtilities([...utilities, opt]) : setUtilities(utilities.filter(u => u !== opt))} />
+                                                <span>{opt}</span>
+                                            </label>
+                                        ))}
+                                    </div>
+                                </div>
+
+                                <div className={`${styles.formGroup} ${styles.fullWidth}`}>
+                                    <label className={styles.label}>Accessibility</label>
+                                    <div className={styles.checkboxGroupHorizontal}>
+                                        {["Elevator", "Ramp", "Wheelchair Accessible"].map((opt) => (
+                                            <label key={opt} className={styles.checkboxOption}>
+                                                <input type="checkbox" checked={accessibility.includes(opt)} onChange={(e) => e.target.checked ? setAccessibility([...accessibility, opt]) : setAccessibility(accessibility.filter(a => a !== opt))} />
+                                                <span>{opt}</span>
+                                            </label>
+                                        ))}
                                     </div>
                                 </div>
 
@@ -743,29 +1046,31 @@ export default function PostAdPage() {
                     </div>
                 </section>
 
-                <section className={styles.card}>
-                    <div className={styles.stepHeader}>
-                        <div className={styles.stepNumber}>3</div>
-                        <h2>Price</h2>
-                    </div>
-                    <div className={styles.priceOptions}>
-                        <label className={styles.radioOption}>
-                            <input type="radio" name="price" value="amount" checked={priceType === "amount"} onChange={() => setPriceType("amount")} />
-                            <span className={styles.priceInputWrapper}>
-                                <span className={styles.currencySymbol}>$</span>
-                                <input type="text" className={styles.input} style={{ width: '150px' }} disabled={priceType !== "amount"} value={priceAmount} onChange={(e) => setPriceAmount(e.target.value)} />
-                            </span>
-                        </label>
-                        <label className={styles.radioOption}>
-                            <input type="radio" name="price" value="contact" checked={priceType === "contact"} onChange={() => setPriceType("contact")} />
-                            <span>Please Contact</span>
-                        </label>
-                        <label className={styles.radioOption}>
-                            <input type="radio" name="price" value="swap" checked={priceType === "swap"} onChange={() => setPriceType("swap")} />
-                            <span>Swap/Trade</span>
-                        </label>
-                    </div>
-                </section>
+                {selectedCatId !== "services" && (
+                    <section className={styles.card}>
+                        <div className={styles.stepHeader}>
+                            <div className={styles.stepNumber}>3</div>
+                            <h2>Price</h2>
+                        </div>
+                        <div className={styles.priceOptions}>
+                            <label className={styles.radioOption}>
+                                <input type="radio" name="price" value="amount" checked={priceType === "amount"} onChange={() => setPriceType("amount"} />
+                                <span className={styles.priceInputWrapper}>
+                                    <span className={styles.currencySymbol}>$</span>
+                                    <input type="text" className={styles.input} style={{ width: '150px' }} disabled={priceType !== "amount"} value={priceAmount} onChange={(e) => setPriceAmount(e.target.value)} />
+                                </span>
+                            </label>
+                            <label className={styles.radioOption}>
+                                <input type="radio" name="price" value="contact" checked={priceType === "contact"} onChange={() => setPriceType("contact")} />
+                                <span>Please Contact</span>
+                            </label>
+                            <label className={styles.radioOption}>
+                                <input type="radio" name="price" value="swap" checked={priceType === "swap"} onChange={() => setPriceType("swap")} />
+                                <span>Swap/Trade</span>
+                            </label>
+                        </div>
+                    </section>
+                )}
 
                 <section className={styles.card}>
                     <div className={styles.stepHeader}>
@@ -836,30 +1141,34 @@ export default function PostAdPage() {
                                 />
                             </div>
 
-                            <div className={styles.mapPreviewWrapper}>
-                                {coords ? (
-                                    <img
-                                        src={`https://api.mapbox.com/styles/v1/mapbox/streets-v11/static/pin-s+2563eb(${coords.lng},${coords.lat})/${coords.lng},${coords.lat},12,0/600x400?access_token=pk.eyJ1IjoiYm9vdHN0cmFwIiwiYSI6ImNrYmt`}
-                                        alt="Map"
-                                        className={styles.mapImg}
-                                    />
-                                ) : (
-                                    <img src="https://api.mapbox.com/styles/v1/mapbox/streets-v11/static/-79.3832,43.6532,12,0/600x400?access_token=pk.eyJ1IjoiYm9vdHN0cmFwIiwiYSI6ImNrYmt" alt="Map" className={styles.mapImg} />
-                                )}
-                                <div className={styles.mapOverlay}>
-                                    <button
-                                        type="button"
-                                        className={styles.setSpecificLocBtn}
-                                        onClick={() => setIsMapModalOpen(true)}
-                                    >
-                                        {coords ? "Update specific location" : "Set specific location"}
-                                    </button>
-                                </div>
-                            </div>
-                            {coords && (
-                                <p className={styles.coordsLabel}>
-                                    Coordinates: {coords.lat.toFixed(4)}, {coords.lng.toFixed(4)}
-                                </p>
+                            {selectedCatId !== "services" && (
+                                <>
+                                    <div className={styles.mapPreviewWrapper}>
+                                        {coords ? (
+                                            <img
+                                                src={`https://api.mapbox.com/styles/v1/mapbox/streets-v11/static/pin-s+2563eb(${coords.lng},${coords.lat})/${coords.lng},${coords.lat},12,0/600x400?access_token=pk.eyJ1IjoiYm9vdHN0cmFwIiwiYSI6ImNrYmt`}
+                                                alt="Map"
+                                                className={styles.mapImg}
+                                            />
+                                        ) : (
+                                            <img src="https://api.mapbox.com/styles/v1/mapbox/streets-v11/static/-79.3832,43.6532,12,0/600x400?access_token=pk.eyJ1IjoiYm9vdHN0cmFwIiwiYSI6ImNrYmt" alt="Map" className={styles.mapImg} />
+                                        )}
+                                        <div className={styles.mapOverlay}>
+                                            <button
+                                                type="button"
+                                                className={styles.setSpecificLocBtn}
+                                                onClick={() => setIsMapModalOpen(true)}
+                                            >
+                                                {coords ? "Update specific location" : "Set specific location"}
+                                            </button>
+                                        </div>
+                                    </div>
+                                    {coords && (
+                                        <p className={styles.coordsLabel}>
+                                            Coordinates: {coords.lat.toFixed(4)}, {coords.lng.toFixed(4)}
+                                        </p>
+                                    )}
+                                </>
                             )}
                         </div>
 
@@ -955,7 +1264,7 @@ export default function PostAdPage() {
                         onClick={handlePublish}
                         disabled={isPublishing}
                     >
-                        {isPublishing ? "🕒 Publishing..." : "🚀 Post Your Ad Now"}
+                        {isPublishing ? (listingId ? "🕒 Updating..." : "🕒 Publishing...") : (listingId ? "🚀 Update Your Ad" : "🚀 Post Your Ad Now")}
                     </button>
                 </div>
             </div >
@@ -968,7 +1277,9 @@ export default function PostAdPage() {
             <main className={styles.page}>
                 <div className="container" style={{ maxWidth: "900px" }}>
                     <div className={styles.header}>
-                        <h1>{phase === "category" ? "Post a New Ad" : "Enter Ad Details"}</h1>
+                        <h1>
+                            {listingId ? "Edit Your Ad" : (phase === "category" ? "Post a New Ad" : "Enter Ad Details")}
+                        </h1>
                     </div>
                     <div className={styles.formContainer}>
                         {phase === "category" ? renderPhase1() : renderPhase2()}

@@ -65,11 +65,12 @@ const countries: Country[] = [
 interface PhoneInputProps {
     value: string;
     onChange: (fullNumber: string) => void;
+    onCountryChange?: (countryCode: string) => void;
     disabled?: boolean;
     required?: boolean;
 }
 
-export default function PhoneInput({ value, onChange, disabled, required }: PhoneInputProps) {
+export default function PhoneInput({ value, onChange, onCountryChange, disabled, required }: PhoneInputProps) {
     const [selectedCountry, setSelectedCountry] = useState<Country>(countries[0]); // Default to Canada
     const [phoneNumber, setPhoneNumber] = useState("");
     const [isOpen, setIsOpen] = useState(false);
@@ -84,7 +85,10 @@ export default function PhoneInput({ value, onChange, disabled, required }: Phon
                 const data = await response.json();
                 if (data.country_code) {
                     const detected = countries.find(c => c.code.toUpperCase() === data.country_code.toUpperCase());
-                    if (detected) setSelectedCountry(detected);
+                    if (detected) {
+                        setSelectedCountry(detected);
+                        onCountryChange?.(detected.code);
+                    }
                 }
             } catch (error) {
                 console.error("Failed to detect country:", error);
@@ -111,6 +115,7 @@ export default function PhoneInput({ value, onChange, disabled, required }: Phon
 
     const handleCountrySelect = (country: Country) => {
         setSelectedCountry(country);
+        onCountryChange?.(country.code);
         setIsOpen(false);
         setSearchTerm("");
         onChange(`${country.dial_code}${phoneNumber}`);

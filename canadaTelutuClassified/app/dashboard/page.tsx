@@ -12,7 +12,7 @@ import Link from "next/link";
 type TabType = "my-ads" | "messages" | "favourites" | "orders" | "profile";
 
 function DashboardContent() {
-    const { user, listings, favorites, messages, orders } = useAppContext();
+    const { user, listings, favorites, messages, orders, deleteListing } = useAppContext();
     const router = useRouter();
     const searchParams = useSearchParams();
     const [activeTab, setActiveTab] = useState<TabType>("my-ads");
@@ -30,6 +30,17 @@ function DashboardContent() {
     const myListings = listings.filter(l => l.seller?.id === user.id || l.user_id === user.id);
     const favoriteListings = listings.filter(l => favorites.includes(l.id));
 
+    const handleDeleteListing = async (id: string) => {
+        if (confirm("Are you sure you want to delete this listing? This action cannot be undone.")) {
+            try {
+                await deleteListing(id);
+                // The context will refresh listings and update UI
+            } catch (err) {
+                alert("Failed to delete listing. Please try again.");
+            }
+        }
+    };
+
     const renderTabContent = () => {
         switch (activeTab) {
             case "my-ads":
@@ -45,8 +56,8 @@ function DashboardContent() {
                                     <div key={listing.id} className={styles.cardWrapper}>
                                         <ListingCard {...listing} />
                                         <div className={styles.cardActions}>
-                                            <button className={styles.editBtn}>Edit</button>
-                                            <button className={styles.deleteBtn}>Delete</button>
+                                            <Link href={`/post-ad?id=${listing.id}`} className={styles.editBtn}>Edit</Link>
+                                            <button className={styles.deleteBtn} onClick={() => handleDeleteListing(listing.id)}>Delete</button>
                                         </div>
                                     </div>
                                 ))}
@@ -172,22 +183,37 @@ function DashboardContent() {
                         </div>
                         <div className={styles.profileContent}>
                             <div className={styles.profileSide}>
-                                <div className={styles.avatarXLarge}>{(user.user_metadata?.full_name || user.email || "U")[0].toUpperCase()}</div>
+                                <div className={styles.avatarXLarge}>{(user.user_metadata?.full_name || user.email || user.phone || "U")[0].toUpperCase()}</div>
                                 <button className={styles.uploadBtn}>Upload profile photo</button>
                             </div>
                             <div className={styles.profileMain}>
                                 <div className={styles.profileField}>
                                     <label>Display Name</label>
                                     <div className={styles.fieldValue}>
-                                        <span>{user.user_metadata?.full_name || user.email || "User"}</span>
-                                        <button className={styles.textBtn}>Edit</button>
+                                        <span>{user.user_metadata?.full_name || user.email || user.phone || "User"}</span>
+                                        <Link href="/profile" className={styles.textBtn}>Edit</Link>
                                     </div>
                                 </div>
                                 <div className={styles.profileField}>
                                     <label>Email Address</label>
                                     <div className={styles.fieldValue}>
-                                        <span>{user.email}</span>
-                                        <span className={styles.verifiedTag}>Verified</span>
+                                        <span>{user.email || "Not set"}</span>
+                                        {user.email && (
+                                            <span className={user.email_confirmed_at ? styles.verifiedTag : styles.unverifiedTag}>
+                                                {user.email_confirmed_at ? "Verified" : "Unverified"}
+                                            </span>
+                                        )}
+                                    </div>
+                                </div>
+                                <div className={styles.profileField}>
+                                    <label>Phone Number</label>
+                                    <div className={styles.fieldValue}>
+                                        <span>{user.phone || "Not set"}</span>
+                                        {user.phone && (
+                                            <span className={user.phone_confirmed_at ? styles.verifiedTag : styles.unverifiedTag}>
+                                                {user.phone_confirmed_at ? "Verified" : "Unverified"}
+                                            </span>
+                                        )}
                                     </div>
                                 </div>
                                 <div className={styles.profileField}>
