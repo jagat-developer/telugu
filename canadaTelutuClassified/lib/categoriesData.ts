@@ -107,7 +107,33 @@ export const CATEGORIES: Category[] = [
             { label: "Moving & Storage", subItems: [] },
             { label: "Music Lessons", subItems: [] },
             { label: "Photography & Video", subItems: [] },
-            { label: "Skilled Trades", subItems: [] },
+            {
+                label: "Skilled Trades",
+                subItems: [
+                    "Appliance Repair & Installation",
+                    "Brick, Masonry & Concrete",
+                    "Carpentry, Crown Moulding & Trimwork",
+                    "Drywall & Stucco Removal",
+                    "Electrician",
+                    "Excavation, Demolition & Waterproofing",
+                    "Fence, Deck, Railing & Siding",
+                    "Flooring",
+                    "Garage Door",
+                    "Heating, Ventilation & Air Conditioning",
+                    "Insulation",
+                    "Interlock, Paving & Driveways",
+                    "Lawn, Tree Maintenance & Eavestrough",
+                    "Painters & Painting",
+                    "Phone, Network, Cable & Home-wiring",
+                    "Plumbing",
+                    "Renovations, General Contracting & Handyman",
+                    "Roofing",
+                    "Snow Removal & Property Maintenance",
+                    "Welding",
+                    "Windows & Doors",
+                    "Other"
+                ]
+            },
             { label: "Tutors & Languages", subItems: [] },
             { label: "Wedding", subItems: [] },
             { label: "Travel & Vacations", subItems: [] },
@@ -115,12 +141,7 @@ export const CATEGORIES: Category[] = [
             { label: "Other", subItems: [] }
         ]
     },
-    {
-        id: "community", label: "Community", icon: "👥", subCategories: [
-            { label: "Volunteers", subItems: [] },
-            { label: "Classes", subItems: [] }
-        ]
-    },
+
     {
         id: "events", label: "Events", icon: "📅", subCategories: [
             { label: "Concerts", subItems: [] },

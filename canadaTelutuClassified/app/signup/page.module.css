@@ -89,6 +89,48 @@
     text-align: left;
 }
 
+.modeToggle {
+    display: flex;
+    gap: 1rem;
+    margin-bottom: 2rem;
+    padding: 6px;
+    background: #f1f5f9;
+    border-radius: 14px;
+}
+
+.toggleBtn {
+    flex: 1;
+    padding: 10px;
+    border-radius: 10px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: #64748b;
+    transition: all 0.2s;
+}
+
+.toggleBtn.active {
+    background: white;
+    color: #19A38F;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+}
+
+.resendBtn {
+    width: 100%;
+    padding: 10px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: #64748b;
+    margin-top: -0.5rem;
+    margin-bottom: 1rem;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+}
+
+.resendBtn:hover {
+    color: #19A38F;
+}
+
 .inputGroup {
     margin-bottom: 1.5rem;
 }
@@ -208,6 +250,18 @@
     text-decoration: none;
 }
 
+.errorMessage {
+    background: #fef2f2;
+    color: #dc2626;
+    padding: 12px;
+    border-radius: 10px;
+    font-size: 0.85rem;
+    font-weight: 500;
+    margin-bottom: 1.5rem;
+    text-align: center;
+    border: 1px solid #fee2e2;
+}
+
 .signupButton {
     width: 100%;
     background: #19A38F;
@@ -227,6 +281,13 @@
     background: #148f7d;
     transform: translateY(-2px);
     box-shadow: 0 8px 20px rgba(25, 163, 143, 0.2);
+}
+
+.signupButton:disabled {
+    background: #94a3b8;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
 }
 
 .footer {

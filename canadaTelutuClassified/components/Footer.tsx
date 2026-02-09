@@ -1,7 +1,12 @@
+"use client";
+
 import Link from "next/link";
+import { useAppContext } from "@/context/AppContext";
 import styles from "./Footer.module.css";
 
 export default function Footer() {
+    const { categories } = useAppContext();
+
     return (
         <footer className={styles.footer}>
             <div className="container">
@@ -21,9 +26,15 @@ export default function Footer() {
                     <div className={styles.column}>
                         <h4>CATEGORIES</h4>
                         <div className={styles.links}>
-                            <Link href="/real-estate" className={styles.link}>Real Estate</Link>
-                            <Link href="/buy-sell" className={styles.link}>Buy/Sell</Link>
-                            <Link href="/services" className={styles.link}>Services</Link>
+                            {categories.slice(0, 5).map(cat => (
+                                <Link
+                                    key={cat.id}
+                                    href={`/real-estate?q=${cat.label}`}
+                                    className={styles.link}
+                                >
+                                    {cat.label}
+                                </Link>
+                            ))}
                         </div>
                     </div>
 

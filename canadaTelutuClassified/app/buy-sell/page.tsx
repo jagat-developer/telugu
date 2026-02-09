@@ -4,12 +4,13 @@ import { useState } from "react";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import styles from "./BuySell.module.css";
-import { CATEGORIES } from "@/lib/categoriesData";
+import { useAppContext } from "@/context/AppContext";
 import Link from "next/link";
 
 export default function BuySellPage() {
+    const { categories } = useAppContext();
     const [activeSubCat, setActiveSubCat] = useState<string | null>(null);
-    const buySellCategory = CATEGORIES.find(c => c.id === "buysell");
+    const buySellCategory = categories.find(c => c.id === "buysell");
     const subCategories = buySellCategory?.subCategories || [];
 
     const selectedSub = subCategories.find(s => s.label === activeSubCat);
@@ -57,7 +58,7 @@ export default function BuySellPage() {
                                             <div className={styles.itemIcon}>🏷️</div>
                                             <div className={styles.itemText}>
                                                 <span className={styles.itemLabel}>{sub.label}</span>
-                                                <span className={styles.itemCount}>{sub.subItems.length} Subcategories</span>
+                                                <span className={styles.itemCount}>{sub.subItems?.length || 0} Subcategories</span>
                                             </div>
                                         </div>
                                         <div className={styles.itemAction}>
@@ -70,8 +71,8 @@ export default function BuySellPage() {
                     ) : (
                         <div className={styles.subGridContainer}>
                             <h2 className={styles.sectionTitle}>Select a Subcategory</h2>
-                            <div className={styles.subGrid}>
-                                {selectedSub?.subItems.map((item, i) => (
+                            <div className={styles.subItemsGrid}>
+                                {(selectedSub?.subItems || []).map((item, i) => (
                                     <Link
                                         key={i}
                                         href={`/real-estate?q=${encodeURIComponent(item)}`}
@@ -86,11 +87,11 @@ export default function BuySellPage() {
                                         </div>
                                     </Link>
                                 ))}
-                                {selectedSub?.subItems.length === 0 && (
+                                {(selectedSub?.subItems?.length || 0) === 0 && (
                                     <div className={styles.noItems}>
                                         <p>No specific sub-items found. View all items in this category.</p>
-                                        <Link href={`/real-estate?q=${encodeURIComponent(selectedSub.label)}`} className={styles.btnPri}>
-                                            Browse {selectedSub.label}
+                                        <Link href={`/real-estate?q=${encodeURIComponent(selectedSub?.label || '')}`} className={styles.btnPri}>
+                                            Browse {selectedSub?.label}
                                         </Link>
                                     </div>
                                 )}

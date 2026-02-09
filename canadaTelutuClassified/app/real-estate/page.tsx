@@ -13,6 +13,7 @@ import { useAppContext } from "@/context/AppContext";
 import { useSearchParams } from "next/navigation";
 import { findCategoryPath } from "@/lib/categoriesData";
 
+// this is REAL Estate page
 function RealEstateContent() {
     const { listings } = useAppContext();
     const searchParams = useSearchParams();
@@ -22,7 +23,7 @@ function RealEstateContent() {
 
     const filteredListings = listings.filter(l =>
         l.title.toLowerCase().includes(query.toLowerCase()) ||
-        l.description.toLowerCase().includes(query.toLowerCase()) ||
+        (l.description?.toLowerCase().includes(query.toLowerCase()) ?? false) ||
         l.category.toLowerCase().includes(query.toLowerCase())
     );
 

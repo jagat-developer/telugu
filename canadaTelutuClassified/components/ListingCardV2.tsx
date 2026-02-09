@@ -9,11 +9,13 @@ interface ListingV2Props {
     image: string;
     price: string;
     title: string;
-    description: string;
+    description?: string | null;
     location: string;
     time: string;
     badge?: "FEATURED" | "URGENT";
     actionType?: "Contact Seller" | "Apply Now" | "View Details";
+    // Allow additional fields from Listing objects
+    [key: string]: any;
 }
 
 export default function ListingCardV2({

@@ -22,8 +22,7 @@ export default function MyAdsPage() {
     if (!user) return null;
 
     // Filter listings belonging to the current user
-    // For this prototype, we'll match by name OR if it's a mock listing that we want to show as 'theirs'
-    const myListings = listings.filter(l => l.seller?.name === user.name);
+    const myListings = listings.filter(l => l.seller?.id === user.id || l.user_id === user.id);
 
     return (
         <div className={styles.wrapper}>

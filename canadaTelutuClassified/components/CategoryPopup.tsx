@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import styles from "./CategoryPopup.module.css";
-import { CATEGORIES } from "@/lib/categoriesData";
+import { useAppContext } from "@/context/AppContext";
 import Link from "next/link";
 
 interface CategoryPopupProps {
@@ -11,11 +11,12 @@ interface CategoryPopupProps {
 }
 
 export default function CategoryPopup({ categoryId, onClose }: CategoryPopupProps) {
+    const { categories } = useAppContext();
     const [activeCat, setActiveCat] = useState<string | null>(null);
 
     if (!categoryId) return null;
 
-    const currentCategory = CATEGORIES.find(c => c.id === categoryId);
+    const currentCategory = categories.find(c => c.id === categoryId);
     const subCategories = currentCategory?.subCategories || [];
     const selectedSub = subCategories.find(s => s.label === activeCat);
 
@@ -62,7 +63,7 @@ export default function CategoryPopup({ categoryId, onClose }: CategoryPopupProp
                                 <h3>{activeCat}</h3>
                             </div>
                             <div className={styles.subList}>
-                                {selectedSub?.subItems.map((item, i) => (
+                                {(selectedSub?.subItems || []).map((item, i) => (
                                     <Link
                                         key={i}
                                         href={`${basePath}?q=${encodeURIComponent(item)}`}
@@ -72,7 +73,7 @@ export default function CategoryPopup({ categoryId, onClose }: CategoryPopupProp
                                         {item}
                                     </Link>
                                 ))}
-                                {selectedSub?.subItems.length === 0 && (
+                                {selectedSub?.subItems?.length === 0 && (
                                     <Link
                                         href={`${basePath}?q=${encodeURIComponent(selectedSub.label)}`}
                                         className={styles.subItem}

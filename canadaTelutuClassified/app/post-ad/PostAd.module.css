@@ -98,6 +98,29 @@
     gap: 0.75rem;
 }
 
+.select,
+.input {
+    width: 100%;
+    padding: 0.875rem 1rem;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    font-size: 0.95rem;
+    color: #1e293b;
+    background: #fff;
+    transition: all 0.2s;
+}
+
+.select:focus,
+.input:focus {
+    outline: none;
+    border-color: #2563eb;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+}
+
+.mt2 {
+    margin-top: 0.5rem;
+}
+
 .catBtn:hover {
     border-color: #22c55e;
     background: #fff;
@@ -249,13 +272,20 @@
 }
 
 .changeBtn {
-    background: none;
-    border: none;
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    padding: 6px 16px;
+    border-radius: 6px;
     color: #2563eb;
     font-weight: 600;
-    font-size: 0.9rem;
+    font-size: 0.85rem;
     cursor: pointer;
-    text-decoration: underline;
+    transition: all 0.2s;
+}
+
+.changeBtn:hover {
+    background: #eff6ff;
+    border-color: #2563eb;
 }
 
 .subCatBtn {
@@ -394,6 +424,7 @@
 /* Radio & Checkbox Groups */
 .radioGroup,
 .checkboxGroup,
+.radioGroupHorizontal,
 .checkboxGroupHorizontal {
     display: flex;
     gap: 0.75rem;
@@ -404,6 +435,7 @@
     flex-direction: column;
 }
 
+.radioGroupHorizontal,
 .checkboxGroupHorizontal {
     flex-direction: row;
     flex-wrap: wrap;
@@ -499,6 +531,35 @@
     border-radius: 4px;
 }
 
+.previewImg {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 4px;
+}
+
+.removeImgBtn {
+    position: absolute;
+    top: -8px;
+    right: -8px;
+    width: 20px;
+    height: 20px;
+    background: #ef4444;
+    color: white;
+    border: none;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    cursor: pointer;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.removeImgBtn:hover {
+    background: #dc2626;
+}
+
 /* Location Controls */
 /* Location & Contact Grid */
 .locationContactGrid {
@@ -543,10 +604,12 @@
     margin-right: 0.5rem;
 }
 
+.locationInputWrapper .select,
 .locationInputWrapper .input {
     background: transparent;
     border: none;
     padding-left: 0;
+    box-shadow: none;
 }
 
 .mapPreviewWrapper {
@@ -771,6 +834,134 @@
     margin-top: 2px;
 }
 
+/* Tag System Improvements */
+.tagInputWrapper {
+    display: flex;
+    gap: 0.75rem;
+    align-items: center;
+}
+
+.addTagBtn {
+    background: #2563eb;
+    color: white;
+    border: none;
+    padding: 0.75rem 1.5rem;
+    border-radius: 4px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+
+.addTagBtn:hover {
+    background: #1d4ed8;
+}
+
+.instructionText {
+    font-size: 0.8rem;
+    color: #475569;
+    font-style: italic;
+    margin-top: -0.25rem;
+    margin-bottom: 0.5rem;
+}
+
+.tagList {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 8px 0;
+}
+
+.tagChip {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: #eff6ff;
+    color: #1e40af;
+    padding: 4px 10px;
+    border-radius: 99px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    border: 1px solid #dbeafe;
+    transition: all 0.2s;
+}
+
+.tagChip:hover {
+    background: #dbeafe;
+}
+
+.removeTagBtn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #bfdbfe;
+    color: #1e40af;
+    border: none;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 800;
+    line-height: 1;
+    transition: all 0.2s;
+}
+
+.removeTagBtn:hover {
+    background: #ef4444;
+    color: white;
+}
+
+.loadingContainer,
+.emptyCategories {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 4rem 2rem;
+    gap: 1.5rem;
+    color: #64748b;
+    text-align: center;
+}
+
+.loader {
+    width: 48px;
+    height: 48px;
+    border: 5px solid #f1f5f9;
+    border-bottom-color: #2563eb;
+    border-radius: 50%;
+    display: inline-block;
+    box-sizing: border-box;
+    animation: rotation 1s linear infinite;
+}
+
+@keyframes rotation {
+    0% {
+        transform: rotate(0deg);
+    }
+
+    100% {
+        transform: rotate(360deg);
+    }
+}
+
+.btnSec {
+    background: #f1f5f9;
+    color: #1e293b;
+    padding: 10px 20px;
+    border-radius: 8px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: all 0.2s;
+    border: none;
+    cursor: pointer;
+    font-size: 0.9rem;
+    display: inline-block;
+}
+
+.btnSec:hover {
+    background: #e2e8f0;
+}
+
 /* Total Bar */
 .totalBar {
     background: #f8fafc;
@@ -795,19 +986,6 @@
 }
 
 /* Sidebar Recommendation */
-.promoSidebar {
-    background: #fff;
-    border: 1px solid #e2e8f0;
-    border-radius: 8px;
-    padding: 1.5rem;
-    text-align: center;
-    height: fit-content;
-}
-
-.promoSidebar h4 {
-    color: #1e293b;
-    margin-bottom: 1rem;
-}
 
 .promoMainBtn {
     width: 100%;
@@ -822,8 +1000,8 @@
 
 /* Layout for Details Phase */
 .detailsLayout {
-    display: grid;
-    grid-template-columns: 1fr 300px;
+    display: flex;
+    flex-direction: column;
     gap: 2rem;
 }
 
@@ -973,4 +1151,98 @@
     .boostValueProp {
         grid-template-columns: 1fr;
     }
+}
+
+/* Modal Overlay */
+.modalOverlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.6);
+    backdrop-filter: blur(4px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+}
+
+.mapModal {
+    background: white;
+    width: 90%;
+    max-width: 700px;
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+}
+
+.modalHeader {
+    padding: 1.25rem 1.5rem;
+    border-bottom: 1px solid #f1f5f9;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.modalHeader h3 {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: #1a202c;
+}
+
+.closeBtn {
+    font-size: 1.5rem;
+    color: #94a3b8;
+    cursor: pointer;
+    transition: color 0.2s;
+}
+
+.closeBtn:hover {
+    color: #64748b;
+}
+
+.modalBody {
+    padding: 1.5rem;
+}
+
+.mapLoading {
+    height: 400px;
+    background: #f8fafc;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #64748b;
+    border-radius: 8px;
+    border: 1px dashed #cbd5e1;
+}
+
+.modalHint {
+    margin-top: 1rem;
+    font-size: 0.9rem;
+    color: #64748b;
+    text-align: center;
+}
+
+.modalFooter {
+    padding: 1.25rem 1.5rem;
+    border-top: 1px solid #f1f5f9;
+    background: #f8fafc;
+    display: flex;
+    justify-content: flex-end;
+    gap: 1rem;
+}
+
+.coordsLabel {
+    margin-top: 0.75rem;
+    font-size: 0.85rem;
+    color: #64748b;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.coordsLabel::before {
+    content: '📏';
+    font-size: 1rem;
 }
