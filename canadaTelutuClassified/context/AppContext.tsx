@@ -17,6 +17,20 @@ interface DialogState {
     onCancel: () => void;
 }
 
+interface ToastState {
+    isVisible: boolean;
+    message: string;
+    type: 'success' | 'error' | 'info';
+}
+
+interface PremiumPlan {
+    id: string;
+    label: string;
+    price: number;
+    duration_days: number;
+    description: string | null;
+}
+
 interface AppContextType {
     user: User | null;
     session: Session | null;
@@ -27,6 +41,8 @@ interface AppContextType {
     messages: ChatMessage[];
     conversations: ChatRoom[];
     orders: Order[];
+    premiumPlans: PremiumPlan[];
+    isLoadingUser: boolean;
     signOut: () => Promise<void>;
     toggleFavorite: (id: string) => void;
     addListing: (listing: Listing) => void;
@@ -36,9 +52,16 @@ interface AppContextType {
     refreshListings: () => Promise<void>;
     isLoadingCategories: boolean;
     dialog: DialogState;
+    toast: ToastState;
     showAlert: (title: string, message: string) => void;
     showConfirm: (title: string, message: string, onConfirm: () => void, onCancel?: () => void) => void;
+    showToast: (message: string, type?: 'success' | 'error' | 'info') => void;
     closeDialog: () => void;
+    closeToast: () => void;
+    toggleListingStatus: (id: string, currentStatus: string) => Promise<void>;
+    trackImpression: (ids: string[]) => Promise<void>;
+    trackView: (id: string) => Promise<void>;
+    trackChat: (id: string) => Promise<void>;
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
@@ -53,7 +76,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     const [messages, setMessages] = useState<ChatMessage[]>(initialMessages);
     const [conversations, setConversations] = useState<ChatRoom[]>([]);
     const [orders, setOrders] = useState<Order[]>(initialOrders);
+    const [premiumPlans, setPremiumPlans] = useState<PremiumPlan[]>([]);
     const [isLoadingCategories, setIsLoadingCategories] = useState(true);
+    const [isLoadingUser, setIsLoadingUser] = useState(true);
 
     const [dialog, setDialog] = useState<DialogState>({
         isOpen: false,
@@ -64,9 +89,24 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         onCancel: () => { }
     });
 
-    const closeDialog = () => setDialog(prev => ({ ...prev, isOpen: false }));
+    const [toast, setToast] = useState<ToastState>({
+        isVisible: false,
+        message: '',
+        type: 'success'
+    });
 
-    const showAlert = (title: string, message: string) => {
+    const closeDialog = React.useCallback(() => setDialog(prev => ({ ...prev, isOpen: false })), []);
+    const closeToast = React.useCallback(() => setToast(prev => ({ ...prev, isVisible: false })), []);
+
+    const showToast = React.useCallback((message: string, type: 'success' | 'error' | 'info' = 'success') => {
+        setToast({
+            isVisible: true,
+            message,
+            type
+        });
+    }, []);
+
+    const showAlert = React.useCallback((title: string, message: string) => {
         setDialog({
             isOpen: true,
             title,
@@ -75,9 +115,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             onConfirm: closeDialog,
             onCancel: closeDialog
         });
-    };
+    }, [closeDialog]);
 
-    const showConfirm = (title: string, message: string, onConfirm: () => void, onCancel?: () => void) => {
+    const showConfirm = React.useCallback((title: string, message: string, onConfirm: () => void, onCancel?: () => void) => {
         setDialog({
             isOpen: true,
             title,
@@ -92,13 +132,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
                 closeDialog();
             }
         });
-    };
+    }, [closeDialog]);
 
     // Authenticated state
     useEffect(() => {
         supabase.auth.getSession().then(({ data: { session } }) => {
             setSession(session);
             setUser(session?.user ?? null);
+            setIsLoadingUser(false);
         });
 
         const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
@@ -110,14 +151,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }, []);
 
     // Fetch real listings from Supabase
-    const fetchListings = async () => {
+    const fetchListings = React.useCallback(async () => {
         try {
             const { data, error } = await supabase
                 .from('listings')
-                .select(`
-                    *
-                `)
+                .select('*')
                 .eq('status', 'active')
+                // Premium ads first, then newest first
+                .order('boost_plan', { ascending: false, nullsFirst: false })
                 .order('created_at', { ascending: false });
 
             if (error) throw error;
@@ -139,10 +180,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
                     province_code: item.province_code || undefined,
                     address: item.address,
                     category: item.sub_category_label || item.category_id || "Other",
-                    badge: item.boost_plan === 'premium' ? 'FEATURED' : undefined,
+                    category_id: item.category_id || undefined,
+                    badge: (item.boost_plan === 'premium' || item.boost_plan === 'top') ? 'FEATURED' :
+                        (item.boost_plan === 'standard' || item.boost_plan === 'basic' || item.boost_plan === 'featured') ? 'BOOSTED' : undefined,
                     actionType: item.category_id === 'jobs' ? 'Apply Now' : 'Contact Seller',
                     user_id: item.user_id || undefined,
                     phone: item.contact_phone || undefined,
+                    status: item.status,
+                    views_count: item.views_count ?? 0,
+                    impressions_count: item.impressions_count ?? 0,
+                    chats_count: item.chats_count ?? 0,
+                    boost_expires_at: item.boost_expires_at || null,
                     seller: {
                         id: item.user_id || undefined,
                         name: item.contact_name || 'User',
@@ -159,18 +207,20 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         } catch (err) {
             console.error("Error fetching listings:", err);
         }
-    };
+    }, []);
 
     useEffect(() => {
         fetchListings();
     }, [user]); // Re-fetch when user logs in/out to handle RLS/session correctly
 
-    // Fetch Categories and Locations
     useEffect(() => {
         setIsLoadingCategories(true);
         Promise.all([
             getCategoriesTree().then(data => setCategories(data)),
-            getLocations().then(data => setLocations(data))
+            getLocations().then(data => setLocations(data)),
+            supabase.from('premium_plans').select('*').eq('is_active', true).then(({ data }) => {
+                if (data) setPremiumPlans(data);
+            })
         ])
             .catch(err => console.error("Failed to fetch initial data:", err))
             .finally(() => setIsLoadingCategories(false));
@@ -245,16 +295,92 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
     const deleteListing = async (id: string) => {
         try {
-            const { error } = await supabase
+            // 1. Fetch the listing to get image URLs
+            const { data: listing, error: fetchError } = await supabase
+                .from('listings')
+                .select('images')
+                .eq('id', id)
+                .single();
+
+            if (fetchError) {
+                console.error("Error fetching listing for deletion:", fetchError);
+            }
+
+            // 2. Delete images from storage if they exist
+            if (listing?.images && Array.isArray(listing.images) && listing.images.length > 0) {
+                const imagePaths = listing.images
+                    .filter((url: string) => url.includes('supabase.co') && url.includes('/public/listings/'))
+                    .map((url: string) => {
+                        const parts = url.split('/public/listings/');
+                        return parts.length > 1 ? parts[1] : null;
+                    })
+                    .filter((path: string | null): path is string => path !== null);
+
+                if (imagePaths.length > 0) {
+                    const { error: storageError } = await supabase.storage
+                        .from('listings')
+                        .remove(imagePaths);
+
+                    if (storageError) {
+                        console.error("Error deleting images from storage:", storageError);
+                    }
+                }
+            }
+
+            // 3. Delete the listing record
+            const { error: deleteError } = await supabase
                 .from('listings')
                 .delete()
+                .eq('id', id);
+
+            if (deleteError) throw deleteError;
+            await fetchListings();
+        } catch (err) {
+            console.error("Error deleting listing:", err);
+            throw err;
+        }
+    };
+
+    const toggleListingStatus = async (id: string, currentStatus: string) => {
+        const newStatus = currentStatus === 'active' ? 'inactive' : 'active';
+        try {
+            const { error } = await supabase
+                .from('listings')
+                .update({ status: newStatus })
                 .eq('id', id);
 
             if (error) throw error;
             await fetchListings();
         } catch (err) {
-            console.error("Error deleting listing:", err);
+            console.error("Error toggling listing status:", err);
             throw err;
+        }
+    };
+
+    const trackImpression = async (ids: string[]) => {
+        if (!ids.length) return;
+        try {
+            // Using rpc for bulk increment is better, but simple update for now
+            // Supabase doesn't have a built-in bulk increment without RPC
+            await supabase.rpc('increment_impressions', { listing_ids: ids });
+        } catch (err) {
+            console.error("Error tracking impressions:", err);
+        }
+    };
+
+    const trackView = async (id: string) => {
+        try {
+            await supabase.rpc('increment_views', { listing_id: id });
+        } catch (err) {
+            console.error("Error tracking view:", err);
+        }
+    };
+
+    const trackChat = async (id: string) => {
+        try {
+            await supabase.rpc('increment_chats', { listing_id: id });
+        } catch (err) {
+            console.error("Error tracking chat:", err);
         }
     };
 
@@ -277,10 +403,19 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             deleteListing,
             refreshListings: fetchListings,
             isLoadingCategories,
+            isLoadingUser,
+            premiumPlans,
             dialog,
             showAlert,
             showConfirm,
-            closeDialog
+            showToast,
+            closeDialog,
+            closeToast,
+            toast,
+            toggleListingStatus,
+            trackImpression,
+            trackView,
+            trackChat
         }}>
             {children}
         </AppContext.Provider>

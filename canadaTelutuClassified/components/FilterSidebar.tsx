@@ -28,13 +28,13 @@ export default function FilterSidebar({ currentQuery = "" }: FilterSidebarProps)
             // Root view: Show all top-level categories
             return (
                 <div className={styles.categoryNav}>
-                    <Link href="/real-estate" className={`${styles.navItem} ${styles.level0} ${!currentQuery ? styles.activeLink : ""}`}>
+                    <Link href="/listings" className={`${styles.navItem} ${styles.level0} ${!currentQuery ? styles.activeLink : ""}`}>
                         All Categories
                     </Link>
                     {categories.map(cat => (
                         <Link
                             key={cat.id}
-                            href={`/real-estate?q=${cat.label}`}
+                            href={`/listings?q=${cat.label}`}
                             className={`${styles.navItem} ${styles.level1} ${currentQuery.toLowerCase() === cat.label.toLowerCase() ? styles.activeLink : ""}`}
                         >
                             {cat.label}
@@ -47,13 +47,13 @@ export default function FilterSidebar({ currentQuery = "" }: FilterSidebarProps)
         // Deep view: Show hierarchy
         return (
             <div className={styles.categoryNav}>
-                <Link href="/real-estate" className={`${styles.navItem} ${styles.level0}`}>
+                <Link href="/listings" className={`${styles.navItem} ${styles.level0}`}>
                     All Categories
                 </Link>
 
                 {/* Category Level */}
                 <Link
-                    href={`/real-estate?q=${path.category.label}`}
+                    href={`/listings?q=${path.category.label}`}
                     className={`${styles.navItem} ${styles.level1} ${!path.subCategory ? styles.activeLink : ""}`}
                 >
                     {path.category.label}
@@ -62,7 +62,7 @@ export default function FilterSidebar({ currentQuery = "" }: FilterSidebarProps)
                 {/* SubCategory Level */}
                 {path.subCategory && (
                     <Link
-                        href={`/real-estate?q=${path.subCategory.label}`}
+                        href={`/listings?q=${path.subCategory.label}`}
                         className={`${styles.navItem} ${styles.level2} ${!path.subItem ? styles.activeLink : ""}`}
                     >
                         {path.subCategory.label}
@@ -75,7 +75,7 @@ export default function FilterSidebar({ currentQuery = "" }: FilterSidebarProps)
                         {path.subCategory.subItems?.map(item => (
                             <Link
                                 key={item}
-                                href={`/real-estate?q=${item}`}
+                                href={`/listings?q=${item}`}
                                 className={`${styles.navItem} ${styles.level3} ${path.subItem?.toLowerCase() === item.toLowerCase() ? styles.activeLink : ""}`}
                             >
                                 {item}
@@ -91,7 +91,7 @@ export default function FilterSidebar({ currentQuery = "" }: FilterSidebarProps)
         <aside className={styles.sidebar}>
             <div className={styles.header}>
                 <h3>Filters</h3>
-                <Link href="/real-estate" className={styles.clearAll}>Clear all</Link>
+                <Link href="/listings" className={styles.clearAll}>Clear all</Link>
             </div>
 
             {/* Category Group */}

@@ -31,7 +31,10 @@ body {
   font-family: var(--font-main);
   -webkit-font-smoothing: antialiased;
   min-height: 100vh;
-  overflow-x: hidden;
+}
+
+main {
+  padding-top: 70px;
 }
 
 a {

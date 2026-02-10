@@ -119,27 +119,19 @@ export default function Navbar() {
                                             <strong>{displayName}</strong>
                                         </div>
                                         <div className={styles.divider}></div>
-                                        <NextLink href="/dashboard?tab=messages" className={styles.dropdownItem}>Messages</NextLink>
-                                        <NextLink href="/dashboard?tab=my-ads" className={styles.dropdownItem}>My Ads</NextLink>
-                                        <NextLink href="/dashboard?tab=orders" className={styles.dropdownItem}>My Orders</NextLink>
-                                        <NextLink href="/dashboard?tab=profile" className={styles.dropdownItem}>My Profile</NextLink>
-                                        <NextLink href="/settings" className={styles.dropdownItem}>Account Settings</NextLink>
+                                        <NextLink href="/profile" className={styles.dropdownItem} onClick={() => setIsDropdownOpen(false)}>Profile</NextLink>
+                                        <NextLink href="/my-ads" className={styles.dropdownItem} onClick={() => setIsDropdownOpen(false)}>My Ads</NextLink>
+                                        <NextLink href="/messages" className={styles.dropdownItem} onClick={() => setIsDropdownOpen(false)}>Messages</NextLink>
+                                        <NextLink href="/my-orders" className={styles.dropdownItem} onClick={() => setIsDropdownOpen(false)}>My Orders</NextLink>
                                         <div className={styles.divider}></div>
-                                        <button onClick={signOut} className={`${styles.dropdownItem} ${styles.logoutBtn}`}>Log Out</button>
-                                    </div>
-                                    <div className={styles.dropdownFooter}>
-                                        <input
-                                            type="file"
-                                            ref={fileInputRef}
-                                            style={{ display: 'none' }}
-                                            accept="image/*"
-                                            onChange={handlePhotoUpload}
-                                        />
                                         <button
-                                            className={styles.uploadBtn}
-                                            onClick={() => fileInputRef.current?.click()}
+                                            onClick={() => {
+                                                setIsDropdownOpen(false);
+                                                signOut();
+                                            }}
+                                            className={`${styles.dropdownItem} ${styles.logoutBtn}`}
                                         >
-                                            Upload profile photo
+                                            Log Out
                                         </button>
                                     </div>
                                 </div>
@@ -151,7 +143,7 @@ export default function Navbar() {
 
                     <div
                         className={styles.notification}
-                        onClick={() => router.push('/dashboard?tab=messages')}
+                        onClick={() => router.push('/messages')}
                     >
                         <span className={styles.notifIcon}>💬</span>
                         {unreadCount > 0 && (

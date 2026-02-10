@@ -35,7 +35,7 @@ export default function Footer() {
                                 .map(cat => (
                                     <Link
                                         key={cat.id}
-                                        href={`/real-estate?q=${cat.label}`}
+                                        href={`/listings?q=${cat.label}`}
                                         className={styles.link}
                                     >
                                         {cat.label}

@@ -17,8 +17,6 @@ export default function BuySellPage() {
 
     return (
         <div className={styles.page}>
-            <Navbar />
-
             <header className={styles.header}>
                 <div className="container">
                     <h1 className={styles.title}>
@@ -75,7 +73,7 @@ export default function BuySellPage() {
                                 {(selectedSub?.subItems || []).map((item, i) => (
                                     <Link
                                         key={i}
-                                        href={`/real-estate?q=${encodeURIComponent(item)}`}
+                                        href={`/listings?q=${encodeURIComponent(item)}`}
                                         className={styles.subCard}
                                     >
                                         <div className={styles.subCardContent}>
@@ -90,7 +88,7 @@ export default function BuySellPage() {
                                 {(selectedSub?.subItems?.length || 0) === 0 && (
                                     <div className={styles.noItems}>
                                         <p>No specific sub-items found. View all items in this category.</p>
-                                        <Link href={`/real-estate?q=${encodeURIComponent(selectedSub?.label || '')}`} className={styles.btnPri}>
+                                        <Link href={`/listings?q=${encodeURIComponent(selectedSub?.label || '')}`} className={styles.btnPri}>
                                             Browse {selectedSub?.label}
                                         </Link>
                                     </div>
@@ -101,7 +99,6 @@ export default function BuySellPage() {
                 </div>
             </main>
 
-            <Footer />
         </div>
     );
 }

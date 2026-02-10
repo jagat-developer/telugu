@@ -13,7 +13,7 @@ export default function FeaturedListings() {
             <div className="container">
                 <div className="section-title">
                     <h2>Featured Listings</h2>
-                    <a href="/real-estate" className="view-all">View all →</a>
+                    <a href="/listings" className="view-all">View all →</a>
                 </div>
                 <div className={styles.grid}>
                     {featuredItems.map((item) => (

@@ -1,8 +1,6 @@
 "use client";
 
 import React, { Suspense } from "react";
-import Navbar from "@/components/Navbar";
-import Footer from "@/components/Footer";
 import ListingSearch from "@/components/ListingSearch";
 import FilterSidebar from "@/components/FilterSidebar";
 import ListingCardV2 from "@/components/ListingCardV2";
@@ -113,17 +111,12 @@ function RealEstateContent() {
 
 export default function RealEstatePage() {
     return (
-        <>
-            <Navbar />
-            <Suspense fallback={
-                <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '60vh' }}>
-                    <div className="loader">Loading results...</div>
-                </div>
-            }>
-                <RealEstateContent />
-            </Suspense>
-            <Footer />
-        </>
+        <Suspense fallback={
+            <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '60vh' }}>
+                <div className="loader">Loading results...</div>
+            </div>
+        }>
+            <RealEstateContent />
+        </Suspense>
     );
 }
-

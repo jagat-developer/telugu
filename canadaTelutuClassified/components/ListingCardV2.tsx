@@ -12,7 +12,7 @@ interface ListingV2Props {
     description?: string | null;
     location: string;
     time: string;
-    badge?: "FEATURED" | "URGENT";
+    badge?: "FEATURED" | "URGENT" | "BOOSTED";
     actionType?: "Contact Seller" | "Apply Now" | "View Details";
     // Allow additional fields from Listing objects
     [key: string]: any;
@@ -30,7 +30,7 @@ export default function ListingCardV2({
                 <img src={image} alt={title} className={styles.image} />
                 {badge && (
                     <span className={`${styles.badge} ${styles[badge.toLowerCase()]}`}>
-                        {badge === "FEATURED" ? (
+                        {(badge === "FEATURED" || badge === "BOOSTED") ? (
                             <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
                         ) : (
                             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>

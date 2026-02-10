@@ -9,7 +9,7 @@ export default function ListingSearch() {
     const router = useRouter();
 
     const handleSearch = () => {
-        router.push(`/real-estate?q=${encodeURIComponent(query)}`);
+        router.push(`/listings?q=${encodeURIComponent(query)}`);
     };
 
     return (
@@ -32,10 +32,10 @@ export default function ListingSearch() {
             <div className={styles.popularTags}>
                 <span className={styles.popularLabel}>Popular:</span>
                 <div className={styles.tagsList}>
-                    <button className={styles.tag} onClick={() => router.push("/real-estate?q=Apartments")}>Apartments</button>
-                    <button className={styles.tag} onClick={() => router.push("/real-estate?q=Basement")}>Basement</button>
-                    <button className={styles.tag} onClick={() => router.push("/real-estate?q=Condo")}>Condo</button>
-                    <button className={styles.tag} onClick={() => router.push("/real-estate?q=Room")}>Room</button>
+                    <button className={styles.tag} onClick={() => router.push("/listings?q=Apartments")}>Apartments</button>
+                    <button className={styles.tag} onClick={() => router.push("/listings?q=Basement")}>Basement</button>
+                    <button className={styles.tag} onClick={() => router.push("/listings?q=Condo")}>Condo</button>
+                    <button className={styles.tag} onClick={() => router.push("/listings?q=Room")}>Room</button>
                 </div>
             </div>
         </div>

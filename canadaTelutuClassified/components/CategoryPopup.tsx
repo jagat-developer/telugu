@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { createPortal } from "react-dom";
 import styles from "./CategoryPopup.module.css";
 import { useAppContext } from "@/context/AppContext";
 import Link from "next/link";
@@ -13,21 +14,22 @@ interface CategoryPopupProps {
 export default function CategoryPopup({ categoryId, onClose }: CategoryPopupProps) {
     const { categories } = useAppContext();
     const [activeCat, setActiveCat] = useState<string | null>(null);
+    const [mounted, setMounted] = useState(false);
 
-    if (!categoryId) return null;
+    useEffect(() => {
+        setMounted(true);
+        return () => setMounted(false);
+    }, []);
+
+    if (!categoryId || !mounted) return null;
 
     const currentCategory = categories.find(c => c.id === categoryId);
     const subCategories = currentCategory?.subCategories || [];
     const selectedSub = subCategories.find(s => s.label === activeCat);
 
-    const basePath = categoryId === "buysell" ? "/buy-sell" :
-        categoryId === "housing" ? "/real-estate" :
-            categoryId === "jobs" ? "/jobs" :
-                categoryId === "services" ? "/services" : "/real-estate";
-
     const handleBack = () => setActiveCat(null);
 
-    return (
+    return createPortal(
         <div className={styles.overlay} onClick={onClose}>
             <div className={styles.modal} onClick={e => e.stopPropagation()}>
                 <div className={styles.header}>
@@ -40,7 +42,7 @@ export default function CategoryPopup({ categoryId, onClose }: CategoryPopupProp
                 <div className={styles.content}>
                     {!activeCat ? (
                         <>
-                            <Link href={basePath} className={styles.seeAll} onClick={onClose}>
+                            <Link href={`/listings?q=${encodeURIComponent(currentCategory?.label || '')}`} className={styles.seeAll} onClick={onClose}>
                                 See all in {currentCategory?.label}
                             </Link>
                             <div className={styles.categoryList}>
@@ -66,7 +68,7 @@ export default function CategoryPopup({ categoryId, onClose }: CategoryPopupProp
                                 {(selectedSub?.subItems || []).map((item, i) => (
                                     <Link
                                         key={i}
-                                        href={`${basePath}?q=${encodeURIComponent(item)}`}
+                                        href={`/listings?q=${encodeURIComponent(item)}`}
                                         className={styles.subItem}
                                         onClick={onClose}
                                     >
@@ -75,7 +77,7 @@ export default function CategoryPopup({ categoryId, onClose }: CategoryPopupProp
                                 ))}
                                 {selectedSub?.subItems?.length === 0 && (
                                     <Link
-                                        href={`${basePath}?q=${encodeURIComponent(selectedSub.label)}`}
+                                        href={`/listings?q=${encodeURIComponent(selectedSub.label)}`}
                                         className={styles.subItem}
                                         onClick={onClose}
                                     >
@@ -87,6 +89,7 @@ export default function CategoryPopup({ categoryId, onClose }: CategoryPopupProp
                     )}
                 </div>
             </div>
-        </div>
+        </div>,
+        document.body
     );
 }

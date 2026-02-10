@@ -1,8 +1,6 @@
 "use client";
 
 import React, { useState, useEffect, useRef, Suspense } from "react";
-import Navbar from "@/components/Navbar";
-import Footer from "@/components/Footer";
 import styles from "./Chat.module.css";
 import { useAppContext } from "@/context/AppContext";
 import { supabase } from "@/lib/supabase";
@@ -57,6 +55,10 @@ function ChatContent() {
                 } else if (listingId && product?.user_id) {
                     // Create or get room based on listing
                     const result = await getOrCreateChatRoom(listingId, user.id, product.user_id);
+                    // Track chat engagement
+                    const { trackChat } = useAppContext();
+                    trackChat(listingId);
+
                     // Redirect to include room ID in URL for better stability
                     router.replace(`/chat?id=${listingId}&room=${result.id}`);
                     return;
@@ -250,17 +252,12 @@ function ChatContent() {
 
 export default function ChatPage() {
     return (
-        <>
-            <Navbar />
-            <Suspense fallback={
-                <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '60vh' }}>
-                    <div className="loader">Loading chat...</div>
-                </div>
-            }>
-                <ChatContent />
-            </Suspense>
-            <Footer />
-        </>
+        <Suspense fallback={
+            <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '60vh' }}>
+                <div className="loader">Loading chat...</div>
+            </div>
+        }>
+            <ChatContent />
+        </Suspense>
     );
 }
-

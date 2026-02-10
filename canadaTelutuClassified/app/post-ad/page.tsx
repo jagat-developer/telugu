@@ -38,7 +38,7 @@ export default function PostAdPage() {
 
 function PostAdContent() {
     const router = useRouter();
-    const { user, addListing, categories, locations, isLoadingCategories, showAlert } = useAppContext();
+    const { user, addListing, categories, locations, isLoadingCategories, showAlert, showToast, premiumPlans } = useAppContext();
 
     const [isPublishing, setIsPublishing] = useState(false);
     const [isFetchingListing, setIsFetchingListing] = useState(false);
@@ -93,6 +93,7 @@ function PostAdContent() {
         googleMapsApiKey: process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY || ""
     });
 
+    const [initialBoostPlan, setInitialBoostPlan] = useState<string | null>(null);
     const [boostPlan, setBoostPlan] = useState("");
 
     const boostPlans = [
@@ -198,6 +199,7 @@ function PostAdContent() {
                         setWebsiteUrlEnabled(!!data.website_url);
                         setWebsiteUrl(data.website_url || "");
                         setBoostPlan(data.boost_plan || "");
+                        setInitialBoostPlan(data.boost_plan || null);
 
                         if (data.attributes) {
                             const attrs = data.attributes as any;
@@ -316,11 +318,12 @@ function PostAdContent() {
             const feature = promoFeatures.find(f => f.id === id);
             return sum + (feature?.price || 0);
         }, 0);
-        const boostPrice = boostPlans.find(p => p.id === boostPlan)?.price || 0;
+        const isNewBoost = boostPlan && boostPlan !== "" && boostPlan !== initialBoostPlan;
+        const boostPrice = isNewBoost ? (premiumPlans.find(p => p.id === boostPlan)?.price || 0) : 0;
         const websitePrice = websiteUrlEnabled ? 9.95 : 0;
         const professionalJobFee = (selectedCatId === "jobs" && jobOfferedBy === "professional") ? 25.00 : 0;
         return (promosSum + boostPrice + websitePrice + professionalJobFee).toFixed(2);
-    }, [selectedPromotions, boostPlan, websiteUrlEnabled, selectedCatId, jobOfferedBy]);
+    }, [selectedPromotions, boostPlan, initialBoostPlan, websiteUrlEnabled, selectedCatId, jobOfferedBy, premiumPlans]);
 
     const currentCategory = useMemo(() =>
         categories.find(c => c.id === selectedCatId),
@@ -503,7 +506,7 @@ function PostAdContent() {
                 images: finalImageUrls,
                 youtube_video_url: youtubeVideo,
                 website_url: websiteUrlEnabled ? websiteUrl : null,
-                boost_plan: boostPlan || null,
+                boost_plan: listingId ? initialBoostPlan : null, // Secure First: preserve existing, don't set new one here
                 attributes: attributes,
                 status: 'active'
             };
@@ -544,7 +547,39 @@ function PostAdContent() {
                 actionType: "Contact Seller"
             } as any);
 
-            showAlert("Success", listingId ? "Ad updated successfully!" : "Ad published successfully!");
+            // Secure First: Check if a new boost plan is being purchased
+            const isNewBoost = boostPlan && boostPlan !== "" && boostPlan !== initialBoostPlan;
+
+            // 3. Handle Payment if NEW Boost Plan is selected
+            if (isNewBoost) {
+                console.log("Boost plan selected, automatically preparing checkout for listing:", data.id);
+                showToast("Ad saved! Redirecting to secure payment checkout...", "info");
+
+                try {
+                    const response = await fetch('/api/stripe/checkout', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            listingId: data.id,
+                            planType: boostPlan
+                        }),
+                    });
+
+                    const checkoutData = await response.json();
+                    if (checkoutData.url) {
+                        window.location.href = checkoutData.url;
+                        return; // Handle redirect
+                    } else {
+                        throw new Error(checkoutData.error || 'Failed to initiate payment');
+                    }
+                } catch (paymentErr: any) {
+                    console.error("Payment initiation failed:", paymentErr);
+                    showAlert("Notice", "Ad saved, but we couldn't start the payment process: " + paymentErr.message);
+                }
+            } else {
+                showAlert("Success", listingId ? "Ad updated successfully!" : "Ad published successfully!");
+            }
+
             router.push("/dashboard?tab=my-ads");
         } catch (error: any) {
             console.error("Error publishing ad:", error);
@@ -1378,7 +1413,12 @@ function PostAdContent() {
                             </div>
                             <div className={styles.formGroup}>
                                 <label className={styles.label}>Email</label>
-                                <input type="email" className={styles.input} value={email} readOnly style={{ background: '#f8fafc' }} />
+                                <input
+                                    type="email"
+                                    className={styles.input}
+                                    value={email}
+                                    onChange={(e) => setEmail(e.target.value)}
+                                />
                                 <span className={styles.inputSubtext}>Your email address will not be shared with others.</span>
                             </div>
                             <div className={styles.formGroup}>
@@ -1427,9 +1467,9 @@ function PostAdContent() {
                                 onChange={(e) => setBoostPlan(e.target.value)}
                             >
                                 <option value="">No Boost - Free</option>
-                                {boostPlans.map((plan) => (
+                                {premiumPlans.map((plan) => (
                                     <option key={plan.id} value={plan.id}>
-                                        {plan.label}
+                                        {plan.label} - ${plan.price}
                                     </option>
                                 ))}
                             </select>
@@ -1504,27 +1544,24 @@ function PostAdContent() {
     );
 
     return (
-        <div className={styles.pageWrapper}>
-            <Navbar />
-            <main className={styles.page}>
-                <div className="container" style={{ maxWidth: "900px" }}>
-                    <div className={styles.header}>
-                        <h1>
-                            {listingId ? "Edit Your Ad" : (phase === "category" ? "Post a New Ad" : "Enter Ad Details")}
-                        </h1>
-                    </div>
-                    <div className={styles.formContainer}>
-                        {isFetchingListing ? (
-                            <div className={styles.loadingContainer} style={{ minHeight: '300px' }}>
-                                <div className={styles.loader}></div>
-                                <p>Loading listing details...</p>
-                            </div>
-                        ) : (
-                            phase === "category" ? renderPhase1() : renderPhase2()
-                        )}
-                    </div>
+        <main className={styles.page}>
+            <div className="container" style={{ maxWidth: "900px" }}>
+                <div className={styles.header}>
+                    <h1>
+                        {listingId ? "Edit Your Ad" : (phase === "category" ? "Post a New Ad" : "Enter Ad Details")}
+                    </h1>
                 </div>
-            </main>
+                <div className={styles.formContainer}>
+                    {isFetchingListing ? (
+                        <div className={styles.loadingContainer} style={{ minHeight: '300px' }}>
+                            <div className={styles.loader}></div>
+                            <p>Loading listing details...</p>
+                        </div>
+                    ) : (
+                        phase === "category" ? renderPhase1() : renderPhase2()
+                    )}
+                </div>
+            </div>
 
             {/* Map Picker Modal */}
             {isMapModalOpen && (
@@ -1564,8 +1601,6 @@ function PostAdContent() {
                     </div>
                 </div>
             )}
-
-            <Footer />
-        </div>
+        </main>
     );
 }

@@ -9,10 +9,16 @@ export interface Listing {
     province_code?: string;
     address?: string | null;
     category: string;
-    badge?: "FEATURED" | "URGENT";
+    badge?: "FEATURED" | "URGENT" | "BOOSTED";
     actionType?: "Contact Seller" | "Apply Now" | "View Details";
     user_id?: string;
+    category_id?: string;
     phone?: string;
+    status?: string | null;
+    views_count?: number;
+    impressions_count?: number;
+    chats_count?: number;
+    boost_expires_at?: string | null;
     seller?: {
         id?: string;
         name: string;

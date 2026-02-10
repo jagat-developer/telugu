@@ -3,10 +3,25 @@
 import styles from "./MainFeed.module.css";
 import ListingCardV2 from "./ListingCardV2";
 import { useAppContext } from "@/context/AppContext";
+import { useEffect, useRef } from "react";
 
 export default function MainFeed() {
-    const { listings } = useAppContext();
+    const { listings, trackImpression } = useAppContext();
     const freshFinds = listings.slice(0, 6);
+    const trackedRef = useRef<Set<string>>(new Set());
+
+    useEffect(() => {
+        if (freshFinds.length > 0) {
+            const newIds = freshFinds
+                .map(l => l.id)
+                .filter(id => !trackedRef.current.has(id));
+
+            if (newIds.length > 0) {
+                trackImpression(newIds);
+                newIds.forEach(id => trackedRef.current.add(id));
+            }
+        }
+    }, [freshFinds, trackImpression]);
 
     return (
         <section className={styles.section}>

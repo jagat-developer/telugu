@@ -161,6 +161,10 @@ export type Database = {
                     user_id: string | null
                     youtube_video_url: string | null
                     website_url: string | null
+                    boost_expires_at: string | null
+                    views_count: number | null
+                    impressions_count: number | null
+                    chats_count: number | null
                 }
                 Insert: {
                     ad_type?: string | null
@@ -196,6 +200,10 @@ export type Database = {
                     user_id?: string | null
                     youtube_video_url?: string | null
                     website_url?: string | null
+                    boost_expires_at?: string | null
+                    views_count?: number | null
+                    impressions_count?: number | null
+                    chats_count?: number | null
                 }
                 Update: {
                     ad_type?: string | null
@@ -231,6 +239,10 @@ export type Database = {
                     user_id?: string | null
                     youtube_video_url?: string | null
                     website_url?: string | null
+                    boost_expires_at?: string | null
+                    views_count?: number | null
+                    impressions_count?: number | null
+                    chats_count?: number | null
                 }
                 Relationships: [
                     {
@@ -255,6 +267,36 @@ export type Database = {
                         referencedColumns: ["id"]
                     },
                 ]
+            }
+            premium_plans: {
+                Row: {
+                    id: string
+                    label: string
+                    price: number
+                    duration_days: number
+                    description: string | null
+                    is_active: boolean | null
+                    created_at: string | null
+                }
+                Insert: {
+                    id: string
+                    label: string
+                    price: number
+                    duration_days: number
+                    description?: string | null
+                    is_active?: boolean | null
+                    created_at?: string | null
+                }
+                Update: {
+                    id?: string
+                    label?: string
+                    price?: number
+                    duration_days?: number
+                    description?: string | null
+                    is_active?: boolean | null
+                    created_at?: string | null
+                }
+                Relationships: []
             }
             locations: {
                 Row: {
@@ -338,7 +380,24 @@ export type Database = {
             [_ in never]: never
         }
         Functions: {
-            [_ in never]: never
+            increment_views: {
+                Args: {
+                    listing_id: string
+                }
+                Returns: undefined
+            }
+            increment_impressions: {
+                Args: {
+                    listing_ids: string[]
+                }
+                Returns: undefined
+            }
+            increment_chats: {
+                Args: {
+                    listing_id: string
+                }
+                Returns: undefined
+            }
         }
         Enums: {
             [_ in never]: never

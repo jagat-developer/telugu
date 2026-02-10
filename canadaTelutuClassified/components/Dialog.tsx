@@ -42,7 +42,7 @@ const Dialog: React.FC<DialogProps> = ({ isOpen, title, message, type, onConfirm
                         </button>
                     )}
                     <button className={styles.confirmBtn} onClick={onConfirm}>
-                        {type === 'confirm' ? 'Delete' : 'OK'}
+                        {type === 'confirm' ? 'Confirm' : 'OK'}
                     </button>
                 </div>
             </div>

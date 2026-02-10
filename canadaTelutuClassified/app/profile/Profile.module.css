@@ -31,6 +31,25 @@
     justify-content: center;
     font-size: 2.5rem;
     font-weight: 700;
+    overflow: hidden;
+}
+
+.avatarLarge img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.uploadBtn {
+    background: #f1f5f9;
+    color: #475569;
+    padding: 8px 16px;
+    border-radius: 8px;
+    font-weight: 600;
+    cursor: pointer;
+    border: none;
+    font-size: 0.85rem;
+    margin-top: 12px;
 }
 
 .headerInfo h1 {

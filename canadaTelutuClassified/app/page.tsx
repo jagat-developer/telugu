@@ -7,15 +7,11 @@ import Footer from "@/components/Footer";
 
 export default function Home() {
   return (
-    <>
-      <Navbar />
-      <main>
-        <Hero />
-        <CategoryShortcuts />
-        <FeaturedListings />
-        <MainFeed />
-      </main>
-      <Footer />
-    </>
+    <main>
+      <Hero />
+      <CategoryShortcuts />
+      <FeaturedListings />
+      <MainFeed />
+    </main>
   );
 }

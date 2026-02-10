@@ -20,7 +20,7 @@ export default function Hero() {
             params.append("location", savedLocation);
         }
 
-        router.push(`/real-estate?${params.toString()}`);
+        router.push(`/listings?${params.toString()}`);
     };
 
     return (
