@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import { AppProvider } from "@/context/AppContext";
+import AppWrapper from "@/components/AppWrapper";
 
 export const metadata: Metadata = {
   title: "Canada Telugu Classified | Buy, Sell, Services & Real Estate",
@@ -21,7 +22,9 @@ export default function RootLayout({
       </head>
       <body>
         <AppProvider>
-          {children}
+          <AppWrapper>
+            {children}
+          </AppWrapper>
         </AppProvider>
       </body>
     </html>

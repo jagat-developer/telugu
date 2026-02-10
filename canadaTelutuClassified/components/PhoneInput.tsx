@@ -97,6 +97,24 @@ export default function PhoneInput({ value, onChange, onCountryChange, disabled,
         detectCountry();
     }, []);
 
+    // Parse incoming value to set country and phone number
+    useEffect(() => {
+        if (value && value.startsWith('+')) {
+            // Find matching country by dial code
+            const matchedCountry = countries.find(c => value.startsWith(c.dial_code));
+            if (matchedCountry) {
+                setSelectedCountry(matchedCountry);
+                onCountryChange?.(matchedCountry.code);
+                // Extract phone number without dial code
+                const number = value.substring(matchedCountry.dial_code.length);
+                setPhoneNumber(number);
+            }
+        } else if (value) {
+            // If no + prefix, just set the number
+            setPhoneNumber(value.replace(/\D/g, ''));
+        }
+    }, [value]);
+
     useEffect(() => {
         const handleClickOutside = (event: MouseEvent) => {
             if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {

@@ -1,15 +1,15 @@
 "use client";
 
-import { useState } from "react";
+import { useState, Suspense } from "react";
 import Link from "next/link";
 import styles from "./page.module.css";
 import { supabase } from "@/lib/supabase";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import PhoneInput from "@/components/PhoneInput";
 
 type AuthMode = "email" | "phone";
 
-export default function LoginPage() {
+function LoginContent() {
     const [mode, setMode] = useState<AuthMode>("email");
     const [showPassword, setShowPassword] = useState(false);
     const [email, setEmail] = useState("");
@@ -21,6 +21,8 @@ export default function LoginPage() {
     const [error, setError] = useState<string | null>(null);
     const [countryCode, setCountryCode] = useState("ca");
     const router = useRouter();
+    const searchParams = useSearchParams();
+    const returnTo = searchParams.get("returnTo") || "/";
 
     const handleEmailLogin = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -33,7 +35,7 @@ export default function LoginPage() {
                 password,
             });
             if (signInError) throw signInError;
-            router.push("/");
+            router.push(returnTo);
         } catch (err: any) {
             setError(err.message || "Invalid login credentials");
         } finally {
@@ -95,7 +97,7 @@ export default function LoginPage() {
                 type: 'sms',
             });
             if (verifyError) throw verifyError;
-            router.push("/");
+            router.push(returnTo);
         } catch (err: any) {
             setError(err.message || "Invalid OTP");
         } finally {
@@ -221,5 +223,13 @@ export default function LoginPage() {
                 </div>
             </div>
         </section>
+    );
+}
+
+export default function LoginPage() {
+    return (
+        <Suspense fallback={<div>Loading...</div>}>
+            <LoginContent />
+        </Suspense>
     );
 }

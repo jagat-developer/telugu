@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, Suspense } from "react";
+import { useState, useEffect, Suspense, useRef } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAppContext } from "@/context/AppContext";
 import Navbar from "@/components/Navbar";
@@ -12,10 +12,34 @@ import Link from "next/link";
 type TabType = "my-ads" | "messages" | "favourites" | "orders" | "profile";
 
 function DashboardContent() {
-    const { user, listings, favorites, messages, orders, deleteListing } = useAppContext();
+    const { user, listings, favorites, conversations, messages, orders, deleteListing, showAlert, showConfirm } = useAppContext();
     const router = useRouter();
     const searchParams = useSearchParams();
     const [activeTab, setActiveTab] = useState<TabType>("my-ads");
+    const [messageFilter, setMessageFilter] = useState<'inbound' | 'outbound'>('inbound');
+    const fileInputRef = useRef<HTMLInputElement>(null);
+
+    const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+        if (!file || !user) return;
+
+        try {
+            // Upload to storage
+            const { uploadAvatar, updateProfile } = await import("@/lib/db/profile");
+            const avatarUrl = await uploadAvatar(file, user.id);
+
+            // Update profile
+            await updateProfile(user.id, { avatar_url: avatarUrl });
+
+            showAlert("Success", "Profile photo updated successfully!");
+
+            // Reload page to reflect changes (simplest way to update user metadata in context)
+            window.location.reload();
+        } catch (error: any) {
+            console.error("Error uploading photo:", error);
+            showAlert("Error", `Failed to upload photo: ${error.message || "Unknown error"}`);
+        }
+    };
 
     useEffect(() => {
         if (!user) {
@@ -30,15 +54,28 @@ function DashboardContent() {
     const myListings = listings.filter(l => l.seller?.id === user.id || l.user_id === user.id);
     const favoriteListings = listings.filter(l => favorites.includes(l.id));
 
-    const handleDeleteListing = async (id: string) => {
-        if (confirm("Are you sure you want to delete this listing? This action cannot be undone.")) {
-            try {
-                await deleteListing(id);
-                // The context will refresh listings and update UI
-            } catch (err) {
-                alert("Failed to delete listing. Please try again.");
-            }
+    const filteredConversations = conversations.filter(room => {
+        if (messageFilter === 'inbound') {
+            return room.seller_id === user.id;
+        } else {
+            return room.buyer_id === user.id;
         }
+    });
+
+    const handleDeleteListing = async (e: React.MouseEvent, id: string) => {
+        e.preventDefault();
+        e.stopPropagation();
+        showConfirm(
+            "Delete Listing",
+            "Are you sure you want to delete this listing? This action cannot be undone.",
+            async () => {
+                try {
+                    await deleteListing(id);
+                } catch (err) {
+                    showAlert("Error", "Failed to delete listing. Please try again.");
+                }
+            }
+        );
     };
 
     const renderTabContent = () => {
@@ -57,7 +94,7 @@ function DashboardContent() {
                                         <ListingCard {...listing} />
                                         <div className={styles.cardActions}>
                                             <Link href={`/post-ad?id=${listing.id}`} className={styles.editBtn}>Edit</Link>
-                                            <button className={styles.deleteBtn} onClick={() => handleDeleteListing(listing.id)}>Delete</button>
+                                            <button className={styles.deleteBtn} onClick={(e) => handleDeleteListing(e, listing.id)}>Delete</button>
                                         </div>
                                     </div>
                                 ))}
@@ -78,42 +115,55 @@ function DashboardContent() {
                         <div className={styles.paneHeader}>
                             <h2>My Messages</h2>
                         </div>
-                        <div className={styles.promoBanner}>
-                            <img src="/logo.png" alt="cTc Logo" className={styles.promoLogo} />
-                            <div className={styles.promoText}>
-                                <strong>Chat on the go</strong>
-                                <span>Get new message alerts and chat in real time on the app</span>
-                            </div>
-                            <button className={styles.getAppBtn}>Get app</button>
-                        </div>
+
                         <div className={styles.subTabs}>
-                            <button className={styles.activeSubTab}>All Messages</button>
-                            <button className={styles.subTab}>My Ads</button>
-                            <button className={styles.subTab}>Replying To</button>
+                            <button
+                                className={messageFilter === 'inbound' ? styles.activeSubTab : styles.subTab}
+                                onClick={() => setMessageFilter('inbound')}
+                            >
+                                My Listings
+                            </button>
+                            <button
+                                className={messageFilter === 'outbound' ? styles.activeSubTab : styles.subTab}
+                                onClick={() => setMessageFilter('outbound')}
+                            >
+                                My Enquiries
+                            </button>
                         </div>
-                        {messages.length > 0 ? (
+                        {filteredConversations.length > 0 ? (
                             <div className={styles.messageList}>
-                                {messages.map(msg => (
-                                    <div key={msg.id} className={styles.messageItem}>
-                                        <div className={styles.messageAvatar}>{msg.sender[0]}</div>
+                                {filteredConversations.map(room => (
+                                    <Link
+                                        key={room.id}
+                                        href={`/chat?id=${room.listing_id}&room=${room.id}`}
+                                        className={styles.messageItem}
+                                        style={{ textDecoration: 'none', color: 'inherit' }}
+                                    >
+                                        <div className={styles.messageAvatar}>
+                                            {room.other_party?.full_name?.[0]?.toUpperCase() || "U"}
+                                        </div>
                                         <div className={styles.messageInfo}>
                                             <div className={styles.messageTop}>
-                                                <span className={styles.senderName}>{msg.sender}</span>
-                                                <span className={styles.messageTime}>{msg.time}</span>
+                                                <span className={styles.senderName}>{room.other_party?.full_name || "User"}</span>
+                                                <span className={styles.messageTime}>
+                                                    {room.last_message_at ? new Date(room.last_message_at).toLocaleDateString() : ""}
+                                                </span>
                                             </div>
                                             <div className={styles.messageTop}>
-                                                <p className={styles.messagePreview}>{msg.message}</p>
-                                                {msg.unreadCount && (
-                                                    <span className={styles.unreadBadge}>{msg.unreadCount}</span>
+                                                <p className={styles.messagePreview}>{room.last_message || "No messages yet"}</p>
+                                                {room.listing && (
+                                                    <span style={{ fontSize: '0.75rem', color: '#64748b', background: '#f1f5f9', padding: '2px 6px', borderRadius: '4px' }}>
+                                                        {room.listing.title.substring(0, 20)}{room.listing.title.length > 20 ? '...' : ''}
+                                                    </span>
                                                 )}
                                             </div>
                                         </div>
-                                    </div>
+                                    </Link>
                                 ))}
                             </div>
                         ) : (
                             <div className={styles.emptyState}>
-                                <h3>You don't have any messages yet!</h3>
+                                <h3>No {messageFilter === 'inbound' ? 'messages on your ads' : 'enquiries sent'} yet.</h3>
                             </div>
                         )}
                     </div>
@@ -184,7 +234,19 @@ function DashboardContent() {
                         <div className={styles.profileContent}>
                             <div className={styles.profileSide}>
                                 <div className={styles.avatarXLarge}>{(user.user_metadata?.full_name || user.email || user.phone || "U")[0].toUpperCase()}</div>
-                                <button className={styles.uploadBtn}>Upload profile photo</button>
+                                <input
+                                    type="file"
+                                    ref={fileInputRef}
+                                    style={{ display: 'none' }}
+                                    accept="image/*"
+                                    onChange={handlePhotoUpload}
+                                />
+                                <button
+                                    className={styles.uploadBtn}
+                                    onClick={() => fileInputRef.current?.click()}
+                                >
+                                    Upload profile photo
+                                </button>
                             </div>
                             <div className={styles.profileMain}>
                                 <div className={styles.profileField}>

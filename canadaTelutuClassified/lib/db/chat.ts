@@ -48,25 +48,67 @@ export async function getOrCreateChatRoom(listingId: string, buyerId: string, se
 }
 
 export async function getChatRooms(userId: string): Promise<ChatRoom[]> {
-    const { data, error } = await supabase
+    // Fetch rooms first
+    const { data: rooms, error: roomsError } = await supabase
         .from('chat_rooms')
-        .select(`
-            *,
-            listing:listings (title, images, price, price_type),
-            buyer:profiles!chat_rooms_buyer_id_fkey (full_name, avatar_url),
-            seller:profiles!chat_rooms_seller_id_fkey (full_name, avatar_url)
-        `)
+        .select('*')
         .or(`buyer_id.eq.${userId},seller_id.eq.${userId}`)
         .order('last_message_at', { ascending: false });
 
-    if (error) throw error;
+    if (roomsError) throw roomsError;
+    if (!rooms || rooms.length === 0) return [];
 
-    return data.map(room => {
+    // Get unique listing IDs and profile IDs
+    const listingIds = Array.from(new Set(rooms.map(r => r.listing_id).filter(id => !!id))) as string[];
+    const profileIds = Array.from(new Set([
+        ...rooms.map(r => r.buyer_id),
+        ...rooms.map(r => r.seller_id)
+    ]));
+
+    // Fetch listings
+    const { data: listings } = await supabase
+        .from('listings')
+        .select('id, title, images, price, price_type')
+        .in('id', listingIds);
+
+    // Fetch profiles
+    const { data: profiles } = await supabase
+        .from('profiles')
+        .select('id, full_name, avatar_url')
+        .in('id', profileIds);
+
+    // Merge data
+    return rooms.map(room => {
+        const listing = listings?.find(l => l.id === room.listing_id);
+        const buyer = profiles?.find(p => p.id === room.buyer_id);
+        const seller = profiles?.find(p => p.id === room.seller_id);
+
         const isBuyer = room.buyer_id === userId;
+
         return {
             ...room,
-            other_party: isBuyer ? room.seller : room.buyer
-        } as any;
+            listing: listing ? {
+                title: listing.title,
+                images: listing.images,
+                price: listing.price,
+                price_type: listing.price_type
+            } : null,
+            buyer: buyer ? {
+                full_name: buyer.full_name,
+                avatar_url: buyer.avatar_url
+            } : null,
+            seller: seller ? {
+                full_name: seller.full_name,
+                avatar_url: seller.avatar_url
+            } : null,
+            other_party: isBuyer ? (seller ? {
+                full_name: seller.full_name,
+                avatar_url: seller.avatar_url
+            } : null) : (buyer ? {
+                full_name: buyer.full_name,
+                avatar_url: buyer.avatar_url
+            } : null)
+        };
     });
 }
 
@@ -105,4 +147,31 @@ export async function sendChatMessage(roomId: string, senderId: string, content:
         .eq('id', roomId);
 
     return message;
+}
+
+export async function getUnreadMessageCount(userId: string): Promise<number> {
+    // Get all chat rooms where the user is a participant
+    const { data: rooms, error: roomsError } = await supabase
+        .from('chat_rooms')
+        .select('id, buyer_id, seller_id')
+        .or(`buyer_id.eq.${userId},seller_id.eq.${userId}`);
+
+    if (roomsError || !rooms || rooms.length === 0) return 0;
+
+    const roomIds = rooms.map(r => r.id);
+
+    // Count unread messages (messages not sent by the user)
+    const { count, error: countError } = await supabase
+        .from('chat_messages')
+        .select('*', { count: 'exact', head: true })
+        .in('room_id', roomIds)
+        .neq('sender_id', userId)
+        .eq('is_read', false);
+
+    if (countError) {
+        console.error('Error fetching unread count:', countError);
+        return 0;
+    }
+
+    return count || 0;
 }

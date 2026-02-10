@@ -12,6 +12,7 @@ export interface Listing {
     badge?: "FEATURED" | "URGENT";
     actionType?: "Contact Seller" | "Apply Now" | "View Details";
     user_id?: string;
+    phone?: string;
     seller?: {
         id?: string;
         name: string;

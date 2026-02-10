@@ -38,9 +38,17 @@ export default function PostAdPage() {
 
 function PostAdContent() {
     const router = useRouter();
-    const { user, addListing, categories, locations, isLoadingCategories } = useAppContext();
+    const { user, addListing, categories, locations, isLoadingCategories, showAlert } = useAppContext();
 
     const [isPublishing, setIsPublishing] = useState(false);
+    const [isFetchingListing, setIsFetchingListing] = useState(false);
+
+    // Auth check
+    useEffect(() => {
+        if (!user && !isLoadingCategories) {
+            router.push(`/login?returnTo=/post-ad`);
+        }
+    }, [user, isLoadingCategories, router]);
 
     // Phase State
     const [phase, setPhase] = useState<Phase>("category");
@@ -121,6 +129,18 @@ function PostAdContent() {
     const [jobOfferedBy, setJobOfferedBy] = useState("individual");
     const [companyName, setCompanyName] = useState("");
     const [jobType, setJobType] = useState("");
+    const [salaryFrom, setSalaryFrom] = useState("");
+    const [salaryTo, setSalaryTo] = useState("");
+    const [termsAccepted, setTermsAccepted] = useState(false);
+
+    // Event Specific States
+    const [eventStartDate, setEventStartDate] = useState("");
+    const [eventStartTime, setEventStartTime] = useState("");
+    const [eventEndDate, setEventEndDate] = useState("");
+    const [eventEndTime, setEventEndTime] = useState("");
+    const [organizerName, setOrganizerName] = useState("");
+    const [venueName, setVenueName] = useState("");
+    const [hideEventLocation, setHideEventLocation] = useState(false);
 
     // Media States
     const [selectedImages, setSelectedImages] = useState<File[]>([]);
@@ -134,74 +154,89 @@ function PostAdContent() {
     useEffect(() => {
         if (listingId && user) {
             const fetchListing = async () => {
-                const { data, error } = await supabase
-                    .from('listings')
-                    .select('*')
-                    .eq('id', listingId)
-                    .single();
+                setIsFetchingListing(true);
+                try {
+                    const { data, error } = await supabase
+                        .from('listings')
+                        .select('*')
+                        .eq('id', listingId)
+                        .single();
 
-                if (data && !error) {
-                    // Check ownership
-                    if (data.user_id !== user.id) {
-                        alert("You don't have permission to edit this listing.");
-                        router.push("/dashboard");
-                        return;
+                    if (data && !error) {
+                        // Check ownership
+                        if (data.user_id !== user.id) {
+                            showAlert("Permission Denied", "You don't have permission to edit this listing.");
+                            router.push("/dashboard");
+                            return;
+                        }
+
+                        // Populate state
+                        setPhase("details");
+                        setSelectedCatId(data.category_id || "");
+                        setSelectedSubCatLabel(data.sub_category_label || "");
+                        setSelectedSubItemLabel(data.sub_item_label || "");
+                        setAdType(data.ad_type || "offering");
+                        setForSaleBy(data.for_sale_by || "owner");
+                        setItemCondition(data.item_condition || "");
+                        setAdTitle(data.title || "");
+                        setDescription(data.description || "");
+                        setTags(data.tags || []);
+                        setPriceType(data.price_type || "amount");
+                        setPriceAmount(data.price?.toString() || "");
+                        setContactName(data.contact_name || "");
+                        setPhone(data.contact_phone || "");
+                        setEmail(data.contact_email || "");
+                        setHidePhone(data.hide_phone_on_ad || false);
+                        setSelectedProvinceCode(data.province_code || "ON");
+                        setCity(data.city || "");
+                        setAddress(data.address || "");
+                        setPostalCode(data.postal_code || "");
+                        setCoords(data.latitude && data.longitude ? { lat: data.latitude, lng: data.longitude } : null);
+                        setExistingImageUrls(data.images || []);
+                        setImagePreviews(data.images || []);
+                        setYoutubeVideo(data.youtube_video_url || "");
+                        setWebsiteUrlEnabled(!!data.website_url);
+                        setWebsiteUrl(data.website_url || "");
+                        setBoostPlan(data.boost_plan || "");
+
+                        if (data.attributes) {
+                            const attrs = data.attributes as any;
+                            setBedrooms(attrs.bedrooms || "");
+                            setBathrooms(attrs.bathrooms || "");
+                            setSqft(attrs.sqft || "");
+                            setUnitType(attrs.unitType || "");
+                            setAgreementType(attrs.agreementType || "");
+                            setMoveInDate(attrs.moveInDate || "");
+                            setPetFriendly(attrs.petFriendly || "");
+                            setFurnished(attrs.furnished || "");
+                            setAppliances(attrs.appliances || []);
+                            setAirConditioning(attrs.airConditioning || "");
+                            setOutdoorSpace(attrs.outdoorSpace || []);
+                            setSmoking(attrs.smoking || "");
+                            setAccessibility(attrs.accessibility || []);
+                            setUtilities(attrs.utilities || []);
+                            setWifiMore(attrs.wifiMore || []);
+                            setParking(attrs.parking || "");
+                            setTermAgreement(attrs.termAgreement || []);
+                            setAdditionalOptions(attrs.additionalOptions || attrs.additional_options || []);
+
+                            setJobOfferedBy(attrs.job_offered_by || "individual");
+                            setCompanyName(attrs.company_name || "");
+                            setJobType(attrs.job_type || "");
+                            setSalaryFrom(attrs.salary_from || "");
+                            setSalaryTo(attrs.salary_to || "");
+
+                            setOrganizerName(attrs.organizer_name || "");
+                            setVenueName(attrs.venue_name || "");
+                            setEventStartDate(attrs.event_start_date || "");
+                            setEventStartTime(attrs.event_start_time || "");
+                            setEventEndDate(attrs.event_end_date || "");
+                            setEventEndTime(attrs.event_end_time || "");
+                            setHideEventLocation(attrs.hide_event_location || false);
+                        }
                     }
-
-                    // Populate state
-                    setPhase("details");
-                    setSelectedCatId(data.category_id || "");
-                    setSelectedSubCatLabel(data.sub_category_label || "");
-                    setSelectedSubItemLabel(data.sub_item_label || "");
-                    setAdType(data.ad_type || "offering");
-                    setForSaleBy(data.for_sale_by || "owner");
-                    setItemCondition(data.item_condition || "");
-                    setAdTitle(data.title || "");
-                    setDescription(data.description || "");
-                    setTags(data.tags || []);
-                    setPriceType(data.price_type || "amount");
-                    setPriceAmount(data.price?.toString() || "");
-                    setContactName(data.contact_name || "");
-                    setPhone(data.contact_phone || "");
-                    setEmail(data.contact_email || "");
-                    setHidePhone(data.hide_phone_on_ad || false);
-                    setSelectedProvinceCode(data.province_code || "ON");
-                    setCity(data.city || "");
-                    setAddress(data.address || "");
-                    setPostalCode(data.postal_code || "");
-                    setCoords(data.latitude && data.longitude ? { lat: data.latitude, lng: data.longitude } : null);
-                    setExistingImageUrls(data.images || []);
-                    setImagePreviews(data.images || []);
-                    setYoutubeVideo(data.youtube_video_url || "");
-                    setWebsiteUrlEnabled(!!data.website_url);
-                    setWebsiteUrl(data.website_url || "");
-                    setBoostPlan(data.boost_plan || "");
-
-                    if (data.attributes) {
-                        const attrs = data.attributes as any;
-                        setBedrooms(attrs.bedrooms || "");
-                        setBathrooms(attrs.bathrooms || "");
-                        setSqft(attrs.sqft || "");
-                        setUnitType(attrs.unitType || "");
-                        setAgreementType(attrs.agreementType || "");
-                        setMoveInDate(attrs.moveInDate || "");
-                        setPetFriendly(attrs.petFriendly || "");
-                        setFurnished(attrs.furnished || "");
-                        setAppliances(attrs.appliances || []);
-                        setAirConditioning(attrs.airConditioning || "");
-                        setOutdoorSpace(attrs.outdoorSpace || []);
-                        setSmoking(attrs.smoking || "");
-                        setAccessibility(attrs.accessibility || []);
-                        setUtilities(attrs.utilities || []);
-                        setWifiMore(attrs.wifiMore || []);
-                        setParking(attrs.parking || "");
-                        setTermAgreement(attrs.termAgreement || []);
-                        setAdditionalOptions(attrs.additionalOptions || attrs.additional_options || []);
-
-                        setJobOfferedBy(attrs.job_offered_by || "individual");
-                        setCompanyName(attrs.company_name || "");
-                        setJobType(attrs.job_type || "");
-                    }
+                } finally {
+                    setIsFetchingListing(false);
                 }
             };
             fetchListing();
@@ -239,6 +274,16 @@ function PostAdContent() {
             setJobOfferedBy("individual");
             setCompanyName("");
             setJobType("");
+            setSalaryFrom("");
+            setSalaryTo("");
+
+            setOrganizerName("");
+            setVenueName("");
+            setEventStartDate("");
+            setEventStartTime("");
+            setEventEndDate("");
+            setEventEndTime("");
+            setHideEventLocation(false);
         }
     }, [selectedCatId, listingId]);
 
@@ -376,15 +421,15 @@ function PostAdContent() {
 
     const handlePublish = async () => {
         if (!user) {
-            alert("Please log in to post an ad.");
+            showAlert("Notice", "Please log in to post an ad.");
             return;
         }
         if (!selectedCatId) {
-            alert("Please select a category.");
+            showAlert("Notice", "Please select a category.");
             return;
         }
         if (!adTitle) {
-            alert("Please enter an ad title.");
+            showAlert("Notice", "Please enter an ad title.");
             return;
         }
 
@@ -420,6 +465,16 @@ function PostAdContent() {
                 if (jobOfferedBy) attributes.job_offered_by = jobOfferedBy;
                 if (companyName) attributes.company_name = companyName;
                 if (jobType) attributes.job_type = jobType;
+                if (salaryFrom) attributes.salary_from = salaryFrom;
+                if (salaryTo) attributes.salary_to = salaryTo;
+            } else if (selectedCatId === "events") {
+                if (organizerName) attributes.organizer_name = organizerName;
+                if (venueName) attributes.venue_name = venueName;
+                if (eventStartDate) attributes.event_start_date = eventStartDate;
+                if (eventStartTime) attributes.event_start_time = eventStartTime;
+                if (eventEndDate) attributes.event_end_date = eventEndDate;
+                if (eventEndTime) attributes.event_end_time = eventEndTime;
+                if (hideEventLocation) attributes.hide_event_location = hideEventLocation;
             }
 
             const listingData = {
@@ -489,7 +544,7 @@ function PostAdContent() {
                 actionType: "Contact Seller"
             } as any);
 
-            alert(listingId ? "Ad updated successfully!" : "Ad published successfully!");
+            showAlert("Success", listingId ? "Ad updated successfully!" : "Ad published successfully!");
             router.push("/dashboard?tab=my-ads");
         } catch (error: any) {
             console.error("Error publishing ad:", error);
@@ -500,7 +555,7 @@ function PostAdContent() {
                 userMessage += "\n\nTip: If you recently added this column, you may need to wait a few seconds or refresh the Supabase schema cache.";
             }
 
-            alert("Failed to publish ad: " + userMessage);
+            showAlert("Error", "Failed to publish ad: " + userMessage);
         } finally {
             setIsPublishing(false);
         }
@@ -622,19 +677,18 @@ function PostAdContent() {
                         <span style={{ color: '#64748b' }}>Selected:</span>
                         <strong>{currentCategory?.label} › {selectedSubCatLabel} {selectedSubItemLabel ? `› ${selectedSubItemLabel}` : ""}</strong>
                     </div>
-                    <button className={styles.changeBtn} onClick={() => setIsModalOpen(true)}>Change</button>
-                </div>
-            )}
-
-            {isCategorySelectionComplete && phase === "category" && !isModalOpen && (
-                <div style={{ marginTop: '2rem', display: 'flex', justifyContent: 'flex-end' }}>
-                    <button
-                        className="btn-ghost btn-ghost-primary"
-                        onClick={() => setPhase("details")}
-                        style={{ padding: '12px 32px', fontSize: '1rem' }}
-                    >
-                        Continue to Details →
-                    </button>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+                        <button className={styles.changeBtn} onClick={() => setIsModalOpen(true)}>Change</button>
+                        {isCategorySelectionComplete && (
+                            <button
+                                className="btn-ghost btn-ghost-primary"
+                                onClick={() => setPhase("details")}
+                                style={{ padding: '8px 16px', fontSize: '0.9rem' }}
+                            >
+                                Continue →
+                            </button>
+                        )}
+                    </div>
                 </div>
             )}
         </section>
@@ -659,21 +713,23 @@ function PostAdContent() {
                             </div>
                         </div>
 
-                        <div className={styles.formGroup}>
-                            <label className={styles.label}>Ad Type</label>
-                            <div className={styles.radioGroup}>
-                                <label className={styles.radioOption}>
-                                    <input type="radio" name="adType" value="offering" checked={adType === "offering"} onChange={() => setAdType("offering")} className={styles.radioInput} />
-                                    <span>I'm offering</span>
-                                </label>
-                                <label className={styles.radioOption}>
-                                    <input type="radio" name="adType" value="wanted" checked={adType === "wanted"} onChange={() => setAdType("wanted")} className={styles.radioInput} />
-                                    <span>I want to find</span>
-                                </label>
+                        {selectedCatId !== "jobs" && selectedCatId !== "events" && (
+                            <div className={styles.formGroup}>
+                                <label className={styles.label}>Ad Type</label>
+                                <div className={styles.radioGroup}>
+                                    <label className={styles.radioOption}>
+                                        <input type="radio" name="adType" value="offering" checked={adType === "offering"} onChange={() => setAdType("offering")} className={styles.radioInput} />
+                                        <span>I'm offering</span>
+                                    </label>
+                                    <label className={styles.radioOption}>
+                                        <input type="radio" name="adType" value="wanted" checked={adType === "wanted"} onChange={() => setAdType("wanted")} className={styles.radioInput} />
+                                        <span>I want to find</span>
+                                    </label>
+                                </div>
                             </div>
-                        </div>
+                        )}
 
-                        {selectedCatId !== "services" && (
+                        {selectedCatId !== "services" && selectedCatId !== "jobs" && selectedCatId !== "events" && (
                             <div className={styles.formGroup}>
                                 <label className={styles.label}>For Sale By</label>
                                 <div className={styles.radioGroup}>
@@ -689,7 +745,7 @@ function PostAdContent() {
                             </div>
                         )}
 
-                        {selectedCatId !== "services" && (
+                        {selectedCatId !== "services" && selectedCatId !== "jobs" && selectedCatId !== "events" && (
                             <div className={styles.formGroup}>
                                 <label className={styles.label}>Condition</label>
                                 <select className={styles.select} value={itemCondition} onChange={(e) => setItemCondition(e.target.value)}>
@@ -916,6 +972,112 @@ function PostAdContent() {
                                         <option value="volunteer">Volunteer</option>
                                     </select>
                                 </div>
+
+                                <div style={{ display: 'flex', gap: '1rem' }}>
+                                    <div className={`${styles.formGroup} ${styles.fullWidth}`}>
+                                        <label className={styles.label}>Salary From</label>
+                                        <div className={styles.priceInputWrapper}>
+                                            <span className={styles.currencySymbol}>$</span>
+                                            <input
+                                                type="text"
+                                                className={styles.input}
+                                                value={salaryFrom}
+                                                onChange={(e) => setSalaryFrom(e.target.value)}
+                                                placeholder="Min"
+                                            />
+                                        </div>
+                                    </div>
+
+                                    <div className={`${styles.formGroup} ${styles.fullWidth}`}>
+                                        <label className={styles.label}>Salary To</label>
+                                        <div className={styles.priceInputWrapper}>
+                                            <span className={styles.currencySymbol}>$</span>
+                                            <input
+                                                type="text"
+                                                className={styles.input}
+                                                value={salaryTo}
+                                                onChange={(e) => setSalaryTo(e.target.value)}
+                                                placeholder="Max"
+                                            />
+                                        </div>
+                                    </div>
+                                </div>
+                            </>
+                        )}
+
+                        {selectedCatId === "events" && (
+                            <>
+                                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', width: '100%' }}>
+                                    <div className={styles.formGroup}>
+                                        <label className={styles.label}>Event Start Date *</label>
+                                        <input
+                                            type="date"
+                                            className={styles.input}
+                                            value={eventStartDate}
+                                            onChange={(e) => setEventStartDate(e.target.value)}
+                                            required
+                                        />
+                                    </div>
+
+                                    <div className={styles.formGroup}>
+                                        <label className={styles.label}>Start Time *</label>
+                                        <input
+                                            type="time"
+                                            className={styles.input}
+                                            value={eventStartTime}
+                                            onChange={(e) => setEventStartTime(e.target.value)}
+                                            required
+                                        />
+                                    </div>
+                                </div>
+
+                                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', width: '100%' }}>
+                                    <div className={styles.formGroup}>
+                                        <label className={styles.label}>Event End Date *</label>
+                                        <input
+                                            type="date"
+                                            className={styles.input}
+                                            value={eventEndDate}
+                                            onChange={(e) => setEventEndDate(e.target.value)}
+                                            required
+                                        />
+                                    </div>
+
+                                    <div className={styles.formGroup}>
+                                        <label className={styles.label}>End Time *</label>
+                                        <input
+                                            type="time"
+                                            className={styles.input}
+                                            value={eventEndTime}
+                                            onChange={(e) => setEventEndTime(e.target.value)}
+                                            required
+                                        />
+                                    </div>
+                                </div>
+
+                                <div className={styles.formGroup}>
+                                    <label className={styles.label}>Venue Name *</label>
+                                    <input
+                                        type="text"
+                                        className={styles.input}
+                                        placeholder="e.g. Community Center, Hall A"
+                                        value={venueName}
+                                        onChange={(e) => setVenueName(e.target.value)}
+                                        required
+                                    />
+                                </div>
+
+                                <div className={styles.formGroup}>
+                                    <label className={styles.label}>Organizer Name *</label>
+                                    <input
+                                        type="text"
+                                        className={styles.input}
+                                        placeholder="Enter organizer name"
+                                        value={organizerName}
+                                        onChange={(e) => setOrganizerName(e.target.value)}
+                                        required
+                                    />
+                                </div>
                             </>
                         )}
 
@@ -1049,31 +1211,33 @@ function PostAdContent() {
                     </div>
                 </section>
 
-                {selectedCatId !== "services" && (
-                    <section className={styles.card}>
-                        <div className={styles.stepHeader}>
-                            <div className={styles.stepNumber}>3</div>
-                            <h2>Price</h2>
-                        </div>
-                        <div className={styles.priceOptions}>
-                            <label className={styles.radioOption}>
-                                <input type="radio" name="price" value="amount" checked={priceType === "amount"} onChange={() => setPriceType("amount")} />
-                                <span className={styles.priceInputWrapper}>
-                                    <span className={styles.currencySymbol}>$</span>
-                                    <input type="text" className={styles.input} style={{ width: '150px' }} disabled={priceType !== "amount"} value={priceAmount} onChange={(e) => setPriceAmount(e.target.value)} />
-                                </span>
-                            </label>
-                            <label className={styles.radioOption}>
-                                <input type="radio" name="price" value="contact" checked={priceType === "contact"} onChange={() => setPriceType("contact")} />
-                                <span>Please Contact</span>
-                            </label>
-                            <label className={styles.radioOption}>
-                                <input type="radio" name="price" value="swap" checked={priceType === "swap"} onChange={() => setPriceType("swap")} />
-                                <span>Swap/Trade</span>
-                            </label>
-                        </div>
-                    </section>
-                )}
+                {
+                    selectedCatId !== "services" && (
+                        <section className={styles.card}>
+                            <div className={styles.stepHeader}>
+                                <div className={styles.stepNumber}>3</div>
+                                <h2>{selectedCatId === "events" ? "Ticket Price" : "Price"}</h2>
+                            </div>
+                            <div className={styles.priceOptions}>
+                                <label className={styles.radioOption}>
+                                    <input type="radio" name="price" value="amount" checked={priceType === "amount"} onChange={() => setPriceType("amount")} />
+                                    <span className={styles.priceInputWrapper}>
+                                        <span className={styles.currencySymbol}>$</span>
+                                        <input type="text" className={styles.input} style={{ width: '150px' }} disabled={priceType !== "amount"} value={priceAmount} onChange={(e) => setPriceAmount(e.target.value)} />
+                                    </span>
+                                </label>
+                                <label className={styles.radioOption}>
+                                    <input type="radio" name="price" value="contact" checked={priceType === "contact"} onChange={() => setPriceType("contact")} />
+                                    <span>Please Contact</span>
+                                </label>
+                                <label className={styles.radioOption}>
+                                    <input type="radio" name="price" value="swap" checked={priceType === "swap"} onChange={() => setPriceType("swap")} />
+                                    <span>Swap/Trade</span>
+                                </label>
+                            </div>
+                        </section>
+                    )
+                }
 
                 <section className={styles.card}>
                     <div className={styles.stepHeader}>
@@ -1153,6 +1317,20 @@ function PostAdContent() {
                                     placeholder="A1B 2C3"
                                 />
                             </div>
+
+                            {selectedCatId === "events" && (
+                                <div className={styles.formGroup} style={{ marginTop: '1rem' }}>
+                                    <label className={styles.checkboxOption}>
+                                        <input
+                                            type="checkbox"
+                                            className={styles.checkboxInput}
+                                            checked={hideEventLocation}
+                                            onChange={(e) => setHideEventLocation(e.target.checked)}
+                                        />
+                                        <span>Hide exact location (show only city)</span>
+                                    </label>
+                                </div>
+                            )}
 
                             {selectedCatId !== "services" && (
                                 <>
@@ -1271,6 +1449,47 @@ function PostAdContent() {
                     </div>
                 </section>
 
+                {
+                    selectedCatId === "jobs" && (
+                        <>
+                            <section className={styles.card} style={{ borderLeft: '4px solid #ef4444' }}>
+                                <div className={styles.stepHeader} style={{ marginBottom: '1rem', borderBottom: 'none' }}>
+                                    <h2 style={{ fontSize: '1.1rem', color: '#1e293b' }}>Canada Telugu Classifieds Policies</h2>
+                                </div>
+                                <div style={{ fontSize: '0.9rem', color: '#475569', lineHeight: '1.6' }}>
+                                    <p style={{ marginBottom: '1rem' }}>The following content is prohibited from Canada Telugu Classifieds. You will be blocked from Canada Telugu Classifieds for posting:</p>
+                                    <ul style={{ listStyleType: 'disc', paddingLeft: '1.5rem', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+                                        <li>Multi-level or work from home jobs where recruitment of other members is part of the job</li>
+                                        <li>Pyramid schemes or any job that requires upfront or periodic payments</li>
+                                        <li>Jobs that involve sexual activities</li>
+                                        <li>Identical jobs that are posted in multiple categories and/or on multiple Canada Telugu Classifieds sites</li>
+                                    </ul>
+                                </div>
+                            </section>
+
+                            <section className={styles.card}>
+                                <div className={styles.stepHeader} style={{ marginBottom: '1rem', borderBottom: 'none' }}>
+                                    <h2 style={{ fontSize: '1.1rem', color: '#1e293b' }}>Terms and Conditions</h2>
+                                </div>
+                                <label className={styles.checkboxOption} style={{ alignItems: 'flex-start' }}>
+                                    <input
+                                        type="checkbox"
+                                        className={styles.checkboxInput}
+                                        checked={termsAccepted}
+                                        onChange={(e) => setTermsAccepted(e.target.checked)}
+                                        style={{ marginTop: '4px' }}
+                                    />
+                                    <span style={{ fontSize: '0.9rem', color: '#475569', lineHeight: '1.5' }}>
+                                        By posting your ad, you are agreeing to our <a href="#" style={{ color: '#2563eb', textDecoration: 'underline' }}>terms of use</a>, <a href="#" style={{ color: '#2563eb', textDecoration: 'underline' }}>privacy policy</a> and <a href="#" style={{ color: '#2563eb', textDecoration: 'underline' }}>site policies</a>.
+                                        <br />
+                                        Please do not post duplicate ads.
+                                    </span>
+                                </label>
+                            </section>
+                        </>
+                    )
+                }
+
                 <div className={styles.actions}>
                     <button
                         className={styles.btnPri}
@@ -1295,7 +1514,14 @@ function PostAdContent() {
                         </h1>
                     </div>
                     <div className={styles.formContainer}>
-                        {phase === "category" ? renderPhase1() : renderPhase2()}
+                        {isFetchingListing ? (
+                            <div className={styles.loadingContainer} style={{ minHeight: '300px' }}>
+                                <div className={styles.loader}></div>
+                                <p>Loading listing details...</p>
+                            </div>
+                        ) : (
+                            phase === "category" ? renderPhase1() : renderPhase2()
+                        )}
                     </div>
                 </div>
             </main>

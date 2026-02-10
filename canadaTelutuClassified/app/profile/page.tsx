@@ -137,13 +137,13 @@ export default function ProfilePage() {
                                     value={email}
                                     onChange={(e) => setEmail(e.target.value)}
                                     placeholder="Add your email address"
-                                    disabled={!!user.email && user.email !== ""}
+                                    disabled={user.app_metadata.provider === 'email'}
                                 />
                             ) : (
                                 <span>{email || "Not set"}</span>
                             )}
-                            {editMode && user.email && (
-                                <p className={styles.hint}>Email cannot be changed once verified.</p>
+                            {editMode && (user.app_metadata.provider === 'email' || user.email) && (
+                                <p className={styles.hint}>Registration email cannot be changed.</p>
                             )}
                         </div>
                         <div className={styles.detail}>
@@ -154,9 +154,10 @@ export default function ProfilePage() {
                                         value={phone}
                                         onChange={(val) => setPhone(val)}
                                         onCountryChange={(code) => setCountryCode(code.toLowerCase())}
+                                        disabled={user.app_metadata.provider === 'phone' || user.app_metadata.provider === 'sms' || !!user.phone}
                                     />
-                                    {user.phone && (
-                                        <p className={styles.hint}>Updating verified phone may require re-verification.</p>
+                                    {editMode && (user.app_metadata.provider === 'phone' || user.app_metadata.provider === 'sms' || user.phone) && (
+                                        <p className={styles.hint}>Registration phone number cannot be changed.</p>
                                     )}
                                 </div>
                             ) : (
@@ -173,6 +174,7 @@ export default function ProfilePage() {
                                         setEditMode(false);
                                         setName(user.user_metadata?.full_name || "");
                                         setPhone(user.phone || "");
+                                        setEmail(user.email || "");
                                     }}
                                     disabled={loading}
                                 >

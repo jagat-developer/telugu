@@ -25,7 +25,7 @@ export default function ListingCardV2({
     const isFavorited = favorites.includes(id);
 
     return (
-        <div className={styles.card}>
+        <Link href={`/product/${id}`} className={styles.card}>
             <div className={styles.imageWrapper}>
                 <img src={image} alt={title} className={styles.image} />
                 {badge && (
@@ -61,11 +61,11 @@ export default function ListingCardV2({
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
                         <span>{location}</span>
                     </div>
-                    <Link href={`/product/${id}`} className={styles.actionBtn}>
+                    <div className={styles.actionBtn}>
                         {actionType}
-                    </Link>
+                    </div>
                 </div>
             </div>
-        </div>
+        </Link>
     );
 }

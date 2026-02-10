@@ -3,9 +3,10 @@
 import { useState } from "react";
 import Link from "next/link";
 import styles from "./page.module.css";
-import { supabase } from "@/lib/supabase";
 import { useRouter } from "next/navigation";
 import PhoneInput from "@/components/PhoneInput";
+import { useAppContext } from "@/context/AppContext";
+import { supabase } from "@/lib/supabase";
 
 type AuthMode = "email" | "phone";
 
@@ -24,6 +25,7 @@ export default function SignupPage() {
     const [acceptedPrivacy, setAcceptedPrivacy] = useState(false);
     const [countryCode, setCountryCode] = useState("ca");
     const router = useRouter();
+    const { showAlert } = useAppContext();
 
     const handleSendOtp = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -126,7 +128,7 @@ export default function SignupPage() {
             if (signUpError) throw signUpError;
 
             // Success - redirect or show message
-            alert("Check your email for confirmation link!");
+            showAlert("Confirmation Sent", "Check your email for confirmation link!");
             router.push("/login");
         } catch (err: any) {
             setError(err.message || "Failed to sign up");

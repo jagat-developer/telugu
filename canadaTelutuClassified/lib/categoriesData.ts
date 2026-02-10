@@ -90,8 +90,8 @@ export const CATEGORIES: Category[] = [
             { label: "Tools", subItems: ["Power Tools", "Hand Tools", "Ladders", "Tool Boxes", "Generators"] },
             { label: "Business & Industrial", subItems: ["Office Furniture", "Restaurant Equipment", "Heavy Machinery", "Retail Displays"] },
             { label: "Free Stuff", subItems: ["Furniture", "Clothing", "Household Items", "Moving Boxes"] },
-            { label: "Garage Sales", subItems: ["Community Sales", "Estate Sales", "Moving Sales"] },
-            { label: "Tickets", subItems: ["Concerts", "Sports", "Community Events/Telugu Movie Premieres"] },
+            { label: "Garage Sales", subItems: ["Estate Sales", "Moving Sales"] },
+            { label: "Tickets", subItems: ["Concerts", "Sports", "Telugu Movie Premieres"] },
             { label: "Other", subItems: ["Miscellaneous Items", "Rare Finds"] }
         ]
     },

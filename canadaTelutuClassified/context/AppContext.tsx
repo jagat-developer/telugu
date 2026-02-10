@@ -8,6 +8,15 @@ import { getLocations, Province } from "@/lib/db/locations";
 import { ChatRoom, ChatMessage as DbChatMessage, sendChatMessage } from "@/lib/db/chat";
 import { User, Session } from "@supabase/supabase-js";
 
+interface DialogState {
+    isOpen: boolean;
+    title: string;
+    message: string;
+    type: 'alert' | 'confirm';
+    onConfirm: () => void;
+    onCancel: () => void;
+}
+
 interface AppContextType {
     user: User | null;
     session: Session | null;
@@ -26,6 +35,10 @@ interface AppContextType {
     deleteListing: (id: string) => Promise<void>;
     refreshListings: () => Promise<void>;
     isLoadingCategories: boolean;
+    dialog: DialogState;
+    showAlert: (title: string, message: string) => void;
+    showConfirm: (title: string, message: string, onConfirm: () => void, onCancel?: () => void) => void;
+    closeDialog: () => void;
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
@@ -41,6 +54,45 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     const [conversations, setConversations] = useState<ChatRoom[]>([]);
     const [orders, setOrders] = useState<Order[]>(initialOrders);
     const [isLoadingCategories, setIsLoadingCategories] = useState(true);
+
+    const [dialog, setDialog] = useState<DialogState>({
+        isOpen: false,
+        title: '',
+        message: '',
+        type: 'alert',
+        onConfirm: () => { },
+        onCancel: () => { }
+    });
+
+    const closeDialog = () => setDialog(prev => ({ ...prev, isOpen: false }));
+
+    const showAlert = (title: string, message: string) => {
+        setDialog({
+            isOpen: true,
+            title,
+            message,
+            type: 'alert',
+            onConfirm: closeDialog,
+            onCancel: closeDialog
+        });
+    };
+
+    const showConfirm = (title: string, message: string, onConfirm: () => void, onCancel?: () => void) => {
+        setDialog({
+            isOpen: true,
+            title,
+            message,
+            type: 'confirm',
+            onConfirm: () => {
+                onConfirm();
+                closeDialog();
+            },
+            onCancel: () => {
+                onCancel?.();
+                closeDialog();
+            }
+        });
+    };
 
     // Authenticated state
     useEffect(() => {
@@ -90,6 +142,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
                     badge: item.boost_plan === 'premium' ? 'FEATURED' : undefined,
                     actionType: item.category_id === 'jobs' ? 'Apply Now' : 'Contact Seller',
                     user_id: item.user_id || undefined,
+                    phone: item.contact_phone || undefined,
                     seller: {
                         id: item.user_id || undefined,
                         name: item.contact_name || 'User',
@@ -223,7 +276,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             refreshConversations,
             deleteListing,
             refreshListings: fetchListings,
-            isLoadingCategories
+            isLoadingCategories,
+            dialog,
+            showAlert,
+            showConfirm,
+            closeDialog
         }}>
             {children}
         </AppContext.Provider>

@@ -226,3 +226,16 @@ create policy "Users can send messages in their rooms" on chat_messages
 -- Enable Realtime
 alter publication supabase_realtime add table chat_rooms;
 alter publication supabase_realtime add table chat_messages;
+
+-- 8. Seed Data for Events Category
+INSERT INTO categories (id, label, icon) VALUES ('events', 'Events', '🎉') ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO sub_categories (category_id, label) VALUES
+  ('events', 'Cultural events'),
+  ('events', 'Music or dance programs'),
+  ('events', 'Festivals (Ugadi, Diwali, Sankranti, etc.)'),
+  ('events', 'Business seminars'),
+  ('events', 'Educational workshops'),
+  ('events', 'Kids and family events'),
+  ('events', 'Sports tournaments')
+ON CONFLICT DO NOTHING;

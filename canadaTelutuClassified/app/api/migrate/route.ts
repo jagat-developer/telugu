@@ -6,6 +6,19 @@ export const dynamic = 'force-dynamic';
 
 export async function GET() {
     try {
+        // 0. Prune ghost categories (those that exist in DB but not in CATEGORIES config)
+        const configCategoryIds = CATEGORIES.map(c => c.id);
+        const { error: pruneError } = await supabase
+            .from('categories')
+            .delete()
+            .not('id', 'in', `(${configCategoryIds.join(',')})`);
+
+        if (pruneError) {
+            console.warn("Ghost category pruning failed (likely due to active listings):", pruneError.message);
+            // We don't throw here to allow the rest of the migration to proceed, 
+            // but we might want to handle this better in a production environment.
+        }
+
         // 1. Insert Categories
         for (const cat of CATEGORIES) {
             const { error: catError } = await supabase

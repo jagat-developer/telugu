@@ -42,7 +42,7 @@ export default function MyAdsPage() {
                             <div key={listing.id} className={styles.cardWrapper}>
                                 <ListingCard {...listing} />
                                 <div className={styles.actions}>
-                                    <button className={styles.editBtn}>Edit</button>
+                                    <Link href={`/post-ad?id=${listing.id}`} className={styles.editBtn}>Edit</Link>
                                     <button className={styles.deleteBtn}>Delete</button>
                                 </div>
                             </div>

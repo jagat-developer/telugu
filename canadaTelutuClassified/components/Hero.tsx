@@ -6,14 +6,21 @@ import styles from "./Hero.module.css";
 
 export default function Hero() {
     const [query, setQuery] = useState("");
+    const [category, setCategory] = useState("all");
     const router = useRouter();
 
     const handleSearch = () => {
-        if (query.trim()) {
-            router.push(`/real-estate?q=${encodeURIComponent(query)}`);
-        } else {
-            router.push("/real-estate");
+        const params = new URLSearchParams();
+        if (query.trim()) params.append("q", query);
+        if (category !== "all") params.append("category", category);
+
+        // Get location from localStorage
+        const savedLocation = localStorage.getItem('selectedLocation');
+        if (savedLocation && savedLocation !== 'All Cities') {
+            params.append("location", savedLocation);
         }
+
+        router.push(`/real-estate?${params.toString()}`);
     };
 
     return (
@@ -35,15 +42,25 @@ export default function Hero() {
                             onKeyDown={(e) => e.key === "Enter" && handleSearch()}
                         />
                     </div>
-                    <div className={styles.divider}></div>
-                    <div className={styles.locationWrapper}>
-                        <span className={styles.locIcon}>📍</span>
-                        <select className={styles.select}>
-                            <option>Toronto, ON</option>
-                            <option>Vancouver, BC</option>
-                            <option>Calgary, AB</option>
-                        </select>
+
+                    <div className={styles.categoryWrapper}>
+                        <div className={styles.catSelectData}>
+                            <select
+                                className={styles.select}
+                                value={category}
+                                onChange={(e) => setCategory(e.target.value)}
+                            >
+                                <option value="all">All Categories</option>
+                                <option value="real-estate">Real Estate</option>
+                                <option value="jobs">Jobs</option>
+                                <option value="services">Services</option>
+                                <option value="buy-sell">Buy & Sell</option>
+                                <option value="events">Events</option>
+                                <option value="personals">Personals</option>
+                            </select>
+                        </div>
                     </div>
+
                     <button className={styles.searchButton} onClick={handleSearch}>Search</button>
                 </div>
             </div>

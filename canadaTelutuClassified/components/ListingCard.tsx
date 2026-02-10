@@ -16,7 +16,7 @@ export default function ListingCard({ id, image, price, title, location, time, i
     return (
         <Link href={`/product/${id}`} className={styles.card}>
             <div className={styles.imageWrapper}>
-                <img src={image} alt={title} className={styles.image} />
+                {image ? <img src={image} alt={title} className={styles.image} /> : <div className={styles.imagePlaceholder}>No Image</div>}
                 {isFeatured && <span className={`${styles.badge} badge-featured`}>Featured</span>}
             </div>
             <div className={styles.content}>

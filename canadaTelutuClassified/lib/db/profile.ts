@@ -1,0 +1,44 @@
+import { supabase } from "@/lib/supabase";
+
+export async function uploadAvatar(file: File, userId: string): Promise<string> {
+    const fileExt = file.name.split('.').pop();
+    const fileName = `${userId}/${Date.now()}.${fileExt}`;
+    const filePath = `${fileName}`;
+
+    const { error: uploadError } = await supabase.storage
+        .from('avatars')
+        .upload(filePath, file);
+
+    if (uploadError) {
+        throw uploadError;
+    }
+
+    const { data } = supabase.storage.from('avatars').getPublicUrl(filePath);
+    return data.publicUrl;
+}
+
+export async function updateProfile(userId: string, updates: { avatar_url?: string; full_name?: string }) {
+    const { error } = await supabase
+        .from('profiles')
+        .update(updates)
+        .eq('id', userId);
+
+    if (error) {
+        throw error;
+    }
+
+    // specific to avatar, we also want to update the user metadata so it persists in the session
+    if (updates.avatar_url || updates.full_name) {
+        const { error: authError } = await supabase.auth.updateUser({
+            data: {
+                ...(updates.avatar_url && { avatar_url: updates.avatar_url }),
+                ...(updates.full_name && { full_name: updates.full_name }),
+            }
+        });
+
+        if (authError) {
+            // Non-blocking error, but good to know
+            console.error("Error updating user metadata:", authError);
+        }
+    }
+}

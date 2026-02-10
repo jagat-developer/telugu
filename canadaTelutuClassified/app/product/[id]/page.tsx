@@ -6,14 +6,32 @@ import ListingCardV2 from "@/components/ListingCardV2";
 import styles from "./ProductDetail.module.css";
 import Link from "next/link";
 import { useAppContext } from "@/context/AppContext";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
+import { useState } from "react";
 
 export default function ProductDetail() {
     const params = useParams();
-    const { listings } = useAppContext();
+    const router = useRouter();
+    const { listings, user } = useAppContext();
+    const [showPhone, setShowPhone] = useState(false);
 
     // Find product from global state
     const product = listings.find(l => l.id === params.id) || listings[0];
+
+    const handleShowPhone = () => {
+        if (!user) {
+            router.push(`/login?returnTo=/product/${product.id}`);
+            return;
+        }
+        setShowPhone(true);
+    };
+
+    const handleSendMessage = (e: React.MouseEvent) => {
+        if (!user) {
+            e.preventDefault();
+            router.push(`/login?returnTo=/product/${product.id}`);
+        }
+    };
 
     const similarListings = listings.filter(l => l.id !== product.id).slice(0, 4);
 
@@ -97,10 +115,17 @@ export default function ProductDetail() {
                                         <p className={styles.sellerMeta}>Member since {product.seller?.memberSince || "Jan 2024"}</p>
                                     </div>
                                 </div>
-                                <Link href={`/chat?id=${product.id}`} className={styles.btnPrimary} style={{ textAlign: 'center', display: 'block' }}>
+                                <Link
+                                    href={`/chat?id=${product.id}`}
+                                    className={styles.btnPrimary}
+                                    style={{ textAlign: 'center', display: 'block' }}
+                                    onClick={handleSendMessage}
+                                >
                                     📧 Send Message
                                 </Link>
-                                <button className={styles.btnSecondary}>📞 Show Phone Number</button>
+                                <button className={styles.btnSecondary} onClick={handleShowPhone}>
+                                    {showPhone ? `📞 ${product.phone || "No phone provided"}` : "📞 Show Phone Number"}
+                                </button>
                             </div>
                         </aside>
                     </div>
