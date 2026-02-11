@@ -6,13 +6,23 @@ import Link from "next/link";
 import { useAppContext } from "@/context/AppContext";
 import { useParams, useRouter } from "next/navigation";
 import { useState, useEffect, useRef } from "react";
+import { FaArrowTrendUp, FaEye, FaBullhorn, FaMessage } from "react-icons/fa6";
 
 export default function ProductDetail() {
     const params = useParams();
     const router = useRouter();
-    const { listings, user, trackView } = useAppContext();
+    const { listings, user, trackView, premiumPlans, refreshListings } = useAppContext();
     const [showPhone, setShowPhone] = useState(false);
     const viewTrackedRef = useRef(false);
+    const [isBoostModalOpen, setIsBoostModalOpen] = useState(false);
+    const [selectedPlan, setSelectedPlan] = useState<string>('');
+    const [loading, setLoading] = useState(false);
+
+    useEffect(() => {
+        if (premiumPlans.length > 0 && !selectedPlan) {
+            setSelectedPlan(premiumPlans[0].id);
+        }
+    }, [premiumPlans, selectedPlan]);
 
     // Find product from global state
     const product = listings.find(l => l.id === params.id) || listings[0];
@@ -38,6 +48,35 @@ export default function ProductDetail() {
             router.push(`/login?returnTo=/product/${product.id}`);
         }
     };
+
+    const handleBoost = async () => {
+        if (!product) return;
+        setLoading(true);
+        try {
+            const res = await fetch('/api/stripe/checkout', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    listingId: product.id,
+                    planType: selectedPlan
+                })
+            });
+            const data = await res.json();
+            if (data.url) {
+                window.location.href = data.url;
+            } else {
+                alert('Error: ' + data.error);
+            }
+        } catch (err) {
+            console.error(err);
+            alert('Failed to initiate payment');
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const isOwner = user?.id === product?.user_id;
+    const isBoosted = product?.boost_expires_at && new Date(product.boost_expires_at) > new Date();
 
     const similarListings = listings.filter(l => l.id !== product.id).slice(0, 4);
 
@@ -112,17 +151,68 @@ export default function ProductDetail() {
                     <aside className={styles.sidebar}>
                         {/* Seller Card */}
                         <div className={styles.card}>
-                            <div className={styles.sellerProfile}>
-                                <div className={styles.avatar}>{product.seller?.initials || "U"}</div>
-                                <div className={styles.sellerInfo}>
-                                    <h3>{product.seller?.name || "Verified User"}</h3>
-                                    <p className={styles.sellerMeta}>Member since {product.seller?.memberSince || "Jan 2024"}</p>
+                            {isOwner ? (
+                                <div className={styles.performanceWrapper}>
+                                    <div className={styles.sidebarHeader}>
+                                        <h3>Ad Insights</h3>
+                                        <button className={styles.refreshBtn} onClick={refreshListings}>Refresh</button>
+                                    </div>
+
+                                    <div className={styles.sidebarStats}>
+                                        <div className={styles.sidebarStatItem}>
+                                            <FaEye />
+                                            <div className={styles.statContent}>
+                                                <span className={styles.statValue}>{product.views_count || 0}</span>
+                                                <span className={styles.statLabel}>Total Views</span>
+                                            </div>
+                                        </div>
+                                        <div className={styles.sidebarStatItem}>
+                                            <FaBullhorn />
+                                            <div className={styles.statContent}>
+                                                <span className={styles.statValue}>{product.impressions_count || 0}</span>
+                                                <span className={styles.statLabel}>Impressions</span>
+                                            </div>
+                                        </div>
+                                        <div className={styles.sidebarStatItem}>
+                                            <FaMessage />
+                                            <div className={styles.statContent}>
+                                                <span className={styles.statValue}>{product.chats_count || 0}</span>
+                                                <span className={styles.statLabel}>Active Chats</span>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div className={styles.sidebarDivider} />
+
+                                    <div className={styles.boostSection}>
+                                        {isBoosted ? (
+                                            <div className={styles.activeBoostBadgeSidebar}>
+                                                <FaArrowTrendUp /> Boosted until {new Date(product.boost_expires_at!).toLocaleDateString()}
+                                            </div>
+                                        ) : (
+                                            <button className={styles.sidebarBoostBtn} onClick={() => setIsBoostModalOpen(true)}>
+                                                <FaArrowTrendUp /> Boost Visibility
+                                            </button>
+                                        )}
+                                    </div>
+
+                                    <div className={styles.sidebarDivider} />
+
+                                    <Link href={`/post-ad?id=${product.id}`} className={styles.btnPrimary} style={{ textAlign: 'center', display: 'block' }}>
+                                        ✏️ Edit Ad
+                                    </Link>
                                 </div>
-                            </div>
-                            {user?.id !== product.user_id && (
+                            ) : (
                                 <>
+                                    <div className={styles.sellerProfile}>
+                                        <div className={styles.avatar}>{product.seller?.name?.[0] || 'U'}</div>
+                                        <div className={styles.sellerInfo}>
+                                            <h3>{product.seller?.name || 'Anonymous User'}</h3>
+                                            <p className={styles.sellerMeta}>Member since 2026</p>
+                                        </div>
+                                    </div>
                                     <Link
-                                        href={`/chat?id=${product.id}`}
+                                        href={`/messages?userId=${product.user_id}&adId=${product.id}`}
                                         className={styles.btnPrimary}
                                         style={{ textAlign: 'center', display: 'block' }}
                                         onClick={handleSendMessage}
@@ -133,11 +223,6 @@ export default function ProductDetail() {
                                         {showPhone ? `📞 ${product.phone || "No phone provided"}` : "📞 Show Phone Number"}
                                     </button>
                                 </>
-                            )}
-                            {user?.id === product.user_id && (
-                                <Link href={`/post-ad?id=${product.id}`} className={styles.btnPrimary} style={{ textAlign: 'center', display: 'block' }}>
-                                    ✏️ Edit Ad
-                                </Link>
                             )}
                         </div>
                     </aside>
@@ -155,6 +240,43 @@ export default function ProductDetail() {
                     </div>
                 </div>
             </div>
+
+            {/* Boost Modal */}
+            {isBoostModalOpen && (
+                <div className={styles.modalOverlay} onClick={() => setIsBoostModalOpen(false)}>
+                    <div className={styles.modal} onClick={e => e.stopPropagation()}>
+                        <h2>Boost Your Ad</h2>
+                        <p>Increase visibility and reach more buyers in Canada.</p>
+
+                        <div className={styles.planList}>
+                            {premiumPlans.map((plan) => (
+                                <div
+                                    key={plan.id}
+                                    className={`${styles.planCard} ${selectedPlan === plan.id ? styles.selected : ''}`}
+                                    onClick={() => setSelectedPlan(plan.id)}
+                                >
+                                    <div className={styles.planInfo}>
+                                        <h3>{plan.label}</h3>
+                                        <p>{plan.description || `Active for ${plan.duration_days} days`}</p>
+                                    </div>
+                                    <div className={styles.planPrice}>${plan.price}</div>
+                                </div>
+                            ))}
+                        </div>
+
+                        <div className={styles.modalActions}>
+                            <button className={styles.cancelBtn} onClick={() => setIsBoostModalOpen(false)}>Cancel</button>
+                            <button
+                                className={styles.checkoutBtn}
+                                onClick={handleBoost}
+                                disabled={loading}
+                            >
+                                {loading ? 'Redirecting...' : 'Continue to Payment'}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
     );
 }

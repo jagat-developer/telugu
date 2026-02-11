@@ -137,7 +137,7 @@
     background: #fef2f2;
 }
 
-.promoteBtn {
+.boostBtn {
     background: #059669;
     color: white;
     padding: 8px 12px;
@@ -153,9 +153,31 @@
     gap: 6px;
 }
 
-.promoteBtn:hover {
+.boostBtn:hover {
     background: #047857;
     transform: translateY(-1px);
+}
+
+.imageContainer {
+    position: relative;
+}
+
+.boostBadge {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    background: rgba(16, 185, 129, 0.9);
+    backdrop-filter: blur(4px);
+    color: white;
+    padding: 6px 12px;
+    border-radius: 99px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    z-index: 10;
 }
 
 .modalOverlay {

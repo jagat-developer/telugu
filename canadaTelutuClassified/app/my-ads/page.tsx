@@ -54,7 +54,7 @@ function MyAdsContent() {
         }
     }, [paymentStatus, showAlert, refreshListings, router]);
 
-    const handlePromote = async () => {
+    const handleBoost = async () => {
         if (!selectedListing) return;
         setLoading(true);
         try {
@@ -115,7 +115,14 @@ function MyAdsContent() {
                 <div className={styles.grid}>
                     {myListings.map(listing => (
                         <div key={listing.id} className={styles.cardWrapper}>
-                            <ListingCard {...listing} />
+                            <div className={styles.imageContainer}>
+                                <ListingCard {...listing} />
+                                {listing.boost_expires_at && new Date(listing.boost_expires_at) > new Date() && (
+                                    <div className={styles.boostBadge}>
+                                        <FaArrowTrendUp /> Boost Active
+                                    </div>
+                                )}
+                            </div>
                             <div className={styles.statsRow}>
                                 <div className={styles.statItem}>
                                     <span className={styles.statLabel}>Views</span>
@@ -160,12 +167,14 @@ function MyAdsContent() {
                                     </button>
                                 </div>
                                 <Link href={`/post-ad?id=${listing.id}`} className={styles.editBtn}>Edit</Link>
-                                <button
-                                    className={styles.promoteBtn}
-                                    onClick={() => setSelectedListing(listing)}
-                                >
-                                    <FaArrowTrendUp /> Promote
-                                </button>
+                                {!(listing.boost_expires_at && new Date(listing.boost_expires_at) > new Date()) && (
+                                    <button
+                                        className={styles.boostBtn}
+                                        onClick={() => setSelectedListing(listing)}
+                                    >
+                                        <FaArrowTrendUp /> Boost
+                                    </button>
+                                )}
                                 <button className={styles.deleteBtn} onClick={(e) => handleDeleteListing(e, listing.id)}>Delete</button>
                             </div>
                         </div>
@@ -183,7 +192,7 @@ function MyAdsContent() {
             {selectedListing && (
                 <div className={styles.modalOverlay} onClick={() => setSelectedListing(null)}>
                     <div className={styles.modal} onClick={e => e.stopPropagation()}>
-                        <h2>Promote Your Ad</h2>
+                        <h2>Boost Your Ad</h2>
                         <p>Boost your visibility and reach more people in Canada.</p>
 
                         <div className={styles.planList}>
@@ -210,7 +219,7 @@ function MyAdsContent() {
                             <button className={styles.cancelBtn} onClick={() => setSelectedListing(null)}>Cancel</button>
                             <button
                                 className={styles.checkoutBtn}
-                                onClick={handlePromote}
+                                onClick={handleBoost}
                                 disabled={loading}
                             >
                                 {loading ? 'Redirecting...' : 'Continue to Payment'}
