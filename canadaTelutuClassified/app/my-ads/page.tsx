@@ -21,13 +21,19 @@ export default function MyAdsPage() {
 }
 
 function MyAdsContent() {
-    const { user, listings, isLoadingUser, showAlert, showConfirm, refreshListings, toggleListingStatus, deleteListing } = useAppContext();
+    const { user, listings, isLoadingUser, showAlert, showConfirm, refreshListings, toggleListingStatus, deleteListing, premiumPlans } = useAppContext();
     const router = useRouter();
     const searchParams = useSearchParams();
     const paymentStatus = searchParams.get("payment");
     const [selectedListing, setSelectedListing] = useState<any>(null);
     const [loading, setLoading] = useState(false);
-    const [selectedPlan, setSelectedPlan] = useState<string>('featured');
+    const [selectedPlan, setSelectedPlan] = useState<string>('');
+
+    useEffect(() => {
+        if (premiumPlans.length > 0 && !selectedPlan) {
+            setSelectedPlan(premiumPlans[0].id);
+        }
+    }, [premiumPlans, selectedPlan]);
 
     useEffect(() => {
         if (!isLoadingUser && !user) {
@@ -181,27 +187,23 @@ function MyAdsContent() {
                         <p>Boost your visibility and reach more people in Canada.</p>
 
                         <div className={styles.planList}>
-                            <div
-                                className={`${styles.planCard} ${selectedPlan === 'featured' ? styles.selected : ''}`}
-                                onClick={() => setSelectedPlan('featured')}
-                            >
-                                <div className={styles.planInfo}>
-                                    <h3>Featured Listing</h3>
-                                    <p>Highlighted at the top for 7 days</p>
-                                </div>
-                                <div className={styles.planPrice}>$10</div>
-                            </div>
-
-                            <div
-                                className={`${styles.planCard} ${selectedPlan === 'top' ? styles.selected : ''}`}
-                                onClick={() => setSelectedPlan('top')}
-                            >
-                                <div className={styles.planInfo}>
-                                    <h3>Top of Category</h3>
-                                    <p>Maximum visibility for 30 days</p>
-                                </div>
-                                <div className={styles.planPrice}>$25</div>
-                            </div>
+                            {premiumPlans.length > 0 ? (
+                                premiumPlans.map((plan) => (
+                                    <div
+                                        key={plan.id}
+                                        className={`${styles.planCard} ${selectedPlan === plan.id ? styles.selected : ''}`}
+                                        onClick={() => setSelectedPlan(plan.id)}
+                                    >
+                                        <div className={styles.planInfo}>
+                                            <h3>{plan.label}</h3>
+                                            <p>{plan.description || `Active for ${plan.duration_days} days`}</p>
+                                        </div>
+                                        <div className={styles.planPrice}>${plan.price}</div>
+                                    </div>
+                                ))
+                            ) : (
+                                <p>Loading premium plans...</p>
+                            )}
                         </div>
 
                         <div className={styles.modalActions}>

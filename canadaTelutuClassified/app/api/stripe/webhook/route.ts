@@ -13,19 +13,27 @@ const supabase = createClient(
 );
 
 export async function POST(req: Request) {
-    const body = await req.text();
+    console.log('--- Stripe Webhook Received ---');
+    const body = await req.arrayBuffer();
+    const buffer = Buffer.from(body);
     const signature = (await headers()).get('stripe-signature') as string;
+
+    if (!signature) {
+        console.error('Webhook Error: No stripe-signature header');
+        return NextResponse.json({ error: 'No stripe-signature header' }, { status: 400 });
+    }
 
     let event: Stripe.Event;
 
     try {
         event = stripe.webhooks.constructEvent(
-            body,
+            buffer,
             signature,
             process.env.STRIPE_WEBHOOK_SECRET!
         );
+        console.log(`Webhook Event Verified: ${event.type}`);
     } catch (err: any) {
-        console.error(`Webhook Error: ${err.message}`);
+        console.error(`Webhook Signature Verification Failed: ${err.message}`);
         return NextResponse.json({ error: `Webhook Error: ${err.message}` }, { status: 400 });
     }
 
@@ -34,29 +42,32 @@ export async function POST(req: Request) {
         const session = event.data.object as Stripe.Checkout.Session;
         const metadata = session.metadata;
 
+        console.log('Metadata:', JSON.stringify(metadata, null, 2));
+
         if (metadata?.listingId && metadata?.planType) {
             const listingId = metadata.listingId;
             const planType = metadata.planType;
-            const userId = metadata.userId;
-
-            console.log(`Payment successful for listing ${listingId}, plan ${planType}`);
-
-            // 1. Update listing boost_plan and expiration date
             const durationDays = metadata.durationDays ? parseInt(metadata.durationDays) : 7;
+
+            console.log(`Processing Boost: Listing=${listingId}, Plan=${planType}, Days=${durationDays}`);
 
             const expiresAt = new Date();
             expiresAt.setDate(expiresAt.getDate() + durationDays);
 
-            const { error: listingError } = await supabase
+            // 1. Update listing boost_plan and expiration date
+            const { data: updateListing, error: listingError } = await supabase
                 .from('listings')
                 .update({
                     boost_plan: planType,
                     boost_expires_at: expiresAt.toISOString()
                 })
-                .eq('id', listingId);
+                .eq('id', listingId)
+                .select();
 
             if (listingError) {
-                console.error('Error updating listing:', listingError);
+                console.error('Database Error (Updating Listing):', listingError);
+            } else {
+                console.log('Listing Boost Updated Successfully:', JSON.stringify(updateListing, null, 2));
             }
 
             // 2. Update payment record
@@ -66,34 +77,20 @@ export async function POST(req: Request) {
                 .eq('stripe_session_id', session.id);
 
             if (paymentError) {
-                console.error('Error updating payment record:', paymentError);
+                console.error('Database Error (Updating Payment):', paymentError);
+            } else {
+                console.log('Payment Status Marked as Completed');
             }
+        } else {
+            console.warn('Webhook warning: Missing metadata (listingId or planType)');
         }
     } else if (event.type === 'checkout.session.expired') {
         const session = event.data.object as Stripe.Checkout.Session;
-
-        // Update payment record to failed
         await supabase
             .from('payments')
             .update({ status: 'failed' })
             .eq('stripe_session_id', session.id);
-
-        console.log(`Payment session expired/failed: ${session.id}`);
-    } else if (event.type === 'payment_intent.payment_failed') {
-        const intent = event.data.object as Stripe.PaymentIntent;
-
-        // Find session by payment intent and mark as failed
-        const { data: sessionData } = await stripe.checkout.sessions.list({
-            payment_intent: intent.id,
-            limit: 1
-        });
-
-        if (sessionData && sessionData.length > 0) {
-            await supabase
-                .from('payments')
-                .update({ status: 'failed' })
-                .eq('stripe_session_id', sessionData[0].id);
-        }
+        console.log(`Payment session expired: ${session.id}`);
     }
 
     return NextResponse.json({ received: true });
