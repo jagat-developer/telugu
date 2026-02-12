@@ -115,10 +115,6 @@ export default function FilterSidebar({ currentQuery = "" }: FilterSidebarProps)
                 </div>
                 {isExpanded("location") && (
                     <div className={styles.groupContent}>
-                        <div className={styles.searchField}>
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-                            <input type="text" placeholder="City or Postal Code" />
-                        </div>
                         <label className={styles.checkboxLabel}>
                             <input type="checkbox" defaultChecked />
                             <span className={styles.checkmark}></span>
@@ -133,6 +129,11 @@ export default function FilterSidebar({ currentQuery = "" }: FilterSidebarProps)
                             <input type="checkbox" />
                             <span className={styles.checkmark}></span>
                             Mississauga, ON
+                        </label>
+                        <label className={styles.checkboxLabel}>
+                            <input type="checkbox" />
+                            <span className={styles.checkmark}></span>
+                            Scarborough, ON
                         </label>
                     </div>
                 )}
@@ -169,7 +170,13 @@ export default function FilterSidebar({ currentQuery = "" }: FilterSidebarProps)
                 </div>
                 {isExpanded("condition") && (
                     <div className={styles.groupContent}>
-                        {/* Add condition filters if needed */}
+                        {["New", "Used - Like New", "Used - Good", "Used - Fair"].map((condition, idx) => (
+                            <label key={idx} className={styles.checkboxLabel}>
+                                <input type="checkbox" />
+                                <span className={styles.checkmark}></span>
+                                {condition}
+                            </label>
+                        ))}
                     </div>
                 )}
             </div>

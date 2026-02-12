@@ -26,10 +26,7 @@ export const CATEGORIES: Category[] = [
             {
                 label: "For Sale",
                 subItems: [
-                    "Houses for Sale",
-                    "Condos for Sale",
-                    "Land for Sale",
-                    "Commercial & Office Space for Sale"
+                    "Land for Sale"
                 ]
             }
         ]

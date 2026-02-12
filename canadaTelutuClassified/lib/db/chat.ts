@@ -20,6 +20,7 @@ export async function getOrCreateChatRoom(listingId: string, buyerId: string, se
     if (buyerId === sellerId) {
         throw new Error("You cannot chat with yourself");
     }
+    console.log("getOrCreateChatRoom", { listingId, buyerId, sellerId });
 
     // Try to find existing room
     const { data: existing, error: findError } = await supabase
@@ -43,7 +44,10 @@ export async function getOrCreateChatRoom(listingId: string, buyerId: string, se
         .select('*')
         .single();
 
-    if (createError) throw createError;
+    if (createError) {
+        console.error("Error creating chat room:", createError);
+        throw createError;
+    }
     return created;
 }
 

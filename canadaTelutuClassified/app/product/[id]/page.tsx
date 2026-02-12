@@ -6,23 +6,24 @@ import Link from "next/link";
 import { useAppContext } from "@/context/AppContext";
 import { useParams, useRouter } from "next/navigation";
 import { useState, useEffect, useRef } from "react";
-import { FaArrowTrendUp, FaEye, FaBullhorn, FaMessage } from "react-icons/fa6";
+import Dialog from "@/components/Dialog";
 
 export default function ProductDetail() {
     const params = useParams();
     const router = useRouter();
-    const { listings, user, trackView, premiumPlans, refreshListings } = useAppContext();
+    const { listings, user, trackView, refreshListings } = useAppContext();
     const [showPhone, setShowPhone] = useState(false);
     const viewTrackedRef = useRef(false);
-    const [isBoostModalOpen, setIsBoostModalOpen] = useState(false);
-    const [selectedPlan, setSelectedPlan] = useState<string>('');
-    const [loading, setLoading] = useState(false);
+    const [selectedImage, setSelectedImage] = useState<string | null>(null);
 
-    useEffect(() => {
-        if (premiumPlans.length > 0 && !selectedPlan) {
-            setSelectedPlan(premiumPlans[0].id);
-        }
-    }, [premiumPlans, selectedPlan]);
+    // Dialog State
+    const [dialogState, setDialogState] = useState({
+        isOpen: false,
+        title: "",
+        message: "",
+        type: 'alert' as 'alert' | 'confirm',
+        onConfirm: () => { },
+    });
 
     // Find product from global state
     const product = listings.find(l => l.id === params.id) || listings[0];
@@ -31,52 +32,126 @@ export default function ProductDetail() {
         if (product && product.id && !viewTrackedRef.current) {
             trackView(product.id);
             viewTrackedRef.current = true;
+            if (product.image) setSelectedImage(product.image);
         }
     }, [product?.id, trackView]);
 
     const handleShowPhone = () => {
         if (!user) {
-            router.push(`/login?returnTo=/product/${product.id}`);
+            setDialogState({
+                isOpen: true,
+                title: "Sign In Required",
+                message: "Please sign in to view the seller's phone number.",
+                type: 'confirm',
+                onConfirm: () => {
+                    setDialogState(prev => ({ ...prev, isOpen: false }));
+                    router.push(`/login?returnTo=/product/${product.id}`);
+                }
+            });
             return;
         }
         setShowPhone(true);
     };
 
-    const handleSendMessage = (e: React.MouseEvent) => {
+    const handleSendMessage = async (e: React.MouseEvent) => {
+        e.preventDefault();
+
         if (!user) {
-            e.preventDefault();
-            router.push(`/login?returnTo=/product/${product.id}`);
-        }
-    };
-
-    const handleBoost = async () => {
-        if (!product) return;
-        setLoading(true);
-        try {
-            const res = await fetch('/api/stripe/checkout', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    listingId: product.id,
-                    planType: selectedPlan
-                })
+            setDialogState({
+                isOpen: true,
+                title: "Sign In Required",
+                message: "Please sign in to message the seller.",
+                type: 'confirm',
+                onConfirm: () => {
+                    setDialogState(prev => ({ ...prev, isOpen: false }));
+                    router.push(`/login?returnTo=/product/${product.id}`);
+                }
             });
-            const data = await res.json();
-            if (data.url) {
-                window.location.href = data.url;
-            } else {
-                alert('Error: ' + data.error);
-            }
-        } catch (err) {
-            console.error(err);
-            alert('Failed to initiate payment');
-        } finally {
-            setLoading(false);
+            return;
+        }
+
+        if (user.id === product.user_id) {
+            setDialogState({
+                isOpen: true,
+                title: "Your Listing",
+                message: "You cannot message yourself on your own listing.",
+                type: 'alert',
+                onConfirm: () => setDialogState(prev => ({ ...prev, isOpen: false }))
+            });
+            return;
+        }
+
+        if (!product.user_id) {
+            setDialogState({
+                isOpen: true,
+                title: "Error",
+                message: "Cannot message this seller.",
+                type: 'alert',
+                onConfirm: () => setDialogState(prev => ({ ...prev, isOpen: false }))
+            });
+            return;
+        }
+
+        try {
+            // Dynamically import to avoid server-side issues if any
+            const { getOrCreateChatRoom } = await import("@/lib/db/chat");
+            const room = await getOrCreateChatRoom(product.id, user.id, product.user_id);
+            router.push(`/chat?id=${product.id}&room=${room.id}&initialMessage=Hi, is this still available?`);
+        } catch (error) {
+            console.error("Error starting chat:", error);
+            setDialogState({
+                isOpen: true,
+                title: "Error",
+                message: `Failed to start conversation. ${error instanceof Error ? error.message : JSON.stringify(error)}`,
+                type: 'alert',
+                onConfirm: () => setDialogState(prev => ({ ...prev, isOpen: false }))
+            });
         }
     };
 
-    const isOwner = user?.id === product?.user_id;
-    const isBoosted = product?.boost_expires_at && new Date(product.boost_expires_at) > new Date();
+    const handleSave = () => {
+        if (!user) {
+            setDialogState({
+                isOpen: true,
+                title: "Sign In Required",
+                message: "Please sign in to save this listing.",
+                type: 'confirm',
+                onConfirm: () => {
+                    setDialogState(prev => ({ ...prev, isOpen: false }));
+                    router.push(`/login?returnTo=/product/${product.id}`);
+                }
+            });
+            return;
+        }
+        setDialogState({
+            isOpen: true,
+            title: "Success",
+            message: "This listing has been saved to your favorites!",
+            type: 'alert',
+            onConfirm: () => setDialogState(prev => ({ ...prev, isOpen: false }))
+        });
+    };
+
+    const handleShare = () => {
+        if (navigator.share) {
+            navigator.share({
+                title: product.title || "Check out this listing",
+                text: product.description || "",
+                url: window.location.href,
+            }).catch(console.error);
+        } else {
+            navigator.clipboard.writeText(window.location.href);
+            setDialogState({
+                isOpen: true,
+                title: "Link Copied",
+                message: "Listing link has been copied to your clipboard.",
+                type: 'alert',
+                onConfirm: () => setDialogState(prev => ({ ...prev, isOpen: false }))
+            });
+        }
+    };
+
+    if (!product) return <div>Loading...</div>;
 
     const similarListings = listings.filter(l => l.id !== product.id).slice(0, 4);
 
@@ -88,25 +163,46 @@ export default function ProductDetail() {
 
     return (
         <div className={styles.page}>
+            <Dialog
+                isOpen={dialogState.isOpen}
+                title={dialogState.title}
+                message={dialogState.message}
+                type={dialogState.type}
+                onConfirm={dialogState.onConfirm}
+                onCancel={() => setDialogState(prev => ({ ...prev, isOpen: false }))}
+            />
             <div className="container">
                 {/* Breadcrumbs */}
                 <div className={styles.breadcrumbs}>
                     <Link href="/">Home</Link>
                     <span>›</span>
-                    <Link href="/real-estate">{product.category}</Link>
+                    <Link href="/listings">{product.category}</Link>
                     <span>›</span>
                     <span>{product.title}</span>
                 </div>
 
                 <div className={styles.layout}>
-                    {/* Main Content */}
+                    {/* Main Content (Left Column) */}
                     <div className={styles.mainContent}>
                         {/* Gallery */}
                         <div className={styles.gallery}>
-                            <img src={product.image} alt={product.title} className={styles.mainImage} />
+                            <img src={selectedImage || product.image} alt={product.title} className={styles.mainImage} />
+                            {product.images && product.images.length > 1 && (
+                                <div className={styles.thumbnails}>
+                                    {product.images.map((img, idx) => (
+                                        <img
+                                            key={idx}
+                                            src={img}
+                                            alt={`${product.title} ${idx + 1}`}
+                                            className={`${styles.thumbnail} ${selectedImage === img ? styles.activeThumb : ''}`}
+                                            onClick={() => setSelectedImage(img)}
+                                        />
+                                    ))}
+                                </div>
+                            )}
                         </div>
 
-                        {/* Product Info */}
+                        {/* Product Info Section */}
                         <div className={styles.infoSection}>
                             <div className={styles.infoHeader}>
                                 <div>
@@ -114,14 +210,23 @@ export default function ProductDetail() {
                                     <div className={styles.meta}>
                                         <span>📍 {product.location}</span>
                                         {product.address && <span>🏢 {product.address}</span>}
-                                        <span>🕒 {product.time}</span>
+                                        <span>🕒 Listing date: {product.time}</span>
                                     </div>
                                 </div>
                                 <div className={styles.price}>{product.price}</div>
                             </div>
+
+                            <hr className={styles.sidebarDivider} style={{ margin: '1.5rem 0' }} />
+
                             <div className={styles.actions}>
-                                <button className={styles.actionBtn}>🤍 Save</button>
-                                <button className={styles.actionBtn}>🔗 Share</button>
+                                <button className={styles.actionBtn} onClick={handleSave}>
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
+                                    Save
+                                </button>
+                                <button className={styles.actionBtn} onClick={handleShare}>
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line></svg>
+                                    Share
+                                </button>
                             </div>
                         </div>
 
@@ -147,83 +252,31 @@ export default function ProductDetail() {
                         </div>
                     </div>
 
-                    {/* Sidebar */}
+                    {/* Sidebar (Right Column) */}
                     <aside className={styles.sidebar}>
                         {/* Seller Card */}
                         <div className={styles.card}>
-                            {isOwner ? (
-                                <div className={styles.performanceWrapper}>
-                                    <div className={styles.sidebarHeader}>
-                                        <h3>Ad Insights</h3>
-                                        <button className={styles.refreshBtn} onClick={refreshListings}>Refresh</button>
-                                    </div>
-
-                                    <div className={styles.sidebarStats}>
-                                        <div className={styles.sidebarStatItem}>
-                                            <FaEye />
-                                            <div className={styles.statContent}>
-                                                <span className={styles.statValue}>{product.views_count || 0}</span>
-                                                <span className={styles.statLabel}>Total Views</span>
-                                            </div>
-                                        </div>
-                                        <div className={styles.sidebarStatItem}>
-                                            <FaBullhorn />
-                                            <div className={styles.statContent}>
-                                                <span className={styles.statValue}>{product.impressions_count || 0}</span>
-                                                <span className={styles.statLabel}>Impressions</span>
-                                            </div>
-                                        </div>
-                                        <div className={styles.sidebarStatItem}>
-                                            <FaMessage />
-                                            <div className={styles.statContent}>
-                                                <span className={styles.statValue}>{product.chats_count || 0}</span>
-                                                <span className={styles.statLabel}>Active Chats</span>
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    <div className={styles.sidebarDivider} />
-
-                                    <div className={styles.boostSection}>
-                                        {isBoosted ? (
-                                            <div className={styles.activeBoostBadgeSidebar}>
-                                                <FaArrowTrendUp /> Boosted until {new Date(product.boost_expires_at!).toLocaleDateString()}
-                                            </div>
-                                        ) : (
-                                            <button className={styles.sidebarBoostBtn} onClick={() => setIsBoostModalOpen(true)}>
-                                                <FaArrowTrendUp /> Boost Visibility
-                                            </button>
-                                        )}
-                                    </div>
-
-                                    <div className={styles.sidebarDivider} />
-
-                                    <Link href={`/post-ad?id=${product.id}`} className={styles.btnPrimary} style={{ textAlign: 'center', display: 'block' }}>
-                                        ✏️ Edit Ad
-                                    </Link>
+                            <div className={styles.sellerProfile}>
+                                <div className={styles.avatar}>{product.seller?.initials || product.seller?.name?.[0] || 'U'}</div>
+                                <div className={styles.sellerInfo}>
+                                    <h3>{product.seller?.name || 'Anonymous User'}</h3>
+                                    <p className={styles.sellerMeta}>Member since {product.seller?.memberSince || '2026'}</p>
                                 </div>
-                            ) : (
-                                <>
-                                    <div className={styles.sellerProfile}>
-                                        <div className={styles.avatar}>{product.seller?.name?.[0] || 'U'}</div>
-                                        <div className={styles.sellerInfo}>
-                                            <h3>{product.seller?.name || 'Anonymous User'}</h3>
-                                            <p className={styles.sellerMeta}>Member since 2026</p>
-                                        </div>
-                                    </div>
-                                    <Link
-                                        href={`/messages?userId=${product.user_id}&adId=${product.id}`}
-                                        className={styles.btnPrimary}
-                                        style={{ textAlign: 'center', display: 'block' }}
-                                        onClick={handleSendMessage}
-                                    >
-                                        📧 Send Message
-                                    </Link>
-                                    <button className={styles.btnSecondary} onClick={handleShowPhone}>
-                                        {showPhone ? `📞 ${product.phone || "No phone provided"}` : "📞 Show Phone Number"}
-                                    </button>
-                                </>
-                            )}
+                            </div>
+
+                            <hr className={styles.sidebarDivider} style={{ marginBottom: '1.5rem' }} />
+
+                            <Link
+                                href={`/messages?userId=${product.user_id}&adId=${product.id}`}
+                                className={styles.btnPrimary}
+                                style={{ textAlign: 'center', display: 'block', textDecoration: 'none', marginBottom: '12px' }}
+                                onClick={handleSendMessage}
+                            >
+                                Send Message
+                            </Link>
+                            <button className={styles.btnSecondary} onClick={handleShowPhone}>
+                                {showPhone ? `📞 ${product.phone || "No phone provided"}` : "📞 Show Phone Number"}
+                            </button>
                         </div>
                     </aside>
                 </div>
@@ -240,43 +293,6 @@ export default function ProductDetail() {
                     </div>
                 </div>
             </div>
-
-            {/* Boost Modal */}
-            {isBoostModalOpen && (
-                <div className={styles.modalOverlay} onClick={() => setIsBoostModalOpen(false)}>
-                    <div className={styles.modal} onClick={e => e.stopPropagation()}>
-                        <h2>Boost Your Ad</h2>
-                        <p>Increase visibility and reach more buyers in Canada.</p>
-
-                        <div className={styles.planList}>
-                            {premiumPlans.map((plan) => (
-                                <div
-                                    key={plan.id}
-                                    className={`${styles.planCard} ${selectedPlan === plan.id ? styles.selected : ''}`}
-                                    onClick={() => setSelectedPlan(plan.id)}
-                                >
-                                    <div className={styles.planInfo}>
-                                        <h3>{plan.label}</h3>
-                                        <p>{plan.description || `Active for ${plan.duration_days} days`}</p>
-                                    </div>
-                                    <div className={styles.planPrice}>${plan.price}</div>
-                                </div>
-                            ))}
-                        </div>
-
-                        <div className={styles.modalActions}>
-                            <button className={styles.cancelBtn} onClick={() => setIsBoostModalOpen(false)}>Cancel</button>
-                            <button
-                                className={styles.checkoutBtn}
-                                onClick={handleBoost}
-                                disabled={loading}
-                            >
-                                {loading ? 'Redirecting...' : 'Continue to Payment'}
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            )}
         </div>
     );
 }

@@ -106,6 +106,7 @@ function PostAdContent() {
     const [bedrooms, setBedrooms] = useState("");
     const [bathrooms, setBathrooms] = useState("");
     const [sqft, setSqft] = useState("");
+    const [acres, setAcres] = useState("");
     const [additionalOptions, setAdditionalOptions] = useState<string[]>([]);
     const [unitType, setUnitType] = useState("");
     const [agreementType, setAgreementType] = useState("");
@@ -124,6 +125,7 @@ function PostAdContent() {
     const [youtubeVideo, setYoutubeVideo] = useState("");
     const [websiteUrlEnabled, setWebsiteUrlEnabled] = useState(false);
     const [websiteUrl, setWebsiteUrl] = useState("");
+    const [storageType, setStorageType] = useState("");
     const [keepLocationPrivate, setKeepLocationPrivate] = useState(false);
 
     // Job Specific States
@@ -206,6 +208,7 @@ function PostAdContent() {
                             setBedrooms(attrs.bedrooms || "");
                             setBathrooms(attrs.bathrooms || "");
                             setSqft(attrs.sqft || "");
+                            setAcres(attrs.acres || "");
                             setUnitType(attrs.unitType || "");
                             setAgreementType(attrs.agreementType || "");
                             setMoveInDate(attrs.moveInDate || "");
@@ -251,6 +254,7 @@ function PostAdContent() {
             setBedrooms("");
             setBathrooms("");
             setSqft("");
+            setAcres("");
             setUnitType("");
             setAgreementType("");
             setMoveInDate("");
@@ -449,6 +453,7 @@ function PostAdContent() {
                 if (bedrooms) attributes.bedrooms = bedrooms;
                 if (bathrooms) attributes.bathrooms = bathrooms;
                 if (sqft) attributes.sqft = sqft;
+                if (acres) attributes.acres = acres;
                 if (unitType) attributes.unitType = unitType;
                 if (agreementType) attributes.agreementType = agreementType;
                 if (moveInDate) attributes.moveInDate = moveInDate;
@@ -478,6 +483,10 @@ function PostAdContent() {
                 if (eventEndDate) attributes.event_end_date = eventEndDate;
                 if (eventEndTime) attributes.event_end_time = eventEndTime;
                 if (hideEventLocation) attributes.hide_event_location = hideEventLocation;
+            }
+
+            if (selectedSubItemLabel === "Storage & Parking for Rent") {
+                if (storageType) attributes.storage_type = storageType;
             }
 
             const listingData = {
@@ -729,819 +738,981 @@ function PostAdContent() {
         </section>
     );
 
-    const renderPhase2 = () => (
-        <div className={styles.detailsLayout}>
-            <div className={styles.mainForm}>
-                <section className={styles.card}>
-                    <div className={styles.stepHeader}>
-                        <div className={styles.stepNumber}>1</div>
-                        <h2>Ad Details</h2>
-                    </div>
+    const renderPhase2 = () => {
+        const isLandForSale = selectedCatId === "housing" && selectedSubItemLabel === "Land for Sale";
+        const isRoomRental = selectedCatId === "housing" && selectedSubItemLabel === "Room Rentals & Roommates";
+        const isShortTermRental = selectedCatId === "housing" && selectedSubItemLabel === "Short Term Rentals";
+        const isStorageParking = selectedCatId === "housing" && selectedSubItemLabel === "Storage & Parking for Rent";
+        const isCommercial = selectedCatId === "housing" && selectedSubItemLabel === "Commercial & Office Space for Rent";
+        const isTailoredRental = isRoomRental || isShortTermRental || isStorageParking || isCommercial;
 
-                    <div className={styles.formGrid}>
-                        <div className={`${styles.formGroup} ${styles.fullWidth}`}>
-                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem', background: '#f8fafc', padding: '12px 16px', borderRadius: '4px', border: '1px solid #e2e8f0' }}>
-                                <div style={{ fontSize: '0.9rem', color: '#475569' }}>
-                                    <strong>Category:</strong> {currentCategory?.label} &gt; {selectedSubCatLabel} {selectedSubItemLabel && `> ${selectedSubItemLabel}`}
-                                </div>
-                                <button className={styles.btnSec} style={{ padding: '4px 12px', fontSize: '0.8rem' }} onClick={() => setPhase("category")}>Change category</button>
-                            </div>
+        return (
+            <div className={styles.detailsLayout}>
+                <div className={styles.mainForm}>
+                    <section className={styles.card}>
+                        <div className={styles.stepHeader}>
+                            <div className={styles.stepNumber}>1</div>
+                            <h2>Ad Details</h2>
                         </div>
 
-                        {selectedCatId !== "jobs" && selectedCatId !== "events" && (
-                            <div className={styles.formGroup}>
-                                <label className={styles.label}>Ad Type</label>
-                                <div className={styles.radioGroup}>
-                                    <label className={styles.radioOption}>
-                                        <input type="radio" name="adType" value="offering" checked={adType === "offering"} onChange={() => setAdType("offering")} className={styles.radioInput} />
-                                        <span>I'm offering</span>
-                                    </label>
-                                    <label className={styles.radioOption}>
-                                        <input type="radio" name="adType" value="wanted" checked={adType === "wanted"} onChange={() => setAdType("wanted")} className={styles.radioInput} />
-                                        <span>I want to find</span>
-                                    </label>
+                        <div className={styles.formGrid}>
+                            <div className={`${styles.formGroup} ${styles.fullWidth}`}>
+                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem', background: '#f8fafc', padding: '12px 16px', borderRadius: '4px', border: '1px solid #e2e8f0' }}>
+                                    <div style={{ fontSize: '0.9rem', color: '#475569' }}>
+                                        <strong>Category:</strong> {currentCategory?.label} &gt; {selectedSubCatLabel} {selectedSubItemLabel && `> ${selectedSubItemLabel}`}
+                                    </div>
+                                    <button className={styles.btnSec} style={{ padding: '4px 12px', fontSize: '0.8rem' }} onClick={() => setPhase("category")}>Change category</button>
                                 </div>
                             </div>
-                        )}
 
-                        {selectedCatId !== "services" && selectedCatId !== "jobs" && selectedCatId !== "events" && (
-                            <div className={styles.formGroup}>
-                                <label className={styles.label}>For Sale By</label>
-                                <div className={styles.radioGroup}>
-                                    <label className={styles.radioOption}>
-                                        <input type="radio" name="saleBy" value="owner" checked={forSaleBy === "owner"} onChange={() => setForSaleBy("owner")} className={styles.radioInput} />
-                                        <span>Owner</span>
-                                    </label>
-                                    <label className={styles.radioOption}>
-                                        <input type="radio" name="saleBy" value="business" checked={forSaleBy === "business"} onChange={() => setForSaleBy("business")} className={styles.radioInput} />
-                                        <span>Business</span>
-                                    </label>
-                                </div>
-                            </div>
-                        )}
-
-                        {selectedCatId !== "services" && selectedCatId !== "jobs" && selectedCatId !== "events" && (
-                            <div className={styles.formGroup}>
-                                <label className={styles.label}>Condition</label>
-                                <select className={styles.select} value={itemCondition} onChange={(e) => setItemCondition(e.target.value)}>
-                                    <option value="">- Select -</option>
-                                    <option value="new">New</option>
-                                    <option value="used_like_new">Used - Like New</option>
-                                    <option value="used_good">Used - Good</option>
-                                    <option value="used_fair">Used - Fair</option>
-                                </select>
-                            </div>
-                        )}
-
-                        {selectedCatId === "housing" && (
-                            <>
-                                <div className={styles.formGroup}>
-                                    <label className={styles.label}>Bedrooms</label>
-                                    <select className={styles.select} value={bedrooms} onChange={(e) => setBedrooms(e.target.value)}>
-                                        <option value="">- Select -</option>
-                                        <option value="1">1</option>
-                                        <option value="2">2</option>
-                                        <option value="3">3</option>
-                                        <option value="4">4</option>
-                                        <option value="5+">5+</option>
-                                    </select>
-                                </div>
-
-                                <div className={styles.formGroup}>
-                                    <label className={styles.label}>Bathrooms</label>
-                                    <select className={styles.select} value={bathrooms} onChange={(e) => setBathrooms(e.target.value)}>
-                                        <option value="">- Select -</option>
-                                        <option value="1">1</option>
-                                        <option value="1.5">1.5</option>
-                                        <option value="2">2</option>
-                                        <option value="2.5">2.5</option>
-                                        <option value="3+">3+</option>
-                                    </select>
-                                </div>
-
-                                <div className={styles.formGroup}>
-                                    <label className={styles.label}>Size (sqft)</label>
-                                    <input type="text" className={styles.input} placeholder="Optional" value={sqft} onChange={(e) => setSqft(e.target.value)} />
-                                </div>
-
-                                <div className={styles.formGroup}>
-                                    <label className={styles.label}>Unit Type</label>
-                                    <select className={styles.select} value={unitType} onChange={(e) => setUnitType(e.target.value)}>
-                                        <option value="">- Select -</option>
-                                        {["Apartment", "Basement", "Condo", "House", "Townhouse", "Duplex/Triplex", "Loft"].map(t => <option key={t} value={t}>{t}</option>)}
-                                    </select>
-                                </div>
-
-                                <div className={styles.formGroup}>
-                                    <label className={styles.label}>Agreement Type</label>
-                                    <select className={styles.select} value={agreementType} onChange={(e) => setAgreementType(e.target.value)}>
-                                        <option value="">- Select -</option>
-                                        {["Month-to-month", "1 Year", "Fixed Term"].map(t => <option key={t} value={t}>{t}</option>)}
-                                    </select>
-                                </div>
-
-                                <div className={styles.formGroup}>
-                                    <label className={styles.label}>Move-in Date</label>
-                                    <input type="date" className={styles.input} value={moveInDate} onChange={(e) => setMoveInDate(e.target.value)} />
-                                </div>
-
-                                <div className={styles.formGroup}>
-                                    <label className={styles.label}>Pet Friendly</label>
-                                    <div className={styles.radioGroupHorizontal}>
-                                        {["Yes", "No", "Limited"].map(opt => (
-                                            <label key={opt} className={styles.radioOption}>
-                                                <input type="radio" value={opt} checked={petFriendly === opt} onChange={() => setPetFriendly(opt)} />
-                                                <span>{opt}</span>
-                                            </label>
-                                        ))}
-                                    </div>
-                                </div>
-
-                                <div className={styles.formGroup}>
-                                    <label className={styles.label}>Furnished</label>
-                                    <div className={styles.radioGroupHorizontal}>
-                                        {["Yes", "No"].map(opt => (
-                                            <label key={opt} className={styles.radioOption}>
-                                                <input type="radio" value={opt} checked={furnished === opt} onChange={() => setFurnished(opt)} />
-                                                <span>{opt}</span>
-                                            </label>
-                                        ))}
-                                    </div>
-                                </div>
-
-                                <div className={styles.formGroup}>
-                                    <label className={styles.label}>Air Conditioning</label>
-                                    <select className={styles.select} value={airConditioning} onChange={(e) => setAirConditioning(e.target.value)}>
-                                        <option value="">- Select -</option>
-                                        {["Central", "Window Unit", "None"].map(t => <option key={t} value={t}>{t}</option>)}
-                                    </select>
-                                </div>
-
-                                <div className={styles.formGroup}>
-                                    <label className={styles.label}>Parking</label>
-                                    <select className={styles.select} value={parking} onChange={(e) => setParking(e.target.value)}>
-                                        <option value="">- Select -</option>
-                                        {["Included", "Available for Fee", "None"].map(t => <option key={t} value={t}>{t}</option>)}
-                                    </select>
-                                </div>
-
-                                <div className={styles.formGroup}>
-                                    <label className={styles.label}>Smoking Permitted</label>
-                                    <div className={styles.radioGroupHorizontal}>
-                                        {["Yes", "No", "Outside only"].map(opt => (
-                                            <label key={opt} className={styles.radioOption}>
-                                                <input type="radio" value={opt} checked={smoking === opt} onChange={() => setSmoking(opt)} />
-                                                <span>{opt}</span>
-                                            </label>
-                                        ))}
-                                    </div>
-                                </div>
-
-                                <div className={`${styles.formGroup} ${styles.fullWidth}`}>
-                                    <label className={styles.label}>Appliances</label>
-                                    <div className={styles.checkboxGroupHorizontal}>
-                                        {["Fridge", "Stove", "Washer", "Dryer", "Dishwasher"].map((app) => (
-                                            <label key={app} className={styles.checkboxOption}>
-                                                <input type="checkbox" checked={appliances.includes(app)} onChange={(e) => e.target.checked ? setAppliances([...appliances, app]) : setAppliances(appliances.filter(a => a !== app))} />
-                                                <span>{app}</span>
-                                            </label>
-                                        ))}
-                                    </div>
-                                </div>
-
-                                <div className={`${styles.formGroup} ${styles.fullWidth}`}>
-                                    <label className={styles.label}>Outdoor Space</label>
-                                    <div className={styles.checkboxGroupHorizontal}>
-                                        {["Balcony", "Yard", "Deck", "Patio"].map((opt) => (
-                                            <label key={opt} className={styles.checkboxOption}>
-                                                <input type="checkbox" checked={outdoorSpace.includes(opt)} onChange={(e) => e.target.checked ? setOutdoorSpace([...outdoorSpace, opt]) : setOutdoorSpace(outdoorSpace.filter(o => o !== opt))} />
-                                                <span>{opt}</span>
-                                            </label>
-                                        ))}
-                                    </div>
-                                </div>
-
-                                <div className={`${styles.formGroup} ${styles.fullWidth}`}>
-                                    <label className={styles.label}>Utilities Included</label>
-                                    <div className={styles.checkboxGroupHorizontal}>
-                                        {["Heat", "Water", "Electricity", "Internet"].map((opt) => (
-                                            <label key={opt} className={styles.checkboxOption}>
-                                                <input type="checkbox" checked={utilities.includes(opt)} onChange={(e) => e.target.checked ? setUtilities([...utilities, opt]) : setUtilities(utilities.filter(u => u !== opt))} />
-                                                <span>{opt}</span>
-                                            </label>
-                                        ))}
-                                    </div>
-                                </div>
-
-                                <div className={`${styles.formGroup} ${styles.fullWidth}`}>
-                                    <label className={styles.label}>Accessibility</label>
-                                    <div className={styles.checkboxGroupHorizontal}>
-                                        {["Elevator", "Ramp", "Wheelchair Accessible"].map((opt) => (
-                                            <label key={opt} className={styles.checkboxOption}>
-                                                <input type="checkbox" checked={accessibility.includes(opt)} onChange={(e) => e.target.checked ? setAccessibility([...accessibility, opt]) : setAccessibility(accessibility.filter(a => a !== opt))} />
-                                                <span>{opt}</span>
-                                            </label>
-                                        ))}
-                                    </div>
-                                </div>
-
-                                <div className={`${styles.formGroup} ${styles.fullWidth}`}>
-                                    <label className={styles.label}>
-                                        <span className={styles.badgeNew}>NEW</span> Additional Options (optional)
-                                    </label>
-                                    <div className={styles.checkboxGroupHorizontal}>
-                                        {["Online Application", "Video Chat", "Video Walkthrough"].map((opt) => (
-                                            <label key={opt} className={styles.checkboxOption}>
-                                                <input
-                                                    type="checkbox"
-                                                    className={styles.checkboxInput}
-                                                    checked={additionalOptions.includes(opt)}
-                                                    onChange={(e) => {
-                                                        if (e.target.checked) setAdditionalOptions([...additionalOptions, opt]);
-                                                        else setAdditionalOptions(additionalOptions.filter(o => o !== opt));
-                                                    }}
-                                                />
-                                                <span>{opt}</span>
-                                            </label>
-                                        ))}
-                                    </div>
-                                </div>
-                            </>
-                        )}
-
-                        {selectedCatId === "jobs" && (
-                            <>
-                                <div className={`${styles.formGroup} ${styles.fullWidth}`}>
-                                    <label className={styles.label}>Job Offered By</label>
+                            {selectedCatId !== "jobs" && selectedCatId !== "events" && (
+                                <div className={`${styles.formGroup} ${isTailoredRental ? styles.fullWidth : ''}`}>
+                                    <label className={styles.label}>Ad Type</label>
                                     <div className={styles.radioGroup}>
                                         <label className={styles.radioOption}>
-                                            <input type="radio" name="jobSaleBy" value="individual" checked={jobOfferedBy === "individual"} onChange={() => setJobOfferedBy("individual")} className={styles.radioInput} />
+                                            <input type="radio" name="adType" value="offering" checked={adType === "offering"} onChange={() => setAdType("offering")} className={styles.radioInput} />
                                             <div style={{ display: 'flex', flexDirection: 'column' }}>
-                                                <strong>Individual - FREE (max 1 standard ad at a time) †</strong>
+                                                <span>{isTailoredRental ? "I am offering" : "I'm offering"} {isTailoredRental && <span style={{ color: '#64748b', fontSize: '0.85rem', display: 'inline' }}>- You are offering {isRoomRental ? "a room for rent" : isShortTermRental ? "a short term rental" : isCommercial ? "commercial or office space" : "storage or a parking spot"}</span>}</span>
                                             </div>
                                         </label>
                                         <label className={styles.radioOption}>
-                                            <input type="radio" name="jobSaleBy" value="professional" checked={jobOfferedBy === "professional"} onChange={() => setJobOfferedBy("professional")} className={styles.radioInput} />
+                                            <input type="radio" name="adType" value="wanted" checked={adType === "wanted"} onChange={() => setAdType("wanted")} className={styles.radioInput} />
                                             <div style={{ display: 'flex', flexDirection: 'column' }}>
-                                                <strong>Professional Employer</strong>
-                                                <span style={{ fontSize: '0.8rem', color: '#64748b' }}>A listing fee applies in this category. Includes company logos, taglines & company listing page.</span>
+                                                <span>{isTailoredRental ? "I want" : "I want to find"} {isTailoredRental && <span style={{ color: '#64748b', fontSize: '0.85rem', display: 'inline' }}>- You are looking for {isRoomRental ? "a room to rent" : isShortTermRental ? "a short term rental" : isCommercial ? "commercial or office space" : "storage or a parking spot"}</span>}</span>
                                             </div>
                                         </label>
                                     </div>
                                 </div>
-
-                                <div className={`${styles.formGroup} ${styles.fullWidth}`}>
-                                    <label className={styles.label}>Company (optional)</label>
-                                    <input type="text" className={styles.input} value={companyName} onChange={(e) => setCompanyName(e.target.value)} />
-                                </div>
-
-                                <div className={styles.formGroup}>
-                                    <label className={styles.label}>Job Type</label>
-                                    <select className={styles.select} value={jobType} onChange={(e) => setJobType(e.target.value)}>
-                                        <option value="">- Select -</option>
-                                        <option value="full-time">Full-time</option>
-                                        <option value="part-time">Part-time</option>
-                                        <option value="contract">Contract</option>
-                                        <option value="temporary">Temporary</option>
-                                        <option value="internship">Internship</option>
-                                        <option value="volunteer">Volunteer</option>
-                                    </select>
-                                </div>
-
-                                <div style={{ display: 'flex', gap: '1rem' }}>
-                                    <div className={`${styles.formGroup} ${styles.fullWidth}`}>
-                                        <label className={styles.label}>Salary From</label>
-                                        <div className={styles.priceInputWrapper}>
-                                            <span className={styles.currencySymbol}>$</span>
-                                            <input
-                                                type="text"
-                                                className={styles.input}
-                                                value={salaryFrom}
-                                                onChange={(e) => setSalaryFrom(e.target.value)}
-                                                placeholder="Min"
-                                            />
-                                        </div>
-                                    </div>
-
-                                    <div className={`${styles.formGroup} ${styles.fullWidth}`}>
-                                        <label className={styles.label}>Salary To</label>
-                                        <div className={styles.priceInputWrapper}>
-                                            <span className={styles.currencySymbol}>$</span>
-                                            <input
-                                                type="text"
-                                                className={styles.input}
-                                                value={salaryTo}
-                                                onChange={(e) => setSalaryTo(e.target.value)}
-                                                placeholder="Max"
-                                            />
-                                        </div>
-                                    </div>
-                                </div>
-                            </>
-                        )}
-
-                        {selectedCatId === "events" && (
-                            <>
-                                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', width: '100%' }}>
-                                    <div className={styles.formGroup}>
-                                        <label className={styles.label}>Event Start Date *</label>
-                                        <input
-                                            type="date"
-                                            className={styles.input}
-                                            value={eventStartDate}
-                                            onChange={(e) => setEventStartDate(e.target.value)}
-                                            required
-                                        />
-                                    </div>
-
-                                    <div className={styles.formGroup}>
-                                        <label className={styles.label}>Start Time *</label>
-                                        <input
-                                            type="time"
-                                            className={styles.input}
-                                            value={eventStartTime}
-                                            onChange={(e) => setEventStartTime(e.target.value)}
-                                            required
-                                        />
-                                    </div>
-                                </div>
-
-                                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', width: '100%' }}>
-                                    <div className={styles.formGroup}>
-                                        <label className={styles.label}>Event End Date *</label>
-                                        <input
-                                            type="date"
-                                            className={styles.input}
-                                            value={eventEndDate}
-                                            onChange={(e) => setEventEndDate(e.target.value)}
-                                            required
-                                        />
-                                    </div>
-
-                                    <div className={styles.formGroup}>
-                                        <label className={styles.label}>End Time *</label>
-                                        <input
-                                            type="time"
-                                            className={styles.input}
-                                            value={eventEndTime}
-                                            onChange={(e) => setEventEndTime(e.target.value)}
-                                            required
-                                        />
-                                    </div>
-                                </div>
-
-                                <div className={styles.formGroup}>
-                                    <label className={styles.label}>Venue Name *</label>
-                                    <input
-                                        type="text"
-                                        className={styles.input}
-                                        placeholder="e.g. Community Center, Hall A"
-                                        value={venueName}
-                                        onChange={(e) => setVenueName(e.target.value)}
-                                        required
-                                    />
-                                </div>
-
-                                <div className={styles.formGroup}>
-                                    <label className={styles.label}>Organizer Name *</label>
-                                    <input
-                                        type="text"
-                                        className={styles.input}
-                                        placeholder="Enter organizer name"
-                                        value={organizerName}
-                                        onChange={(e) => setOrganizerName(e.target.value)}
-                                        required
-                                    />
-                                </div>
-                            </>
-                        )}
-
-                        <div className={`${styles.formGroup} ${styles.fullWidth}`}>
-                            <label className={styles.label}>Ad title</label>
-                            <input type="text" className={styles.input} value={adTitle} onChange={(e) => setAdTitle(e.target.value)} />
-                        </div>
-
-                        <div className={`${styles.formGroup} ${styles.fullWidth}`}>
-                            <label className={styles.label}>Description</label>
-                            <textarea className={styles.textarea} style={{ minHeight: '150px' }} value={description} onChange={(e) => setDescription(e.target.value)}></textarea>
-                        </div>
-
-                        <div className={`${styles.formGroup} ${styles.fullWidth}`}>
-                            <label className={styles.label}>Tags (optional)</label>
-                            <div className={styles.tagInputWrapper}>
-                                <input
-                                    type="text"
-                                    className={styles.input}
-                                    placeholder="Enter tags (e.g. car, sedan, cheap)"
-                                    value={tagInput}
-                                    onChange={(e) => setTagInput(e.target.value)}
-                                    onKeyDown={(e) => {
-                                        if (e.key === "Enter") {
-                                            e.preventDefault();
-                                            handleAddTag();
-                                        }
-                                    }}
-                                />
-                                <button
-                                    type="button"
-                                    className={styles.addTagBtn}
-                                    onClick={(e) => {
-                                        e.preventDefault();
-                                        handleAddTag();
-                                    }}
-                                >
-                                    Add
-                                </button>
-                            </div>
-                            <span className={styles.instructionText}>
-                                Tip: Put comma between tags and press Add.
-                            </span>
-                            <div className={styles.tagList}>
-                                {tags.map((tag, index) => (
-                                    <div key={index} className={styles.tagChip}>
-                                        <span>{tag}</span>
-                                        <button
-                                            type="button"
-                                            className={styles.removeTagBtn}
-                                            onClick={() => setTags(tags.filter((_, i) => i !== index))}
-                                        >
-                                            ×
-                                        </button>
-                                    </div>
-                                ))}
-                            </div>
-                            <span className={styles.inputSubtext}>Add up to 5 tags to help buyers find your ad.</span>
-                        </div>
-                    </div>
-                </section>
-
-                <section className={styles.card}>
-                    <div className={styles.stepHeader}>
-                        <div className={styles.stepNumber}>2</div>
-                        <h2>Media</h2>
-                    </div>
-                    <div className={styles.mediaHelpText}>
-                        Include pictures with different angles and details. You can upload a maximum of 30 photos.
-                    </div>
-                    <div className={styles.mediaGrid}>
-                        {imagePreviews.map((url, idx) => (
-                            <div key={idx} className={styles.mediaSlot}>
-                                <img src={url} alt={`Preview ${idx}`} className={styles.previewImg} />
-                                <button className={styles.removeImgBtn} onClick={() => removeImage(idx)}>×</button>
-                            </div>
-                        ))}
-                        {imagePreviews.length < 10 && (
-                            <label className={`${styles.mediaSlot} ${styles.mediaSlotEmpty}`}>
-                                <input
-                                    type="file"
-                                    multiple
-                                    accept="image/*"
-                                    onChange={handleImageChange}
-                                    style={{ display: 'none' }}
-                                />
-                                <span style={{ fontSize: '1.5rem', color: '#cbd5e1' }}>+</span>
-                            </label>
-                        )}
-                    </div>
-                    <button
-                        className={styles.promoMainBtn}
-                        style={{ width: 'auto', padding: '10px 24px', marginTop: '1.5rem' }}
-                        onClick={() => document.querySelector<HTMLInputElement>('input[type="file"]')?.click()}
-                    >
-                        Select Images
-                    </button>
-
-                    <div className={styles.mediaExtraFields}>
-                        <div className={styles.formGroup}>
-                            <label className={styles.label}>YouTube Video (optional)</label>
-                            <input
-                                type="text"
-                                className={styles.input}
-                                placeholder="Example: http://www.youtube.com/watch?v=your-video-id"
-                                value={youtubeVideo}
-                                onChange={(e) => setYoutubeVideo(e.target.value)}
-                            />
-                        </div>
-                        <div className={styles.formGroup}>
-                            <label className={styles.checkboxOption}>
-                                <input
-                                    type="checkbox"
-                                    className={styles.checkboxInput}
-                                    checked={websiteUrlEnabled}
-                                    onChange={(e) => setWebsiteUrlEnabled(e.target.checked)}
-                                />
-                                <span>Link to your website ($9.95)</span>
-                            </label>
-                            {websiteUrlEnabled && (
-                                <input
-                                    type="text"
-                                    className={styles.input}
-                                    placeholder="Enter your website URL"
-                                    style={{ marginTop: '8px' }}
-                                    value={websiteUrl}
-                                    onChange={(e) => setWebsiteUrl(e.target.value)}
-                                />
-                            )}
-                        </div>
-                    </div>
-                </section>
-
-                {
-                    selectedCatId !== "services" && (
-                        <section className={styles.card}>
-                            <div className={styles.stepHeader}>
-                                <div className={styles.stepNumber}>3</div>
-                                <h2>{selectedCatId === "events" ? "Ticket Price" : "Price"}</h2>
-                            </div>
-                            <div className={styles.priceOptions}>
-                                <label className={styles.radioOption}>
-                                    <input type="radio" name="price" value="amount" checked={priceType === "amount"} onChange={() => setPriceType("amount")} />
-                                    <span className={styles.priceInputWrapper}>
-                                        <span className={styles.currencySymbol}>$</span>
-                                        <input type="text" className={styles.input} style={{ width: '150px' }} disabled={priceType !== "amount"} value={priceAmount} onChange={(e) => setPriceAmount(e.target.value)} />
-                                    </span>
-                                </label>
-                                <label className={styles.radioOption}>
-                                    <input type="radio" name="price" value="contact" checked={priceType === "contact"} onChange={() => setPriceType("contact")} />
-                                    <span>Please Contact</span>
-                                </label>
-                                <label className={styles.radioOption}>
-                                    <input type="radio" name="price" value="swap" checked={priceType === "swap"} onChange={() => setPriceType("swap")} />
-                                    <span>Swap/Trade</span>
-                                </label>
-                            </div>
-                        </section>
-                    )
-                }
-
-                <section className={styles.card}>
-                    <div className={styles.stepHeader}>
-                        <div className={styles.stepNumber}>4</div>
-                        <h2>Location & Contact</h2>
-                    </div>
-
-                    <div className={styles.locationContactGrid}>
-                        {/* Left Column: Location */}
-                        <div className={styles.formColumn}>
-                            <h3 className={styles.columnTitle}>Location</h3>
-                            <div className={styles.formGroup}>
-                                <label className={styles.label}>Province/State</label>
-                                <select
-                                    className={styles.select}
-                                    value={selectedProvinceCode}
-                                    onChange={(e) => setSelectedProvinceCode(e.target.value)}
-                                >
-                                    {locations.map(loc => (
-                                        <option key={loc.id} value={loc.code}>{loc.name}</option>
-                                    ))}
-                                </select>
-                            </div>
-                            <div className={styles.formGroup}>
-                                <label className={styles.label}>City</label>
-                                <div className={styles.locationInputWrapper}>
-                                    <span className={styles.locationIcon}>📍</span>
-                                    <select
-                                        className={styles.select}
-                                        value={isOtherCity ? "other" : city}
-                                        onChange={(e) => {
-                                            const val = e.target.value;
-                                            if (val === "other") {
-                                                setIsOtherCity(true);
-                                                setCity("");
-                                            } else {
-                                                setIsOtherCity(false);
-                                                setCity(val);
-                                            }
-                                        }}
-                                    >
-                                        <option value="">Select City</option>
-                                        {(MAJOR_CITIES[selectedProvinceCode] || []).map(c => (
-                                            <option key={c} value={c}>{c}</option>
-                                        ))}
-                                        <option value="other">Other / Not Listed</option>
-                                    </select>
-                                </div>
-                                {isOtherCity && (
-                                    <input
-                                        type="text"
-                                        className={`${styles.input} ${styles.mt2}`}
-                                        value={city}
-                                        onChange={(e) => setCity(e.target.value)}
-                                        placeholder="Enter your city"
-                                        autoFocus
-                                    />
-                                )}
-                            </div>
-                            <div className={styles.formGroup}>
-                                <label className={styles.label}>Address</label>
-                                <input
-                                    type="text"
-                                    className={styles.input}
-                                    value={address}
-                                    onChange={(e) => setAddress(e.target.value)}
-                                    placeholder="Enter street address"
-                                />
-                            </div>
-                            <div className={styles.formGroup}>
-                                <label className={styles.label}>Postal Code</label>
-                                <input
-                                    type="text"
-                                    className={styles.input}
-                                    value={postalCode}
-                                    onChange={(e) => setPostalCode(e.target.value)}
-                                    placeholder="A1B 2C3"
-                                />
-                            </div>
-
-                            {selectedCatId === "events" && (
-                                <div className={styles.formGroup} style={{ marginTop: '1rem' }}>
-                                    <label className={styles.checkboxOption}>
-                                        <input
-                                            type="checkbox"
-                                            className={styles.checkboxInput}
-                                            checked={hideEventLocation}
-                                            onChange={(e) => setHideEventLocation(e.target.checked)}
-                                        />
-                                        <span>Hide exact location (show only city)</span>
-                                    </label>
-                                </div>
                             )}
 
-                            {selectedCatId !== "services" && (
+                            {isTailoredRental && (
                                 <>
-                                    <div className={styles.mapPreviewWrapper}>
-                                        {coords ? (
-                                            <img
-                                                src={`https://api.mapbox.com/styles/v1/mapbox/streets-v11/static/pin-s+2563eb(${coords.lng},${coords.lat})/${coords.lng},${coords.lat},12,0/600x400?access_token=pk.eyJ1IjoiYm9vdHN0cmFwIiwiYSI6ImNrYmt`}
-                                                alt="Map"
-                                                className={styles.mapImg}
-                                            />
-                                        ) : (
-                                            <img src="https://api.mapbox.com/styles/v1/mapbox/streets-v11/static/-79.3832,43.6532,12,0/600x400?access_token=pk.eyJ1IjoiYm9vdHN0cmFwIiwiYSI6ImNrYmt" alt="Map" className={styles.mapImg} />
-                                        )}
-                                        <div className={styles.mapOverlay}>
-                                            <button
-                                                type="button"
-                                                className={styles.setSpecificLocBtn}
-                                                onClick={() => setIsMapModalOpen(true)}
-                                            >
-                                                {coords ? "Update specific location" : "Set specific location"}
-                                            </button>
+                                    {(isShortTermRental || isStorageParking || isCommercial) && (
+                                        <div className={`${styles.formGroup} ${styles.fullWidth}`}>
+                                            <label className={styles.label}>For Rent By</label>
+                                            <div className={styles.radioGroup}>
+                                                <label className={styles.radioOption}>
+                                                    <input type="radio" name="saleBy" value="owner" checked={forSaleBy === "owner"} onChange={() => setForSaleBy("owner")} className={styles.radioInput} />
+                                                    <div style={{ display: 'flex', flexDirection: 'column' }}>
+                                                        <span>Owner {(isShortTermRental || isCommercial) && <span style={{ color: '#64748b', fontSize: '0.8rem', display: 'inline' }}>- There is a limit of 1 free listings at a time in this category. †</span>}{isStorageParking && <span style={{ color: '#64748b', fontSize: '0.8rem', display: 'inline' }}>- No message.</span>}</span>
+                                                    </div>
+                                                </label>
+                                                <label className={styles.radioOption}>
+                                                    <input type="radio" name="saleBy" value="business" checked={forSaleBy === "business"} onChange={() => setForSaleBy("business")} className={styles.radioInput} />
+                                                    <span>Professional</span>
+                                                </label>
+                                            </div>
                                         </div>
-                                    </div>
-                                    {coords && (
-                                        <p className={styles.coordsLabel}>
-                                            Coordinates: {coords.lat.toFixed(4)}, {coords.lng.toFixed(4)}
-                                        </p>
+                                    )}
+
+                                    {isStorageParking && (
+                                        <div className={`${styles.formGroup} ${styles.fullWidth}`}>
+                                            <label className={styles.label}>More Info:</label>
+                                            <div className={styles.radioGroup}>
+                                                {["Parking", "Storage"].map(opt => (
+                                                    <label key={opt} className={styles.radioOption}>
+                                                        <input type="radio" name="storageType" value={opt.toLowerCase()} checked={storageType === opt.toLowerCase()} onChange={() => setStorageType(opt.toLowerCase())} className={styles.radioInput} />
+                                                        <span>{opt}</span>
+                                                    </label>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    )}
+
+                                    {isCommercial && (
+                                        <>
+                                            <div className={styles.formGroup}>
+                                                <label className={styles.label}>Size (sqft): <span style={{ fontWeight: 'normal', color: '#64748b' }}>(optional)</span></label>
+                                                <input type="text" className={styles.input} placeholder="" value={sqft} onChange={(e) => setSqft(e.target.value)} />
+                                            </div>
+
+                                            <div className={`${styles.formGroup} ${styles.fullWidth}`}>
+                                                <label className={styles.label}>Furnished: <span style={{ fontWeight: 'normal', color: '#64748b' }}>(optional)</span></label>
+                                                <div className={styles.radioGroupHorizontal}>
+                                                    {["Yes", "No"].map(opt => (
+                                                        <label key={opt} className={styles.radioOption}>
+                                                            <input type="radio" value={opt} checked={furnished === opt} onChange={() => setFurnished(opt)} />
+                                                            <span>{opt}</span>
+                                                        </label>
+                                                    ))}
+                                                </div>
+                                            </div>
+                                        </>
+                                    )}
+
+                                    {isShortTermRental && (
+                                        <>
+                                            <div className={`${styles.formGroup} ${isShortTermRental ? '' : styles.fullWidth}`}>
+                                                <label className={styles.label}>Bedrooms: <span style={{ fontWeight: 'normal', color: '#64748b' }}>(optional)</span></label>
+                                                <select className={styles.select} value={bedrooms} onChange={(e) => setBedrooms(e.target.value)}>
+                                                    <option value="">- Select -</option>
+                                                    <option value="1">1</option>
+                                                    <option value="2">2</option>
+                                                    <option value="3">3</option>
+                                                    <option value="4">4</option>
+                                                    <option value="5+">5+</option>
+                                                </select>
+                                            </div>
+
+                                            <div className={`${styles.formGroup} ${isShortTermRental ? '' : styles.fullWidth}`}>
+                                                <label className={styles.label}>Bathrooms: <span style={{ fontWeight: 'normal', color: '#64748b' }}>(optional)</span></label>
+                                                <select className={styles.select} value={bathrooms} onChange={(e) => setBathrooms(e.target.value)}>
+                                                    <option value="">- Select -</option>
+                                                    <option value="1">1</option>
+                                                    <option value="1.5">1.5</option>
+                                                    <option value="2">2</option>
+                                                    <option value="2.5">2.5</option>
+                                                    <option value="3+">3+</option>
+                                                </select>
+                                            </div>
+                                        </>
+                                    )}
+
+                                    {(isRoomRental || isShortTermRental) && (
+                                        <>
+                                            <div className={`${styles.formGroup} ${isShortTermRental ? '' : styles.fullWidth}`}>
+                                                <label className={styles.label}>Furnished: <span style={{ fontWeight: 'normal', color: '#64748b' }}>(optional)</span></label>
+                                                <div className={styles.radioGroupHorizontal}>
+                                                    {["Yes", "No"].map(opt => (
+                                                        <label key={opt} className={styles.radioOption}>
+                                                            <input type="radio" value={opt} checked={furnished === opt} onChange={() => setFurnished(opt)} />
+                                                            <span>{opt}</span>
+                                                        </label>
+                                                    ))}
+                                                </div>
+                                            </div>
+
+                                            <div className={`${styles.formGroup} ${isShortTermRental ? '' : styles.fullWidth}`}>
+                                                <label className={styles.label}>Pet Friendly: <span style={{ fontWeight: 'normal', color: '#64748b' }}>(optional)</span></label>
+                                                <div className={styles.radioGroupHorizontal}>
+                                                    {["Yes", "No", "Limited"].map(opt => (
+                                                        <label key={opt} className={styles.radioOption}>
+                                                            <input type="radio" value={opt} checked={petFriendly === opt} onChange={() => setPetFriendly(opt)} />
+                                                            <span>{opt}</span>
+                                                        </label>
+                                                    ))}
+                                                </div>
+                                            </div>
+                                        </>
+                                    )}
+
+                                    {isShortTermRental && (
+                                        <div className={`${styles.formGroup} ${styles.fullWidth}`}>
+                                            <label className={styles.label}>
+                                                Additional Options: <span style={{ fontWeight: 'normal', color: '#64748b' }}>(optional)</span>
+                                            </label>
+                                            <div className={styles.checkboxGroupVertical} style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                                                {["Online Application", "Video Chat", "Video Walkthrough"].map((opt) => (
+                                                    <label key={opt} className={styles.checkboxOption}>
+                                                        <input
+                                                            type="checkbox"
+                                                            checked={additionalOptions.includes(opt)}
+                                                            onChange={(e) => {
+                                                                if (e.target.checked) setAdditionalOptions([...additionalOptions, opt]);
+                                                                else setAdditionalOptions(additionalOptions.filter(o => o !== opt));
+                                                            }}
+                                                        />
+                                                        <span>{opt}</span>
+                                                    </label>
+                                                ))}
+                                            </div>
+                                        </div>
                                     )}
                                 </>
                             )}
+
+                            {selectedCatId !== "services" && selectedCatId !== "jobs" && selectedCatId !== "events" && !isTailoredRental && (
+                                <div className={styles.formGroup}>
+                                    <label className={styles.label}>
+                                        {selectedCatId === "housing" && selectedSubCatLabel === "For Rent" ? "For Rent By" : "For Sale By"}
+                                    </label>
+                                    <div className={styles.radioGroup}>
+                                        <label className={styles.radioOption}>
+                                            <input type="radio" name="saleBy" value="owner" checked={forSaleBy === "owner"} onChange={() => setForSaleBy("owner")} className={styles.radioInput} />
+                                            <span>Owner</span>
+                                        </label>
+                                        <label className={styles.radioOption}>
+                                            <input type="radio" name="saleBy" value="business" checked={forSaleBy === "business"} onChange={() => setForSaleBy("business")} className={styles.radioInput} />
+                                            <span>{selectedCatId === "housing" ? "Professional" : "Business"}</span>
+                                        </label>
+                                    </div>
+                                </div>
+                            )}
+
+                            {selectedCatId !== "housing" && selectedCatId !== "services" && selectedCatId !== "jobs" && selectedCatId !== "events" && (
+                                <div className={styles.formGroup}>
+                                    <label className={styles.label}>Condition</label>
+                                    <select className={styles.select} value={itemCondition} onChange={(e) => setItemCondition(e.target.value)}>
+                                        <option value="">- Select -</option>
+                                        <option value="new">New</option>
+                                        <option value="used_like_new">Used - Like New</option>
+                                        <option value="used_good">Used - Good</option>
+                                        <option value="used_fair">Used - Fair</option>
+                                    </select>
+                                </div>
+                            )}
+
+                            {selectedCatId === "housing" && !isLandForSale && !isTailoredRental && (
+                                <>
+                                    <div className={styles.formGroup}>
+                                        <label className={styles.label}>Bedrooms</label>
+                                        <select className={styles.select} value={bedrooms} onChange={(e) => setBedrooms(e.target.value)}>
+                                            <option value="">- Select -</option>
+                                            <option value="1">1</option>
+                                            <option value="2">2</option>
+                                            <option value="3">3</option>
+                                            <option value="4">4</option>
+                                            <option value="5+">5+</option>
+                                        </select>
+                                    </div>
+
+                                    <div className={styles.formGroup}>
+                                        <label className={styles.label}>Bathrooms</label>
+                                        <select className={styles.select} value={bathrooms} onChange={(e) => setBathrooms(e.target.value)}>
+                                            <option value="">- Select -</option>
+                                            <option value="1">1</option>
+                                            <option value="1.5">1.5</option>
+                                            <option value="2">2</option>
+                                            <option value="2.5">2.5</option>
+                                            <option value="3+">3+</option>
+                                        </select>
+                                    </div>
+
+                                    <div className={styles.formGroup}>
+                                        <label className={styles.label}>Size (sqft)</label>
+                                        <input type="text" className={styles.input} placeholder="Optional" value={sqft} onChange={(e) => setSqft(e.target.value)} />
+                                    </div>
+
+                                    <div className={styles.formGroup}>
+                                        <label className={styles.label}>Unit Type</label>
+                                        <select className={styles.select} value={unitType} onChange={(e) => setUnitType(e.target.value)}>
+                                            <option value="">- Select -</option>
+                                            {["Apartment", "Basement", "Condo", "House", "Townhouse", "Duplex/Triplex", "Loft"].map(t => <option key={t} value={t}>{t}</option>)}
+                                        </select>
+                                    </div>
+
+                                    <div className={styles.formGroup}>
+                                        <label className={styles.label}>Agreement Type</label>
+                                        <select className={styles.select} value={agreementType} onChange={(e) => setAgreementType(e.target.value)}>
+                                            <option value="">- Select -</option>
+                                            {["Month-to-month", "1 Year", "Fixed Term"].map(t => <option key={t} value={t}>{t}</option>)}
+                                        </select>
+                                    </div>
+
+                                    <div className={styles.formGroup}>
+                                        <label className={styles.label}>Move-in Date</label>
+                                        <input type="date" className={styles.input} value={moveInDate} onChange={(e) => setMoveInDate(e.target.value)} />
+                                    </div>
+
+                                    <div className={styles.formGroup}>
+                                        <label className={styles.label}>Pet Friendly</label>
+                                        <div className={styles.radioGroupHorizontal}>
+                                            {["Yes", "No", "Limited"].map(opt => (
+                                                <label key={opt} className={styles.radioOption}>
+                                                    <input type="radio" value={opt} checked={petFriendly === opt} onChange={() => setPetFriendly(opt)} />
+                                                    <span>{opt}</span>
+                                                </label>
+                                            ))}
+                                        </div>
+                                    </div>
+
+                                    <div className={styles.formGroup}>
+                                        <label className={styles.label}>Furnished</label>
+                                        <div className={styles.radioGroupHorizontal}>
+                                            {["Yes", "No"].map(opt => (
+                                                <label key={opt} className={styles.radioOption}>
+                                                    <input type="radio" value={opt} checked={furnished === opt} onChange={() => setFurnished(opt)} />
+                                                    <span>{opt}</span>
+                                                </label>
+                                            ))}
+                                        </div>
+                                    </div>
+
+                                    <div className={styles.formGroup}>
+                                        <label className={styles.label}>Air Conditioning</label>
+                                        <select className={styles.select} value={airConditioning} onChange={(e) => setAirConditioning(e.target.value)}>
+                                            <option value="">- Select -</option>
+                                            {["Central", "Window Unit", "None"].map(t => <option key={t} value={t}>{t}</option>)}
+                                        </select>
+                                    </div>
+
+                                    <div className={styles.formGroup}>
+                                        <label className={styles.label}>Parking</label>
+                                        <select className={styles.select} value={parking} onChange={(e) => setParking(e.target.value)}>
+                                            <option value="">- Select -</option>
+                                            {["Included", "Available for Fee", "None"].map(t => <option key={t} value={t}>{t}</option>)}
+                                        </select>
+                                    </div>
+
+                                    <div className={styles.formGroup}>
+                                        <label className={styles.label}>Smoking Permitted</label>
+                                        <div className={styles.radioGroupHorizontal}>
+                                            {["Yes", "No", "Outside only"].map(opt => (
+                                                <label key={opt} className={styles.radioOption}>
+                                                    <input type="radio" value={opt} checked={smoking === opt} onChange={() => setSmoking(opt)} />
+                                                    <span>{opt}</span>
+                                                </label>
+                                            ))}
+                                        </div>
+                                    </div>
+
+                                    <div className={`${styles.formGroup} ${styles.fullWidth}`}>
+                                        <label className={styles.label}>Appliances</label>
+                                        <div className={styles.checkboxGroupHorizontal}>
+                                            {["Fridge", "Stove", "Washer", "Dryer", "Dishwasher"].map((app) => (
+                                                <label key={app} className={styles.checkboxOption}>
+                                                    <input type="checkbox" checked={appliances.includes(app)} onChange={(e) => e.target.checked ? setAppliances([...appliances, app]) : setAppliances(appliances.filter(a => a !== app))} />
+                                                    <span>{app}</span>
+                                                </label>
+                                            ))}
+                                        </div>
+                                    </div>
+
+                                    <div className={`${styles.formGroup} ${styles.fullWidth}`}>
+                                        <label className={styles.label}>Outdoor Space</label>
+                                        <div className={styles.checkboxGroupHorizontal}>
+                                            {["Balcony", "Yard", "Deck", "Patio"].map((opt) => (
+                                                <label key={opt} className={styles.checkboxOption}>
+                                                    <input type="checkbox" checked={outdoorSpace.includes(opt)} onChange={(e) => e.target.checked ? setOutdoorSpace([...outdoorSpace, opt]) : setOutdoorSpace(outdoorSpace.filter(o => o !== opt))} />
+                                                    <span>{opt}</span>
+                                                </label>
+                                            ))}
+                                        </div>
+                                    </div>
+
+                                    <div className={`${styles.formGroup} ${styles.fullWidth}`}>
+                                        <label className={styles.label}>Utilities Included</label>
+                                        <div className={styles.checkboxGroupHorizontal}>
+                                            {["Heat", "Water", "Electricity", "Internet"].map((opt) => (
+                                                <label key={opt} className={styles.checkboxOption}>
+                                                    <input type="checkbox" checked={utilities.includes(opt)} onChange={(e) => e.target.checked ? setUtilities([...utilities, opt]) : setUtilities(utilities.filter(u => u !== opt))} />
+                                                    <span>{opt}</span>
+                                                </label>
+                                            ))}
+                                        </div>
+                                    </div>
+
+                                    <div className={`${styles.formGroup} ${styles.fullWidth}`}>
+                                        <label className={styles.label}>Accessibility</label>
+                                        <div className={styles.checkboxGroupHorizontal}>
+                                            {["Elevator", "Ramp", "Wheelchair Accessible"].map((opt) => (
+                                                <label key={opt} className={styles.checkboxOption}>
+                                                    <input type="checkbox" checked={accessibility.includes(opt)} onChange={(e) => e.target.checked ? setAccessibility([...accessibility, opt]) : setAccessibility(accessibility.filter(a => a !== opt))} />
+                                                    <span>{opt}</span>
+                                                </label>
+                                            ))}
+                                        </div>
+                                    </div>
+
+                                    <div className={`${styles.formGroup} ${styles.fullWidth}`}>
+                                        <label className={styles.label}>
+                                            Additional Options (optional)
+                                        </label>
+                                        <div className={styles.checkboxGroupHorizontal}>
+                                            {["Online Application", "Video Chat", "Video Walkthrough"].map((opt) => (
+                                                <label key={opt} className={styles.checkboxOption}>
+                                                    <input
+                                                        type="checkbox"
+                                                        className={styles.checkboxInput}
+                                                        checked={additionalOptions.includes(opt)}
+                                                        onChange={(e) => {
+                                                            if (e.target.checked) setAdditionalOptions([...additionalOptions, opt]);
+                                                            else setAdditionalOptions(additionalOptions.filter(o => o !== opt));
+                                                        }}
+                                                    />
+                                                    <span>{opt}</span>
+                                                </label>
+                                            ))}
+                                        </div>
+                                    </div>
+                                </>
+                            )}
+
+                            {isLandForSale && (
+                                <div className={styles.formGroup}>
+                                    <label className={styles.label}>Size (acres)</label>
+                                    <input type="text" className={styles.input} placeholder="(optional)" value={acres} onChange={(e) => setAcres(e.target.value)} />
+                                </div>
+                            )}
+
+                            {selectedCatId === "jobs" && (
+                                <>
+                                    <div className={`${styles.formGroup} ${styles.fullWidth}`}>
+                                        <label className={styles.label}>Job Offered By</label>
+                                        <div className={styles.radioGroup}>
+                                            <label className={styles.radioOption}>
+                                                <input type="radio" name="jobSaleBy" value="individual" checked={jobOfferedBy === "individual"} onChange={() => setJobOfferedBy("individual")} className={styles.radioInput} />
+                                                <div style={{ display: 'flex', flexDirection: 'column' }}>
+                                                    <strong>Individual - FREE (max 1 standard ad at a time) †</strong>
+                                                </div>
+                                            </label>
+                                            <label className={styles.radioOption}>
+                                                <input type="radio" name="jobSaleBy" value="professional" checked={jobOfferedBy === "professional"} onChange={() => setJobOfferedBy("professional")} className={styles.radioInput} />
+                                                <div style={{ display: 'flex', flexDirection: 'column' }}>
+                                                    <strong>Professional Employer</strong>
+                                                    <span style={{ fontSize: '0.8rem', color: '#64748b' }}>A listing fee applies in this category. Includes company logos, taglines & company listing page.</span>
+                                                </div>
+                                            </label>
+                                        </div>
+                                    </div>
+
+                                    <div className={`${styles.formGroup} ${styles.fullWidth}`}>
+                                        <label className={styles.label}>Company (optional)</label>
+                                        <input type="text" className={styles.input} value={companyName} onChange={(e) => setCompanyName(e.target.value)} />
+                                    </div>
+
+                                    <div className={styles.formGroup}>
+                                        <label className={styles.label}>Job Type</label>
+                                        <select className={styles.select} value={jobType} onChange={(e) => setJobType(e.target.value)}>
+                                            <option value="">- Select -</option>
+                                            <option value="full-time">Full-time</option>
+                                            <option value="part-time">Part-time</option>
+                                            <option value="contract">Contract</option>
+                                            <option value="temporary">Temporary</option>
+                                            <option value="internship">Internship</option>
+                                            <option value="volunteer">Volunteer</option>
+                                        </select>
+                                    </div>
+
+                                    <div style={{ display: 'flex', gap: '1rem' }}>
+                                        <div className={`${styles.formGroup} ${styles.fullWidth}`}>
+                                            <label className={styles.label}>Salary From</label>
+                                            <div className={styles.priceInputWrapper}>
+                                                <span className={styles.currencySymbol}>$</span>
+                                                <input
+                                                    type="text"
+                                                    className={styles.input}
+                                                    value={salaryFrom}
+                                                    onChange={(e) => setSalaryFrom(e.target.value)}
+                                                    placeholder="Min"
+                                                />
+                                            </div>
+                                        </div>
+
+                                        <div className={`${styles.formGroup} ${styles.fullWidth}`}>
+                                            <label className={styles.label}>Salary To</label>
+                                            <div className={styles.priceInputWrapper}>
+                                                <span className={styles.currencySymbol}>$</span>
+                                                <input
+                                                    type="text"
+                                                    className={styles.input}
+                                                    value={salaryTo}
+                                                    onChange={(e) => setSalaryTo(e.target.value)}
+                                                    placeholder="Max"
+                                                />
+                                            </div>
+                                        </div>
+                                    </div>
+                                </>
+                            )}
+
+                            {selectedCatId === "events" && (
+                                <>
+                                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', width: '100%' }}>
+                                        <div className={styles.formGroup}>
+                                            <label className={styles.label}>Event Start Date *</label>
+                                            <input
+                                                type="date"
+                                                className={styles.input}
+                                                value={eventStartDate}
+                                                onChange={(e) => setEventStartDate(e.target.value)}
+                                                required
+                                            />
+                                        </div>
+
+                                        <div className={styles.formGroup}>
+                                            <label className={styles.label}>Start Time *</label>
+                                            <input
+                                                type="time"
+                                                className={styles.input}
+                                                value={eventStartTime}
+                                                onChange={(e) => setEventStartTime(e.target.value)}
+                                                required
+                                            />
+                                        </div>
+                                    </div>
+
+                                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', width: '100%' }}>
+                                        <div className={styles.formGroup}>
+                                            <label className={styles.label}>Event End Date *</label>
+                                            <input
+                                                type="date"
+                                                className={styles.input}
+                                                value={eventEndDate}
+                                                onChange={(e) => setEventEndDate(e.target.value)}
+                                                required
+                                            />
+                                        </div>
+
+                                        <div className={styles.formGroup}>
+                                            <label className={styles.label}>End Time *</label>
+                                            <input
+                                                type="time"
+                                                className={styles.input}
+                                                value={eventEndTime}
+                                                onChange={(e) => setEventEndTime(e.target.value)}
+                                                required
+                                            />
+                                        </div>
+                                    </div>
+
+                                    <div className={styles.formGroup}>
+                                        <label className={styles.label}>Venue Name *</label>
+                                        <input
+                                            type="text"
+                                            className={styles.input}
+                                            placeholder="e.g. Community Center, Hall A"
+                                            value={venueName}
+                                            onChange={(e) => setVenueName(e.target.value)}
+                                            required
+                                        />
+                                    </div>
+
+                                    <div className={styles.formGroup}>
+                                        <label className={styles.label}>Organizer Name *</label>
+                                        <input
+                                            type="text"
+                                            className={styles.input}
+                                            placeholder="Enter organizer name"
+                                            value={organizerName}
+                                            onChange={(e) => setOrganizerName(e.target.value)}
+                                            required
+                                        />
+                                    </div>
+                                </>
+                            )}
+
+                            <div className={`${styles.formGroup} ${styles.fullWidth}`}>
+                                <label className={styles.label}>Ad title</label>
+                                <input type="text" className={styles.input} value={adTitle} onChange={(e) => setAdTitle(e.target.value)} />
+                            </div>
+
+                            <div className={`${styles.formGroup} ${styles.fullWidth}`}>
+                                <label className={styles.label}>Description</label>
+                                <textarea className={styles.textarea} style={{ minHeight: '150px' }} value={description} onChange={(e) => setDescription(e.target.value)}></textarea>
+                            </div>
+
+                            <div className={`${styles.formGroup} ${styles.fullWidth}`}>
+                                <label className={styles.label}>Tags (optional)</label>
+                                <div className={styles.tagInputWrapper}>
+                                    <input
+                                        type="text"
+                                        className={styles.input}
+                                        placeholder="Enter tags (e.g. car, sedan, cheap)"
+                                        value={tagInput}
+                                        onChange={(e) => setTagInput(e.target.value)}
+                                        onKeyDown={(e) => {
+                                            if (e.key === "Enter") {
+                                                e.preventDefault();
+                                                handleAddTag();
+                                            }
+                                        }}
+                                    />
+                                    <button
+                                        type="button"
+                                        className={styles.addTagBtn}
+                                        onClick={(e) => {
+                                            e.preventDefault();
+                                            handleAddTag();
+                                        }}
+                                    >
+                                        Add
+                                    </button>
+                                </div>
+                                <span className={styles.instructionText}>
+                                    Tip: Put comma between tags and press Add.
+                                </span>
+                                <div className={styles.tagList}>
+                                    {tags.map((tag, index) => (
+                                        <div key={index} className={styles.tagChip}>
+                                            <span>{tag}</span>
+                                            <button
+                                                type="button"
+                                                className={styles.removeTagBtn}
+                                                onClick={() => setTags(tags.filter((_, i) => i !== index))}
+                                            >
+                                                ×
+                                            </button>
+                                        </div>
+                                    ))}
+                                </div>
+                                <span className={styles.inputSubtext}>Add up to 5 tags to help buyers find your ad.</span>
+                            </div>
                         </div>
+                    </section>
 
-                        <div className={styles.verticalDivider}></div>
+                    <section className={styles.card}>
+                        <div className={styles.stepHeader}>
+                            <div className={styles.stepNumber}>2</div>
+                            <h2>Media</h2>
+                        </div>
+                        <div className={styles.mediaHelpText}>
+                            Include pictures with different angles and details. You can upload a maximum of 30 photos.
+                        </div>
+                        <div className={styles.mediaGrid}>
+                            {imagePreviews.map((url, idx) => (
+                                <div key={idx} className={styles.mediaSlot}>
+                                    <img src={url} alt={`Preview ${idx}`} className={styles.previewImg} />
+                                    <button className={styles.removeImgBtn} onClick={() => removeImage(idx)}>×</button>
+                                </div>
+                            ))}
+                            {imagePreviews.length < 10 && (
+                                <label className={`${styles.mediaSlot} ${styles.mediaSlotEmpty}`}>
+                                    <input
+                                        type="file"
+                                        multiple
+                                        accept="image/*"
+                                        onChange={handleImageChange}
+                                        style={{ display: 'none' }}
+                                    />
+                                    <span style={{ fontSize: '1.5rem', color: '#cbd5e1' }}>+</span>
+                                </label>
+                            )}
+                        </div>
+                        <button
+                            className={styles.promoMainBtn}
+                            style={{ width: 'auto', padding: '10px 24px', marginTop: '1.5rem' }}
+                            onClick={() => document.querySelector<HTMLInputElement>('input[type="file"]')?.click()}
+                        >
+                            Select Images
+                        </button>
 
-                        <div className={styles.formColumn}>
-                            <h3 className={styles.columnTitle}>Contact Info</h3>
+                        <div className={styles.mediaExtraFields}>
                             <div className={styles.formGroup}>
-                                <label className={styles.label}>Contact Name</label>
+                                <label className={styles.label}>YouTube Video (optional)</label>
                                 <input
                                     type="text"
                                     className={styles.input}
-                                    value={contactName}
-                                    onChange={(e) => setContactName(e.target.value)}
+                                    placeholder="Example: http://www.youtube.com/watch?v=your-video-id"
+                                    value={youtubeVideo}
+                                    onChange={(e) => setYoutubeVideo(e.target.value)}
                                 />
                             </div>
                             <div className={styles.formGroup}>
-                                <label className={styles.label}>Email</label>
-                                <input
-                                    type="email"
-                                    className={styles.input}
-                                    value={email}
-                                    onChange={(e) => setEmail(e.target.value)}
-                                />
-                                <span className={styles.inputSubtext}>Your email address will not be shared with others.</span>
-                            </div>
-                            <div className={styles.formGroup}>
-                                <label className={styles.label}>Phone Number</label>
-                                <input
-                                    type="tel"
-                                    className={styles.input}
-                                    placeholder="(555) 000-0000"
-                                    value={phone}
-                                    onChange={(e) => setPhone(e.target.value)}
-                                />
-                                <span className={styles.inputSubtext}>Your phone number will show up on your Ad.</span>
-                            </div>
-                            <div className={styles.formGroup} style={{ marginTop: '0.5rem' }}>
                                 <label className={styles.checkboxOption}>
                                     <input
                                         type="checkbox"
                                         className={styles.checkboxInput}
-                                        checked={hidePhone}
-                                        onChange={(e) => setHidePhone(e.target.checked)}
+                                        checked={websiteUrlEnabled}
+                                        onChange={(e) => setWebsiteUrlEnabled(e.target.checked)}
                                     />
-                                    <span>Hide phone number on listing</span>
+                                    <span>Link to your website ($9.95)</span>
                                 </label>
-                            </div>
-                        </div>
-                    </div>
-                </section>
-
-                <section className={`${styles.card} ${styles.boostCard}`}>
-                    <div className={styles.stepHeader}>
-                        <div className={styles.stepNumber}>5</div>
-                        <div className={styles.boostHeaderInfo}>
-                            <h2>Boost Your Ad</h2>
-                            <span className={styles.badgePremium}>NEW</span>
-                        </div>
-                    </div>
-                    <div className={styles.boostContent}>
-                        <p className={styles.boostDescription}>
-                            Get up to 10x more views by boosting your ad. Select a plan that fits your needs.
-                        </p>
-                        <div className={styles.formGroup}>
-                            <label className={styles.label}>Select a Boost Plan</label>
-                            <select
-                                className={`${styles.select} ${styles.boostSelect}`}
-                                value={boostPlan}
-                                onChange={(e) => setBoostPlan(e.target.value)}
-                            >
-                                <option value="">No Boost - Free</option>
-                                {premiumPlans.map((plan) => (
-                                    <option key={plan.id} value={plan.id}>
-                                        {plan.label} - ${plan.price}
-                                    </option>
-                                ))}
-                            </select>
-                        </div>
-                        {boostPlan && (
-                            <div className={styles.boostValueProp}>
-                                <div className={styles.valueItem}>
-                                    <span className={styles.valueIcon}>✓</span>
-                                    <span>Featured placement on top of results</span>
-                                </div>
-                                <div className={styles.valueItem}>
-                                    <span className={styles.valueIcon}>✓</span>
-                                    <span>High visibility badge</span>
-                                </div>
-                            </div>
-                        )}
-                    </div>
-                </section>
-
-                {
-                    selectedCatId === "jobs" && (
-                        <>
-                            <section className={styles.card} style={{ borderLeft: '4px solid #ef4444' }}>
-                                <div className={styles.stepHeader} style={{ marginBottom: '1rem', borderBottom: 'none' }}>
-                                    <h2 style={{ fontSize: '1.1rem', color: '#1e293b' }}>Canada Telugu Classifieds Policies</h2>
-                                </div>
-                                <div style={{ fontSize: '0.9rem', color: '#475569', lineHeight: '1.6' }}>
-                                    <p style={{ marginBottom: '1rem' }}>The following content is prohibited from Canada Telugu Classifieds. You will be blocked from Canada Telugu Classifieds for posting:</p>
-                                    <ul style={{ listStyleType: 'disc', paddingLeft: '1.5rem', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-                                        <li>Multi-level or work from home jobs where recruitment of other members is part of the job</li>
-                                        <li>Pyramid schemes or any job that requires upfront or periodic payments</li>
-                                        <li>Jobs that involve sexual activities</li>
-                                        <li>Identical jobs that are posted in multiple categories and/or on multiple Canada Telugu Classifieds sites</li>
-                                    </ul>
-                                </div>
-                            </section>
-
-                            <section className={styles.card}>
-                                <div className={styles.stepHeader} style={{ marginBottom: '1rem', borderBottom: 'none' }}>
-                                    <h2 style={{ fontSize: '1.1rem', color: '#1e293b' }}>Terms and Conditions</h2>
-                                </div>
-                                <label className={styles.checkboxOption} style={{ alignItems: 'flex-start' }}>
+                                {websiteUrlEnabled && (
                                     <input
-                                        type="checkbox"
-                                        className={styles.checkboxInput}
-                                        checked={termsAccepted}
-                                        onChange={(e) => setTermsAccepted(e.target.checked)}
-                                        style={{ marginTop: '4px' }}
+                                        type="text"
+                                        className={styles.input}
+                                        placeholder="Enter your website URL"
+                                        style={{ marginTop: '8px' }}
+                                        value={websiteUrl}
+                                        onChange={(e) => setWebsiteUrl(e.target.value)}
                                     />
-                                    <span style={{ fontSize: '0.9rem', color: '#475569', lineHeight: '1.5' }}>
-                                        By posting your ad, you are agreeing to our <a href="#" style={{ color: '#2563eb', textDecoration: 'underline' }}>terms of use</a>, <a href="#" style={{ color: '#2563eb', textDecoration: 'underline' }}>privacy policy</a> and <a href="#" style={{ color: '#2563eb', textDecoration: 'underline' }}>site policies</a>.
-                                        <br />
-                                        Please do not post duplicate ads.
-                                    </span>
-                                </label>
-                            </section>
-                        </>
-                    )
-                }
+                                )}
+                            </div>
+                        </div>
+                    </section>
 
-                <div className={styles.actions}>
-                    <button
-                        className={styles.btnPri}
-                        onClick={handlePublish}
-                        disabled={isPublishing}
-                    >
-                        {isPublishing ? (listingId ? "🕒 Updating..." : "🕒 Publishing...") : (listingId ? "🚀 Update Your Ad" : "🚀 Post Your Ad Now")}
-                    </button>
+                    {
+                        selectedCatId !== "services" && (
+                            <section className={styles.card}>
+                                <div className={styles.stepHeader}>
+                                    <div className={styles.stepNumber}>3</div>
+                                    <h2>{selectedCatId === "events" ? "Ticket Price" : "Price"}</h2>
+                                </div>
+                                <div className={styles.priceOptions}>
+                                    <label className={styles.radioOption}>
+                                        <input type="radio" name="price" value="amount" checked={priceType === "amount"} onChange={() => setPriceType("amount")} />
+                                        <span className={styles.priceInputWrapper}>
+                                            <span className={styles.currencySymbol}>$</span>
+                                            <input type="text" className={styles.input} style={{ width: '150px' }} disabled={priceType !== "amount"} value={priceAmount} onChange={(e) => setPriceAmount(e.target.value)} />
+                                        </span>
+                                    </label>
+                                    <label className={styles.radioOption}>
+                                        <input type="radio" name="price" value="contact" checked={priceType === "contact"} onChange={() => setPriceType("contact")} />
+                                        <span>Please Contact</span>
+                                    </label>
+                                    <label className={styles.radioOption}>
+                                        <input type="radio" name="price" value="swap" checked={priceType === "swap"} onChange={() => setPriceType("swap")} />
+                                        <span>Swap/Trade</span>
+                                    </label>
+                                </div>
+                            </section>
+                        )
+                    }
+
+                    <section className={styles.card}>
+                        <div className={styles.stepHeader}>
+                            <div className={styles.stepNumber}>4</div>
+                            <h2>Location & Contact</h2>
+                        </div>
+
+                        <div className={styles.locationContactGrid}>
+                            {/* Left Column: Location */}
+                            <div className={styles.formColumn}>
+                                <h3 className={styles.columnTitle}>Location</h3>
+                                <div className={styles.formGroup}>
+                                    <label className={styles.label}>Province/State</label>
+                                    <select
+                                        className={styles.select}
+                                        value={selectedProvinceCode}
+                                        onChange={(e) => setSelectedProvinceCode(e.target.value)}
+                                    >
+                                        {locations.map(loc => (
+                                            <option key={loc.id} value={loc.code}>{loc.name}</option>
+                                        ))}
+                                    </select>
+                                </div>
+                                <div className={styles.formGroup}>
+                                    <label className={styles.label}>City</label>
+                                    <div className={styles.locationInputWrapper}>
+                                        <span className={styles.locationIcon}>📍</span>
+                                        <select
+                                            className={styles.select}
+                                            value={isOtherCity ? "other" : city}
+                                            onChange={(e) => {
+                                                const val = e.target.value;
+                                                if (val === "other") {
+                                                    setIsOtherCity(true);
+                                                    setCity("");
+                                                } else {
+                                                    setIsOtherCity(false);
+                                                    setCity(val);
+                                                }
+                                            }}
+                                        >
+                                            <option value="">Select City</option>
+                                            {(MAJOR_CITIES[selectedProvinceCode] || []).map(c => (
+                                                <option key={c} value={c}>{c}</option>
+                                            ))}
+                                            <option value="other">Other / Not Listed</option>
+                                        </select>
+                                    </div>
+                                    {isOtherCity && (
+                                        <input
+                                            type="text"
+                                            className={`${styles.input} ${styles.mt2}`}
+                                            value={city}
+                                            onChange={(e) => setCity(e.target.value)}
+                                            placeholder="Enter your city"
+                                            autoFocus
+                                        />
+                                    )}
+                                </div>
+                                <div className={styles.formGroup}>
+                                    <label className={styles.label}>Address</label>
+                                    <input
+                                        type="text"
+                                        className={styles.input}
+                                        value={address}
+                                        onChange={(e) => setAddress(e.target.value)}
+                                        placeholder="Enter street address"
+                                    />
+                                </div>
+                                <div className={styles.formGroup}>
+                                    <label className={styles.label}>Postal Code</label>
+                                    <input
+                                        type="text"
+                                        className={styles.input}
+                                        value={postalCode}
+                                        onChange={(e) => setPostalCode(e.target.value)}
+                                        placeholder="A1B 2C3"
+                                    />
+                                </div>
+
+                                {selectedCatId === "events" && (
+                                    <div className={styles.formGroup} style={{ marginTop: '1rem' }}>
+                                        <label className={styles.checkboxOption}>
+                                            <input
+                                                type="checkbox"
+                                                className={styles.checkboxInput}
+                                                checked={hideEventLocation}
+                                                onChange={(e) => setHideEventLocation(e.target.checked)}
+                                            />
+                                            <span>Hide exact location (show only city)</span>
+                                        </label>
+                                    </div>
+                                )}
+
+                                {selectedCatId !== "services" && (
+                                    <>
+                                        <div className={styles.mapPreviewWrapper}>
+                                            {coords ? (
+                                                <img
+                                                    src={`https://api.mapbox.com/styles/v1/mapbox/streets-v11/static/pin-s+2563eb(${coords.lng},${coords.lat})/${coords.lng},${coords.lat},12,0/600x400?access_token=pk.eyJ1IjoiYm9vdHN0cmFwIiwiYSI6ImNrYmt`}
+                                                    alt="Map"
+                                                    className={styles.mapImg}
+                                                />
+                                            ) : (
+                                                <img src="https://api.mapbox.com/styles/v1/mapbox/streets-v11/static/-79.3832,43.6532,12,0/600x400?access_token=pk.eyJ1IjoiYm9vdHN0cmFwIiwiYSI6ImNrYmt" alt="Map" className={styles.mapImg} />
+                                            )}
+                                            <div className={styles.mapOverlay}>
+                                                <button
+                                                    type="button"
+                                                    className={styles.setSpecificLocBtn}
+                                                    onClick={() => setIsMapModalOpen(true)}
+                                                >
+                                                    {coords ? "Update specific location" : "Set specific location"}
+                                                </button>
+                                            </div>
+                                        </div>
+                                        {coords && (
+                                            <p className={styles.coordsLabel}>
+                                                Coordinates: {coords.lat.toFixed(4)}, {coords.lng.toFixed(4)}
+                                            </p>
+                                        )}
+                                    </>
+                                )}
+                            </div>
+
+                            <div className={styles.verticalDivider}></div>
+
+                            <div className={styles.formColumn}>
+                                <h3 className={styles.columnTitle}>Contact Info</h3>
+                                <div className={styles.formGroup}>
+                                    <label className={styles.label}>Contact Name</label>
+                                    <input
+                                        type="text"
+                                        className={styles.input}
+                                        value={contactName}
+                                        onChange={(e) => setContactName(e.target.value)}
+                                    />
+                                </div>
+                                <div className={styles.formGroup}>
+                                    <label className={styles.label}>Email</label>
+                                    <input
+                                        type="email"
+                                        className={styles.input}
+                                        value={email}
+                                        onChange={(e) => setEmail(e.target.value)}
+                                    />
+                                    <span className={styles.inputSubtext}>Your email address will not be shared with others.</span>
+                                </div>
+                                <div className={styles.formGroup}>
+                                    <label className={styles.label}>Phone Number</label>
+                                    <input
+                                        type="tel"
+                                        className={styles.input}
+                                        placeholder="(555) 000-0000"
+                                        value={phone}
+                                        onChange={(e) => setPhone(e.target.value)}
+                                    />
+                                    <span className={styles.inputSubtext}>Your phone number will show up on your Ad.</span>
+                                </div>
+                                <div className={styles.formGroup} style={{ marginTop: '0.5rem' }}>
+                                    <label className={styles.checkboxOption}>
+                                        <input
+                                            type="checkbox"
+                                            className={styles.checkboxInput}
+                                            checked={hidePhone}
+                                            onChange={(e) => setHidePhone(e.target.checked)}
+                                        />
+                                        <span>Hide phone number on listing</span>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    {
+                        !isStorageParking && (
+                            <section className={`${styles.card} ${styles.boostCard}`}>
+                                <div className={styles.stepHeader}>
+                                    <div className={styles.stepNumber}>5</div>
+                                    <div className={styles.boostHeaderInfo}>
+                                        <h2>Boost Your Ad</h2>
+                                    </div>
+                                </div>
+                                <div className={styles.boostContent}>
+                                    <p className={styles.boostDescription}>
+                                        Get up to 10x more views by boosting your ad. Select a plan that fits your needs.
+                                    </p>
+                                    <div className={styles.formGroup}>
+                                        <label className={styles.label}>Select a Boost Plan</label>
+                                        <select
+                                            className={`${styles.select} ${styles.boostSelect}`}
+                                            value={boostPlan}
+                                            onChange={(e) => setBoostPlan(e.target.value)}
+                                        >
+                                            <option value="">No Boost - Free</option>
+                                            {premiumPlans.map((plan) => (
+                                                <option key={plan.id} value={plan.id}>
+                                                    {plan.label} - ${plan.price}
+                                                </option>
+                                            ))}
+                                        </select>
+                                    </div>
+                                    {boostPlan && (
+                                        <div className={styles.boostValueProp}>
+                                            <div className={styles.valueItem}>
+                                                <span className={styles.valueIcon}>✓</span>
+                                                <span>Featured placement on top of results</span>
+                                            </div>
+                                            <div className={styles.valueItem}>
+                                                <span className={styles.valueIcon}>✓</span>
+                                                <span>High visibility badge</span>
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
+                            </section>
+                        )
+                    }
+
+                    {
+                        selectedCatId === "jobs" && (
+                            <>
+                                <section className={styles.card} style={{ borderLeft: '4px solid #ef4444' }}>
+                                    <div className={styles.stepHeader} style={{ marginBottom: '1rem', borderBottom: 'none' }}>
+                                        <h2 style={{ fontSize: '1.1rem', color: '#1e293b' }}>Canada Telugu Classifieds Policies</h2>
+                                    </div>
+                                    <div style={{ fontSize: '0.9rem', color: '#475569', lineHeight: '1.6' }}>
+                                        <p style={{ marginBottom: '1rem' }}>The following content is prohibited from Canada Telugu Classifieds. You will be blocked from Canada Telugu Classifieds for posting:</p>
+                                        <ul style={{ listStyleType: 'disc', paddingLeft: '1.5rem', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+                                            <li>Multi-level or work from home jobs where recruitment of other members is part of the job</li>
+                                            <li>Pyramid schemes or any job that requires upfront or periodic payments</li>
+                                            <li>Jobs that involve sexual activities</li>
+                                            <li>Identical jobs that are posted in multiple categories and/or on multiple Canada Telugu Classifieds sites</li>
+                                        </ul>
+                                    </div>
+                                </section>
+
+                                <section className={styles.card}>
+                                    <div className={styles.stepHeader} style={{ marginBottom: '1rem', borderBottom: 'none' }}>
+                                        <h2 style={{ fontSize: '1.1rem', color: '#1e293b' }}>Terms and Conditions</h2>
+                                    </div>
+                                    <label className={styles.checkboxOption} style={{ alignItems: 'flex-start' }}>
+                                        <input
+                                            type="checkbox"
+                                            className={styles.checkboxInput}
+                                            checked={termsAccepted}
+                                            onChange={(e) => setTermsAccepted(e.target.checked)}
+                                            style={{ marginTop: '4px' }}
+                                        />
+                                        <span style={{ fontSize: '0.9rem', color: '#475569', lineHeight: '1.5' }}>
+                                            By posting your ad, you are agreeing to our <a href="#" style={{ color: '#2563eb', textDecoration: 'underline' }}>terms of use</a>, <a href="#" style={{ color: '#2563eb', textDecoration: 'underline' }}>privacy policy</a> and <a href="#" style={{ color: '#2563eb', textDecoration: 'underline' }}>site policies</a>.
+                                            <br />
+                                            Please do not post duplicate ads.
+                                        </span>
+                                    </label>
+                                </section>
+                            </>
+                        )
+                    }
+
+
+                    <div className={styles.actions}>
+                        <button
+                            className={styles.btnPri}
+                            onClick={handlePublish}
+                            disabled={isPublishing}
+                        >
+                            {isPublishing ? (listingId ? "🕒 Updating..." : "🕒 Publishing...") : (listingId ? "🚀 Update Your Ad" : "🚀 Post Your Ad Now")}
+                        </button>
+                    </div>
                 </div>
-            </div >
-        </div >
-    );
+            </div>
+        );
+    };
 
     return (
         <main className={styles.page}>

@@ -101,6 +101,10 @@
 }
 
 @media (max-width: 1024px) {
+    .footer {
+        padding: 60px 20px 40px;
+    }
+
     .grid {
         grid-template-columns: 1fr 1fr;
         gap: 40px;
@@ -108,7 +112,28 @@
 }
 
 @media (max-width: 600px) {
+    .footer {
+        padding: 40px 20px 30px;
+        text-align: center;
+    }
+
     .grid {
         grid-template-columns: 1fr;
+        gap: 30px;
+        margin-bottom: 40px;
+    }
+
+    .socials {
+        justify-content: center;
+    }
+
+    .appLinks {
+        align-items: center;
+    }
+
+    .appButton {
+        width: 100%;
+        max-width: 200px;
+        justify-content: center;
     }
 }

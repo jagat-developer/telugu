@@ -18,7 +18,9 @@ export default function AppWrapper({ children }: { children: React.ReactNode }) 
     return (
         <>
             {!hideNavFooter && <Navbar />}
-            {children}
+            <div style={{ paddingTop: hideNavFooter ? 0 : '100px', minHeight: '100vh' }}>
+                {children}
+            </div>
             {!hideNavFooter && <Footer />}
             <Dialog {...dialog} onConfirm={dialog.onConfirm} onCancel={dialog.onCancel} />
             <Toast {...toast} onClose={closeToast} />

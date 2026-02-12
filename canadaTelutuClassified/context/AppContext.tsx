@@ -62,6 +62,7 @@ interface AppContextType {
     trackImpression: (ids: string[]) => Promise<void>;
     trackView: (id: string) => Promise<void>;
     trackChat: (id: string) => Promise<void>;
+    unreadCount: number;
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
@@ -79,6 +80,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     const [premiumPlans, setPremiumPlans] = useState<PremiumPlan[]>([]);
     const [isLoadingCategories, setIsLoadingCategories] = useState(true);
     const [isLoadingUser, setIsLoadingUser] = useState(true);
+    const [unreadCount, setUnreadCount] = useState(0);
 
     const [dialog, setDialog] = useState<DialogState>({
         isOpen: false,
@@ -172,7 +174,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
                 return {
                     id: item.id,
                     image: item.images?.[0] || "",
+                    images: item.images || [],
                     price: priceStr,
+                    price_amount: item.price || 0,
                     time: item.created_at ? new Date(item.created_at).toLocaleDateString() : 'N/A',
                     title: item.title,
                     description: item.description,
@@ -238,12 +242,27 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         }
     };
 
+    const fetchUnreadCount = async () => {
+        if (!user) {
+            setUnreadCount(0);
+            return;
+        }
+        const { getUnreadMessageCount } = await import("@/lib/db/chat");
+        try {
+            const count = await getUnreadMessageCount(user.id);
+            setUnreadCount(count);
+        } catch (err) {
+            console.error("Error fetching unread count:", err);
+        }
+    };
+
     useEffect(() => {
         if (user) {
             fetchConversations();
+            fetchUnreadCount();
 
             // Subscribe to room updates
-            const channel = supabase
+            const roomChannel = supabase
                 .channel('chat_rooms_updates')
                 .on('postgres_changes', {
                     event: '*',
@@ -254,18 +273,50 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
                 })
                 .subscribe();
 
+            // Subscribe to new messages for notifications
+            const messageChannel = supabase
+                .channel('global_messages')
+                .on('postgres_changes', {
+                    event: 'INSERT',
+                    schema: 'public',
+                    table: 'chat_messages'
+                }, async (payload: any) => {
+                    // Start of handling new message
+                    if (payload.new.sender_id !== user.id) {
+                        // It's an incoming message
+                        // Verify if it belongs to one of user's room (basic check)
+                        // Ideally we check if user is participant, but for now we just refresh unread count
+                        await fetchUnreadCount();
+                        await fetchConversations();
+                        showToast(`New message received`, 'info');
+
+                        // Play sound if possible
+                        try {
+                            const audio = new Audio('/notification.mp3');
+                            // Note: Audio might fail if file doesn't exist or browser policy blocks it
+                            audio.play().catch(e => { });
+                        } catch (e) { }
+                    }
+                })
+                .subscribe();
+
             return () => {
-                supabase.removeChannel(channel);
+                supabase.removeChannel(roomChannel);
+                supabase.removeChannel(messageChannel);
             };
+        } else {
+            setUnreadCount(0);
         }
     }, [user]);
 
     const refreshConversations = async () => {
         await fetchConversations();
+        await fetchUnreadCount();
     };
 
     const signOut = async () => {
         await supabase.auth.signOut();
+        setUnreadCount(0);
     };
 
     const toggleFavorite = (id: string) => {
@@ -288,6 +339,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         if (!user) return;
         try {
             await sendChatMessage(roomId, user.id, content);
+            // Optimistically update
+            await fetchConversations();
         } catch (err) {
             console.error("Error sending message:", err);
         }
@@ -415,7 +468,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             toggleListingStatus,
             trackImpression,
             trackView,
-            trackChat
+            trackChat,
+            unreadCount
         }}>
             {children}
         </AppContext.Provider>

@@ -26,7 +26,6 @@
     padding: 12px 20px;
     flex: 1;
     position: relative;
-    /* Added for dropdown */
 }
 
 .icon {
@@ -141,7 +140,12 @@
     color: #1e293b;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 768px) {
+    .searchContainer {
+        padding: 15px;
+        margin-bottom: 20px;
+    }
+
     .searchBox {
         flex-direction: column;
     }
@@ -149,17 +153,27 @@
     .mainInput {
         width: 100%;
         border-bottom: 1px solid #f1f5f9;
-        position: relative;
+        padding: 10px 15px;
     }
 
     .searchBtn {
         width: 100%;
         height: 48px;
+        padding: 0;
     }
 
     .popularTags {
         flex-direction: column;
         align-items: flex-start;
         gap: 8px;
+    }
+
+    .tagsList {
+        gap: 6px;
+    }
+
+    .tag {
+        font-size: 0.75rem;
+        padding: 3px 10px;
     }
 }

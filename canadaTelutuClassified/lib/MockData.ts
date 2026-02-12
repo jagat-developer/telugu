@@ -1,7 +1,9 @@
 export interface Listing {
     id: string;
     image: string;
+    images?: string[];
     price: string;
+    price_amount: number;
     time: string;
     title: string;
     description?: string | null;

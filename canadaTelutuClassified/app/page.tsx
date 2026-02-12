@@ -10,7 +10,6 @@ export default function Home() {
     <main>
       <Hero />
       <CategoryShortcuts />
-      <FeaturedListings />
       <MainFeed />
     </main>
   );
