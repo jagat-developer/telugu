@@ -63,15 +63,11 @@ export default function MainFeed() {
                 <div className={styles.contentHeader}>
                     <h2>Fresh Finds</h2>
                     <div className={styles.topActions}>
-                        <FilterSidebar currentQuery="" />
-                        <div className={styles.sort}>
-                            <span>Sort by:</span>
-                            <select value={sortBy} onChange={(e) => setSortBy(e.target.value)}>
-                                <option value="newest">Newest First</option>
-                                <option value="price-asc">Price: Low to High</option>
-                                <option value="price-desc">Price: High to Low</option>
-                            </select>
-                        </div>
+                        <FilterSidebar
+                            currentQuery=""
+                            sortBy={sortBy}
+                            onSortChange={setSortBy}
+                        />
                     </div>
                 </div>
 

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useAppContext } from "@/context/AppContext";
 import styles from "./Footer.module.css";
 import { FaYoutube, FaXTwitter, FaInstagram, FaFacebook } from "react-icons/fa6";
@@ -8,6 +9,29 @@ import { FaYoutube, FaXTwitter, FaInstagram, FaFacebook } from "react-icons/fa6"
 
 export default function Footer() {
     const { categories } = useAppContext();
+    const pathname = usePathname();
+    const isHome = pathname === "/";
+
+    if (!isHome) {
+        return (
+            <footer className={styles.footerMinimized}>
+                <div className="container">
+                    <div className={styles.minimizedContent}>
+                        <div className={styles.followSection}>
+                            <span className={styles.followLabel}>Follow Us</span>
+                            <div className={styles.minimizedSocials}>
+                                <Link href="https://youtube.com" target="_blank" className={styles.socialIcon}><FaYoutube /></Link>
+                                <Link href="https://twitter.com" target="_blank" className={styles.socialIcon}><FaXTwitter /></Link>
+                                <Link href="https://instagram.com" target="_blank" className={styles.socialIcon}><FaInstagram /></Link>
+                                <Link href="https://facebook.com" target="_blank" className={styles.socialIcon}><FaFacebook /></Link>
+                            </div>
+                        </div>
+                        <p className={styles.copyright}>© {new Date().getFullYear()} Canada Telugu Classifieds. All rights reserved.</p>
+                    </div>
+                </div>
+            </footer>
+        );
+    }
 
     return (
         <footer className={styles.footer}>

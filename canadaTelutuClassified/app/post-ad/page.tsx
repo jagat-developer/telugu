@@ -717,17 +717,16 @@ function PostAdContent() {
 
             {selectedCatId && !isModalOpen && selectedSubCatLabel && (
                 <div className={styles.selectionSummary}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                        <span style={{ color: '#64748b' }}>Selected:</span>
-                        <strong>{currentCategory?.label} › {selectedSubCatLabel} {selectedSubItemLabel ? `› ${selectedSubItemLabel}` : ""}</strong>
+                    <div className={styles.selectionInfo}>
+                        <span className={styles.selectionLabel}>Selected:</span>
+                        <strong className={styles.selectionText}>{currentCategory?.label} › {selectedSubCatLabel} {selectedSubItemLabel ? `› ${selectedSubItemLabel}` : ""}</strong>
                     </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+                    <div className={styles.selectionActions}>
                         <button className={styles.changeBtn} onClick={() => setIsModalOpen(true)}>Change</button>
                         {isCategorySelectionComplete && (
                             <button
-                                className="btn-ghost btn-ghost-primary"
+                                className={styles.continueBtn}
                                 onClick={() => setPhase("details")}
-                                style={{ padding: '8px 16px', fontSize: '0.9rem' }}
                             >
                                 Continue →
                             </button>
@@ -757,11 +756,11 @@ function PostAdContent() {
 
                         <div className={styles.formGrid}>
                             <div className={`${styles.formGroup} ${styles.fullWidth}`}>
-                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem', background: '#f8fafc', padding: '12px 16px', borderRadius: '4px', border: '1px solid #e2e8f0' }}>
-                                    <div style={{ fontSize: '0.9rem', color: '#475569' }}>
+                                <div className={styles.phase2Summary}>
+                                    <div className={styles.phase2Info}>
                                         <strong>Category:</strong> {currentCategory?.label} &gt; {selectedSubCatLabel} {selectedSubItemLabel && `> ${selectedSubItemLabel}`}
                                     </div>
-                                    <button className={styles.btnSec} style={{ padding: '4px 12px', fontSize: '0.8rem' }} onClick={() => setPhase("category")}>Change category</button>
+                                    <button className={styles.phase2ChangeBtn} onClick={() => setPhase("category")}>Change category</button>
                                 </div>
                             </div>
 
