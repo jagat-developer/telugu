@@ -286,3 +286,23 @@
 .dash {
     color: #adb5bd;
 }
+
+@media (max-width: 768px) {
+    .filterContainer {
+        margin-bottom: 16px;
+    }
+
+    .toggleText {
+        display: none;
+    }
+
+    .filterToggle {
+        padding: 8px 12px;
+        gap: 6px;
+    }
+
+    .dropdownContent {
+        width: calc(100vw - 40px);
+        max-width: 320px;
+    }
+}

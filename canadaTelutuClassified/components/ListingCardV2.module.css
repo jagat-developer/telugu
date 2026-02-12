@@ -169,11 +169,44 @@
 }
 
 @media (max-width: 640px) {
+    .content {
+        padding: 12px;
+    }
+
     .price {
         font-size: 1rem;
     }
 
     .title {
-        font-size: 0.95rem;
+        font-size: 0.85rem;
+        height: 2.6em;
+        margin-bottom: 4px;
+    }
+
+    .description {
+        display: none;
+        /* Hide description in 2-column mobile view to save space */
+    }
+
+    .badge {
+        top: 8px;
+        left: 8px;
+        padding: 2px 6px;
+        font-size: 0.6rem;
+    }
+
+    .favoriteBtn {
+        top: 8px;
+        right: 8px;
+        width: 28px;
+        height: 28px;
+    }
+
+    .footer {
+        padding-top: 8px;
+    }
+
+    .location {
+        font-size: 0.7rem;
     }
 }
