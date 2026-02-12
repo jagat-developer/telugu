@@ -194,6 +194,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
                     views_count: item.views_count ?? 0,
                     impressions_count: item.impressions_count ?? 0,
                     chats_count: item.chats_count ?? 0,
+                    created_at: item.created_at,
                     boost_expires_at: item.boost_expires_at || null,
                     seller: {
                         id: item.user_id || undefined,

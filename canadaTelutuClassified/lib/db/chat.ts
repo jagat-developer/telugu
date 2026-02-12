@@ -14,7 +14,12 @@ export type ChatRoom = Database['public']['Tables']['chat_rooms']['Row'] & {
     } | null;
 };
 
-export type ChatMessage = Database['public']['Tables']['chat_messages']['Row'];
+export type ChatMessage = Database['public']['Tables']['chat_messages']['Row'] & {
+    message_type: 'text' | 'image' | 'file';
+    file_url?: string | null;
+    file_name?: string | null;
+    file_size?: number | null;
+};
 
 export async function getOrCreateChatRoom(listingId: string, buyerId: string, sellerId: string) {
     if (buyerId === sellerId) {
@@ -116,25 +121,48 @@ export async function getChatRooms(userId: string): Promise<ChatRoom[]> {
     });
 }
 
-export async function getChatMessages(roomId: string): Promise<ChatMessage[]> {
-    const { data, error } = await supabase
+export async function getChatMessages(roomId: string, limit = 50, before?: string): Promise<ChatMessage[]> {
+    let query = supabase
         .from('chat_messages')
         .select('*')
         .eq('room_id', roomId)
-        .order('created_at', { ascending: true });
+        .order('created_at', { ascending: false })
+        .limit(limit);
+
+    if (before) {
+        query = query.lt('created_at', before);
+    }
+
+    const { data, error } = await query;
 
     if (error) throw error;
-    return data;
+
+    // Reverse to return in chronological order (oldest to newest)
+    return data ? data.reverse() as ChatMessage[] : [];
 }
 
-export async function sendChatMessage(roomId: string, senderId: string, content: string) {
+export async function sendChatMessage(
+    roomId: string,
+    senderId: string,
+    content: string,
+    attachment?: {
+        type: 'image' | 'file',
+        url: string,
+        name: string,
+        size: number
+    }
+) {
     // Insert message
     const { data: message, error: messageError } = await supabase
         .from('chat_messages')
         .insert({
             room_id: roomId,
             sender_id: senderId,
-            content: content
+            content: content,
+            message_type: attachment?.type || 'text',
+            file_url: attachment?.url,
+            file_name: attachment?.name,
+            file_size: attachment?.size
         })
         .select('*')
         .single();
@@ -142,10 +170,12 @@ export async function sendChatMessage(roomId: string, senderId: string, content:
     if (messageError) throw messageError;
 
     // Update room's last message
+    const lastMsgContent = attachment ? (attachment.type === 'image' ? '📷 Image' : '📎 File') : content;
+
     await supabase
         .from('chat_rooms')
         .update({
-            last_message: content,
+            last_message: lastMsgContent,
             last_message_at: new Date().toISOString()
         })
         .eq('id', roomId);

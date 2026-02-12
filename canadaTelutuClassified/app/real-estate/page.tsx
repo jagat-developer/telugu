@@ -15,17 +15,32 @@ import { findCategoryPath } from "@/lib/categoriesData";
 function RealEstateContent() {
     const { listings } = useAppContext();
     const [currentPage, setCurrentPage] = React.useState(1);
+    const [sortBy, setSortBy] = React.useState('newest');
     const itemsPerPage = 12;
     const searchParams = useSearchParams();
     const query = searchParams.get("q") || "";
 
     const path = findCategoryPath(query);
 
-    const filteredListings = listings.filter(l =>
-        l.title.toLowerCase().includes(query.toLowerCase()) ||
-        (l.description?.toLowerCase().includes(query.toLowerCase()) ?? false) ||
-        l.category.toLowerCase().includes(query.toLowerCase())
-    );
+    const filteredListings = React.useMemo(() => {
+        const filtered = listings.filter(l =>
+            l.title.toLowerCase().includes(query.toLowerCase()) ||
+            (l.description?.toLowerCase().includes(query.toLowerCase()) ?? false) ||
+            l.category.toLowerCase().includes(query.toLowerCase())
+        );
+
+        // Sorting logic
+        return [...filtered].sort((a, b) => {
+            if (sortBy === 'price-asc') return a.price_amount - b.price_amount;
+            if (sortBy === 'price-desc') return b.price_amount - a.price_amount;
+            return new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime();
+        });
+    }, [listings, query, sortBy]);
+
+    // Reset pagination when sort changes
+    React.useEffect(() => {
+        setCurrentPage(1);
+    }, [sortBy]);
 
     const totalPages = Math.ceil(filteredListings.length / itemsPerPage);
     const displayListings = filteredListings.slice(
@@ -72,15 +87,11 @@ function RealEstateContent() {
                         {query && <span> for "{query}"</span>}
                     </div>
                     <div className={styles.controls}>
-                        <FilterSidebar currentQuery={query} />
-                        <div className={styles.sort}>
-                            <span>Sort by:</span>
-                            <select>
-                                <option>Newest First</option>
-                                <option>Price: Low to High</option>
-                                <option>Price: High to Low</option>
-                            </select>
-                        </div>
+                        <FilterSidebar
+                            currentQuery={query}
+                            sortBy={sortBy}
+                            onSortChange={setSortBy}
+                        />
                     </div>
                 </div>
 

@@ -17,6 +17,7 @@ import Fuse from "fuse.js";
 function ListingsContent() {
     const { listings } = useAppContext();
     const [currentPage, setCurrentPage] = React.useState(1);
+    const [sortBy, setSortBy] = React.useState('newest');
     const itemsPerPage = 12;
     const searchParams = useSearchParams();
     const query = searchParams.get("q") || "";
@@ -38,7 +39,7 @@ function ListingsContent() {
             const fuseResults = fuse.search(query);
             results = fuseResults.map(r => r.item);
         }
-        return results.filter(l => {
+        const filtered = results.filter(l => {
             const matchesCategoryPath = path ? (
                 (path.category && l.category_id === path.category.id) ||
                 (path.subCategory && l.category.toLowerCase() === path.subCategory.label.toLowerCase()) ||
@@ -53,7 +54,19 @@ function ListingsContent() {
                 (l.province_code && l.province_code.toLowerCase() === locationParam.toLowerCase());
             return matchesCategory && matchesLocation;
         });
-    }, [listings, query, categoryParam, locationParam, path, fuse]);
+
+        // Sorting logic
+        return [...filtered].sort((a, b) => {
+            if (sortBy === 'price-asc') return a.price_amount - b.price_amount;
+            if (sortBy === 'price-desc') return b.price_amount - a.price_amount;
+            return new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime();
+        });
+    }, [listings, query, categoryParam, locationParam, path, fuse, sortBy]);
+
+    // Reset pagination when sort changes
+    React.useEffect(() => {
+        setCurrentPage(1);
+    }, [sortBy]);
 
     const totalPages = Math.ceil(filteredListings.length / itemsPerPage);
     const displayListings = filteredListings.slice(
@@ -107,15 +120,11 @@ function ListingsContent() {
                         {query && <span> for "{query}"</span>}
                     </div>
                     <div className={styles.controls}>
-                        <FilterSidebar currentQuery={query} />
-                        <div className={styles.sort}>
-                            <span>Sort by:</span>
-                            <select>
-                                <option>Newest First</option>
-                                <option>Price: Low to High</option>
-                                <option>Price: High to Low</option>
-                            </select>
-                        </div>
+                        <FilterSidebar
+                            currentQuery={query}
+                            sortBy={sortBy}
+                            onSortChange={setSortBy}
+                        />
                     </div>
                 </div>
 

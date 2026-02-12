@@ -20,6 +20,7 @@ export interface Listing {
     views_count?: number;
     impressions_count?: number;
     chats_count?: number;
+    created_at?: string | null;
     boost_expires_at?: string | null;
     seller?: {
         id?: string;

@@ -19,7 +19,10 @@ function ChatContent() {
     const [messages, setMessages] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
     const [inputValue, setInputValue] = useState("");
+    const [hasMore, setHasMore] = useState(true);
+    const [loadingMore, setLoadingMore] = useState(false);
     const messagesEndRef = useRef<HTMLDivElement>(null);
+    const chatContainerRef = useRef<HTMLDivElement>(null);
 
     const product = listings.find(l => l.id === listingId);
 
@@ -59,7 +62,7 @@ function ChatContent() {
                 } else if (listingId && product?.user_id) {
                     // Create or get room based on listing
                     const result = await getOrCreateChatRoom(listingId, user.id, product.user_id);
-                    // Track chat engagement
+                    // Track engagement
                     const { trackChat } = useAppContext();
                     trackChat(listingId);
 
@@ -70,8 +73,11 @@ function ChatContent() {
 
                 if (activeRoom) {
                     setRoom(activeRoom);
-                    const msgs = await getChatMessages(activeRoom.id);
+                    const msgs = await getChatMessages(activeRoom.id, 50);
                     setMessages(msgs);
+                    setHasMore(msgs.length === 50);
+                    // Scroll to bottom on initial load
+                    setTimeout(scrollToBottom, 100);
                 }
             } catch (err) {
                 console.error("Chat setup error:", JSON.stringify(err, null, 2));
@@ -95,7 +101,12 @@ function ChatContent() {
                 table: 'chat_messages',
                 filter: `room_id=eq.${room.id}`
             }, (payload: any) => {
-                setMessages(prev => [...prev, payload.new]);
+                setMessages(prev => {
+                    // Only add if not already present (deduping)
+                    if (prev.some(m => m.id === payload.new.id)) return prev;
+                    setTimeout(scrollToBottom, 50);
+                    return [...prev, payload.new];
+                });
             })
             .subscribe();
 
@@ -108,16 +119,126 @@ function ChatContent() {
         messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
     };
 
-    useEffect(() => {
-        scrollToBottom();
-    }, [messages]);
+    const loadMoreMessages = async () => {
+        if (loadingMore || !hasMore || messages.length === 0) return;
+
+        setLoadingMore(true);
+        // Save current scroll height to maintain position
+        const container = chatContainerRef.current;
+        const previousHeight = container?.scrollHeight || 0;
+        const previousTop = container?.scrollTop || 0;
+
+        try {
+            const { getChatMessages } = await import("@/lib/db/chat");
+            const oldestMsg = messages[0];
+            const olderMsgs = await getChatMessages(room.id, 50, oldestMsg.created_at);
+
+            if (olderMsgs.length < 50) {
+                setHasMore(false);
+            }
+
+            setMessages(prev => [...olderMsgs, ...prev]);
+
+            // Restore scroll position
+            requestAnimationFrame(() => {
+                if (container) {
+                    const newHeight = container.scrollHeight;
+                    container.scrollTop = newHeight - previousHeight + previousTop;
+                }
+            });
+
+        } catch (error) {
+            console.error("Failed to load more messages", error);
+        } finally {
+            setLoadingMore(false);
+        }
+    };
+
+    const [uploading, setUploading] = useState(false);
+    const fileInputRef = useRef<HTMLInputElement>(null);
+
+    const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+        if (!file || !room?.id || !user) return;
+
+        // Reset input
+        e.target.value = '';
+
+        try {
+            setUploading(true);
+
+            let fileToUpload = file;
+            const isImage = file.type.startsWith('image/');
+
+            if (isImage) {
+                // Dynamic import to avoid SSR issues
+                const imageCompression = (await import('browser-image-compression')).default;
+
+                const options = {
+                    maxSizeMB: 1,
+                    maxWidthOrHeight: 1920,
+                    useWebWorker: true
+                };
+
+                try {
+                    fileToUpload = await imageCompression(file, options);
+                } catch (error) {
+                    console.error("Compression failed, uploading original file:", error);
+                }
+            } else {
+                // Validate size for non-images (2MB)
+                if (file.size > 2 * 1024 * 1024) {
+                    alert("File size must be less than 2MB");
+                    setUploading(false);
+                    return;
+                }
+            }
+
+            const fileExt = fileToUpload.name.split('.').pop() || 'jpg';
+            const fileName = `${Date.now()}_${Math.random().toString(36).substr(2, 9)}.${fileExt}`;
+            const filePath = `${room.id}/${fileName}`;
+
+            // Upload to Supabase Storage
+            const { error: uploadError } = await supabase.storage
+                .from('chat-attachments')
+                .upload(filePath, fileToUpload);
+
+            if (uploadError) throw uploadError;
+
+            // Get Public URL
+            const { data: { publicUrl } } = supabase.storage
+                .from('chat-attachments')
+                .getPublicUrl(filePath);
+
+            const type = isImage ? 'image' : 'file';
+
+            // Send message with attachment
+            const { sendChatMessage } = await import("@/lib/db/chat");
+            await sendChatMessage(room.id, user.id, "", {
+                type,
+                url: publicUrl,
+                name: file.name, // Use original name for display
+                size: fileToUpload.size
+            });
+
+            setTimeout(scrollToBottom, 100);
+
+        } catch (error) {
+            console.error("Error uploading file:", error);
+            alert("Failed to upload file");
+        } finally {
+            setUploading(false);
+        }
+    };
 
     const handleSend = async (e: React.FormEvent) => {
         e.preventDefault();
-        if (inputValue.trim() && room?.id) {
+        if (inputValue.trim() && room?.id && user) {
             const content = inputValue.trim();
             setInputValue("");
-            await sendMessage(room.id, content);
+            const { sendChatMessage } = await import("@/lib/db/chat");
+            await sendChatMessage(room.id, user.id, content);
+            setTimeout(scrollToBottom, 100);
         }
     };
 
@@ -209,7 +330,20 @@ function ChatContent() {
                         </div>
                     </header>
 
-                    <div className={styles.chatMessages}>
+                    <div className={styles.chatMessages} ref={chatContainerRef}>
+                        {hasMore && (
+                            <div style={{ textAlign: 'center', padding: '10px' }}>
+                                <button
+                                    onClick={loadMoreMessages}
+                                    className="btn-ghost"
+                                    disabled={loadingMore}
+                                    style={{ fontSize: '0.8rem', padding: '6px 12px' }}
+                                >
+                                    {loadingMore ? 'Loading...' : 'Load Previous Messages'}
+                                </button>
+                            </div>
+                        )}
+
                         {messages.length === 0 && (
                             <div className={`${styles.messageBubble} ${styles.messageLeft}`}>
                                 <span>Hello! I am interested in "{listingInfo?.title}". Is it still available?</span>
@@ -220,9 +354,30 @@ function ChatContent() {
                         {messages.map((msg) => (
                             <div
                                 key={msg.id}
-                                className={`${styles.messageBubble} ${msg.sender_id === user.id ? styles.messageRight : styles.messageLeft}`}
+                                className={`${styles.messageBubble} ${msg.sender_id === user?.id ? styles.messageRight : styles.messageLeft}`}
                             >
-                                <span>{msg.content}</span>
+                                {msg.message_type === 'image' ? (
+                                    <div className={styles.messageImageWrapper}>
+                                        <img
+                                            src={msg.file_url}
+                                            alt="Attachment"
+                                            className={styles.messageImage}
+                                            onClick={() => window.open(msg.file_url, '_blank')}
+                                        />
+                                    </div>
+                                ) : msg.message_type === 'file' ? (
+                                    <a href={msg.file_url} target="_blank" rel="noopener noreferrer" className={styles.messageFile}>
+                                        <div className={styles.fileIcon}>📄</div>
+                                        <div className={styles.fileInfo}>
+                                            <span className={styles.fileName}>{msg.file_name}</span>
+                                            <span className={styles.fileSize}>
+                                                {msg.file_size ? (msg.file_size / 1024).toFixed(1) + ' KB' : ''}
+                                            </span>
+                                        </div>
+                                    </a>
+                                ) : (
+                                    <span>{msg.content}</span>
+                                )}
                                 <span className={styles.messageTime}>
                                     {new Date(msg.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                                 </span>
@@ -232,6 +387,24 @@ function ChatContent() {
                     </div>
 
                     <form className={styles.chatInputArea} onSubmit={handleSend}>
+                        <input
+                            type="file"
+                            ref={fileInputRef}
+                            onChange={handleFileSelect}
+                            style={{ display: 'none' }}
+                            accept="image/*,.pdf,.doc,.docx,.txt"
+                        />
+                        <button
+                            type="button"
+                            className={styles.attachBtn}
+                            onClick={() => fileInputRef.current?.click()}
+                            disabled={uploading}
+                            title="Attach file (max 2MB)"
+                        >
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" className={styles.attachIcon}>
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13" />
+                            </svg>
+                        </button>
                         <div className={styles.inputWrapper}>
                             <input
                                 type="text"
@@ -242,10 +415,14 @@ function ChatContent() {
                                 autoFocus
                             />
                         </div>
-                        <button type="submit" className={styles.sendBtn} disabled={!inputValue.trim()}>
-                            <svg viewBox="0 0 24 24" className={styles.sendIcon} fill="currentColor">
-                                <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z" />
-                            </svg>
+                        <button type="submit" className={styles.sendBtn} disabled={!inputValue.trim() && !uploading}>
+                            {uploading ? (
+                                <div className="spinner-small"></div>
+                            ) : (
+                                <svg viewBox="0 0 24 24" className={styles.sendIcon} fill="currentColor">
+                                    <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z" />
+                                </svg>
+                            )}
                         </button>
                     </form>
                 </main>
