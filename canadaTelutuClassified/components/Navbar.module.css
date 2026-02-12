@@ -284,6 +284,63 @@
     }
 }
 
+/* Search Suggestions Dropdown */
+.suggestionsDropdown {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    width: 100%;
+    background: white;
+    border-radius: 8px;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+    z-index: 1001;
+    margin-top: 8px;
+    overflow: hidden;
+    text-align: left;
+    max-height: 400px;
+    overflow-y: auto;
+    border: 1px solid #e2e8f0;
+}
+
+.suggestionGroup {
+    padding: 8px 0;
+}
+
+.suggestionHeader {
+    padding: 8px 16px;
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    color: #94a3b8;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+}
+
+.suggestionItem {
+    padding: 12px 16px;
+    cursor: pointer;
+    font-size: 0.9rem;
+    color: #1e293b;
+    transition: background 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.suggestionItem:hover {
+    background: #f8fafc;
+    color: var(--primary);
+}
+
+@media (max-width: 768px) {
+    .suggestionsDropdown {
+        position: static;
+        box-shadow: none;
+        border: none;
+        max-height: none;
+        margin-top: 0;
+    }
+}
+
 @media (max-width: 768px) {
     .navbar {
         height: 60px;
