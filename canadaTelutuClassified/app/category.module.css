@@ -28,9 +28,7 @@
 }
 
 .layout {
-    display: grid;
-    grid-template-columns: 280px 1fr;
-    gap: 32px;
+    display: block;
     margin-bottom: 60px;
 }
 
@@ -92,9 +90,6 @@
         gap: 20px;
     }
 
-    .sidebar {
-        display: none;
-    }
 }
 
 @media (max-width: 768px) {

@@ -60,56 +60,46 @@ export default function MainFeed() {
     return (
         <section className={styles.section}>
             <div className="container">
-                <div className={styles.layout}>
-                    {/* Sidebar */}
-                    <div className={styles.sidebar}>
-                        <FilterSidebar />
-                        <div className={styles.adPlaceholder} style={{ marginTop: '20px' }}>
-                            Advertisement
+                <div className={styles.contentHeader}>
+                    <h2>Fresh Finds</h2>
+                    <div className={styles.topActions}>
+                        <FilterSidebar currentQuery="" />
+                        <div className={styles.sort}>
+                            <span>Sort by:</span>
+                            <select value={sortBy} onChange={(e) => setSortBy(e.target.value)}>
+                                <option value="newest">Newest First</option>
+                                <option value="price-asc">Price: Low to High</option>
+                                <option value="price-desc">Price: High to Low</option>
+                            </select>
                         </div>
-                    </div>
-
-                    {/* Main Grid */}
-                    <div className={styles.mainContent}>
-                        <div className={styles.contentHeader}>
-                            <h2>Fresh Finds</h2>
-                            <div className={styles.sort}>
-                                <span>Sort by:</span>
-                                <select value={sortBy} onChange={(e) => setSortBy(e.target.value)}>
-                                    <option value="newest">Newest First</option>
-                                    <option value="price-asc">Price: Low to High</option>
-                                    <option value="price-desc">Price: High to Low</option>
-                                </select>
-                            </div>
-                        </div>
-
-                        {displayListings.length > 0 ? (
-                            <>
-                                <div className={styles.grid}>
-                                    {displayListings.map((item) => (
-                                        <ListingCardV2 key={item.id} {...item} />
-                                    ))}
-                                </div>
-
-                                {currentPage < totalPages && (
-                                    <div className={styles.loadMoreWrapper}>
-                                        <button
-                                            className={styles.loadMoreBtn}
-                                            onClick={() => setCurrentPage(prev => prev + 1)}
-                                        >
-                                            Load More Listings
-                                        </button>
-                                    </div>
-                                )}
-                            </>
-                        ) : (
-                            <div className={styles.noResults}>
-                                <div className={styles.noResultsIcon}>🔍</div>
-                                <h3>No listings found</h3>
-                            </div>
-                        )}
                     </div>
                 </div>
+
+                {displayListings.length > 0 ? (
+                    <>
+                        <div className={styles.grid}>
+                            {displayListings.map((item) => (
+                                <ListingCardV2 key={item.id} {...item} />
+                            ))}
+                        </div>
+
+                        {currentPage < totalPages && (
+                            <div className={styles.loadMoreWrapper}>
+                                <button
+                                    className={styles.loadMoreBtn}
+                                    onClick={() => setCurrentPage(prev => prev + 1)}
+                                >
+                                    Load More Listings
+                                </button>
+                            </div>
+                        )}
+                    </>
+                ) : (
+                    <div className={styles.noResults}>
+                        <div className={styles.noResultsIcon}>🔍</div>
+                        <h3>No listings found</h3>
+                    </div>
+                )}
             </div>
         </section>
     );
