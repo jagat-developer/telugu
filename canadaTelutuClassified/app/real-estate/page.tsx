@@ -14,6 +14,8 @@ import { findCategoryPath } from "@/lib/categoriesData";
 // this is REAL Estate page
 function RealEstateContent() {
     const { listings } = useAppContext();
+    const [currentPage, setCurrentPage] = React.useState(1);
+    const itemsPerPage = 12;
     const searchParams = useSearchParams();
     const query = searchParams.get("q") || "";
 
@@ -23,6 +25,12 @@ function RealEstateContent() {
         l.title.toLowerCase().includes(query.toLowerCase()) ||
         (l.description?.toLowerCase().includes(query.toLowerCase()) ?? false) ||
         l.category.toLowerCase().includes(query.toLowerCase())
+    );
+
+    const totalPages = Math.ceil(filteredListings.length / itemsPerPage);
+    const displayListings = filteredListings.slice(
+        (currentPage - 1) * itemsPerPage,
+        currentPage * itemsPerPage
     );
 
     return (
@@ -91,7 +99,7 @@ function RealEstateContent() {
                     </div>
 
                     <div className={styles.grid}>
-                        {filteredListings.map((item) => (
+                        {displayListings.map((item) => (
                             <ListingCardV2 key={item.id} {...item} />
                         ))}
                         {filteredListings.length === 0 && (
@@ -102,7 +110,12 @@ function RealEstateContent() {
                         )}
                     </div>
 
-                    <Pagination />
+                    <Pagination
+                        totalItems={filteredListings.length}
+                        itemsPerPage={itemsPerPage}
+                        currentPage={currentPage}
+                        onPageChange={setCurrentPage}
+                    />
                 </div>
             </div>
         </main>
