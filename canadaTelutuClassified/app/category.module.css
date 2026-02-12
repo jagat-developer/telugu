@@ -2,8 +2,6 @@
     max-width: 1300px;
     margin: 0 auto;
     padding: 0 40px;
-    margin-top: 70px;
-    /* Offset for fixed navbar */
 }
 
 .breadcrumbs {
@@ -102,7 +100,6 @@
 @media (max-width: 768px) {
     .container {
         padding: 0 15px;
-        margin-top: 60px;
     }
 
     .breadcrumbs {
