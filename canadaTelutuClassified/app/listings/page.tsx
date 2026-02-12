@@ -16,6 +16,8 @@ import Fuse from "fuse.js";
 
 function ListingsContent() {
     const { listings } = useAppContext();
+    const [currentPage, setCurrentPage] = React.useState(1);
+    const itemsPerPage = 12;
     const searchParams = useSearchParams();
     const query = searchParams.get("q") || "";
     const categoryParam = searchParams.get("category") || "";
@@ -31,36 +33,34 @@ function ListingsContent() {
     }), [listings]);
 
     const filteredListings = React.useMemo(() => {
+        // ... previous filtering logic ...
         let results = listings;
-
-        // 1. Fuzzy Search
         if (query) {
             const fuseResults = fuse.search(query);
             results = fuseResults.map(r => r.item);
         }
-
-        // 2. Apply other filters
         return results.filter(l => {
-            // Category Filter
             const matchesCategoryPath = path ? (
                 (path.category && l.category_id === path.category.id) ||
                 (path.subCategory && l.category.toLowerCase() === path.subCategory.label.toLowerCase()) ||
                 (path.subItem && l.category.toLowerCase() === path.subItem.toLowerCase())
             ) : false;
-
             const matchesCategory = matchesCategoryPath || (!categoryParam ||
                 l.category_id === categoryParam ||
                 l.category.toLowerCase().includes(categoryParam.toLowerCase())
             );
-
-            // Location Filter
             const matchesLocation = !locationParam ||
                 l.location.toLowerCase().includes(locationParam.toLowerCase()) ||
                 (l.province_code && l.province_code.toLowerCase() === locationParam.toLowerCase());
-
             return matchesCategory && matchesLocation;
         });
     }, [listings, query, categoryParam, locationParam, path, fuse]);
+
+    const totalPages = Math.ceil(filteredListings.length / itemsPerPage);
+    const displayListings = filteredListings.slice(
+        (currentPage - 1) * itemsPerPage,
+        currentPage * itemsPerPage
+    );
 
     return (
         <main className={styles.container}>
@@ -110,7 +110,7 @@ function ListingsContent() {
 
                     <div className={styles.infoBar}>
                         <div className={styles.resultsCount}>
-                            Showing <strong>{filteredListings.length > 0 ? '1' : '0'}-{filteredListings.length}</strong> of <strong>{filteredListings.length}</strong> results
+                            Showing <strong>{displayListings.length > 0 ? (currentPage - 1) * itemsPerPage + 1 : '0'}-{Math.min(currentPage * itemsPerPage, filteredListings.length)}</strong> of <strong>{filteredListings.length}</strong> results
                             {query && <span> for "{query}"</span>}
                         </div>
                         <div className={styles.controls}>
@@ -126,7 +126,7 @@ function ListingsContent() {
                     </div>
 
                     <div className={styles.grid}>
-                        {filteredListings.map((item) => (
+                        {displayListings.map((item) => (
                             <ListingCardV2 key={item.id} {...item} />
                         ))}
                         {filteredListings.length === 0 && (
@@ -142,9 +142,9 @@ function ListingsContent() {
 
                     <Pagination
                         totalItems={filteredListings.length}
-                        itemsPerPage={12}
-                        currentPage={1}
-                        onPageChange={() => { }}
+                        itemsPerPage={itemsPerPage}
+                        currentPage={currentPage}
+                        onPageChange={setCurrentPage}
                     />
                 </div>
             </div>
