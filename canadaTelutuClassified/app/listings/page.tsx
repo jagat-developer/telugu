@@ -101,51 +101,45 @@ function ListingsContent() {
 
 
             <div className={styles.layout}>
-                <div className={styles.sidebar}>
-                    <FilterSidebar currentQuery={query} />
-                </div>
-
-                <div className={styles.mainContent}>
-
-                    <div className={styles.infoBar}>
-                        <div className={styles.resultsCount}>
-                            Showing <strong>{displayListings.length > 0 ? (currentPage - 1) * itemsPerPage + 1 : '0'}-{Math.min(currentPage * itemsPerPage, filteredListings.length)}</strong> of <strong>{filteredListings.length}</strong> results
-                            {query && <span> for "{query}"</span>}
-                        </div>
-                        <div className={styles.controls}>
-                            <div className={styles.sort}>
-                                <span>Sort by:</span>
-                                <select>
-                                    <option>Newest First</option>
-                                    <option>Price: Low to High</option>
-                                    <option>Price: High to Low</option>
-                                </select>
-                            </div>
+                <div className={styles.infoBar}>
+                    <div className={styles.resultsCount}>
+                        Showing <strong>{displayListings.length > 0 ? (currentPage - 1) * itemsPerPage + 1 : '0'}-{Math.min(currentPage * itemsPerPage, filteredListings.length)}</strong> of <strong>{filteredListings.length}</strong> results
+                        {query && <span> for "{query}"</span>}
+                    </div>
+                    <div className={styles.controls}>
+                        <FilterSidebar currentQuery={query} />
+                        <div className={styles.sort}>
+                            <span>Sort by:</span>
+                            <select>
+                                <option>Newest First</option>
+                                <option>Price: Low to High</option>
+                                <option>Price: High to Low</option>
+                            </select>
                         </div>
                     </div>
-
-                    <div className={styles.grid}>
-                        {displayListings.map((item) => (
-                            <ListingCardV2 key={item.id} {...item} />
-                        ))}
-                        {filteredListings.length === 0 && (
-                            <div className={styles.noResults}>
-                                <h3>No listings found</h3>
-                                <p>Try adjusting your search or filters.</p>
-                                <Link href="/" className="btn-primary" style={{ marginTop: '20px', display: 'inline-block' }}>
-                                    Back to Home
-                                </Link>
-                            </div>
-                        )}
-                    </div>
-
-                    <Pagination
-                        totalItems={filteredListings.length}
-                        itemsPerPage={itemsPerPage}
-                        currentPage={currentPage}
-                        onPageChange={setCurrentPage}
-                    />
                 </div>
+
+                <div className={styles.grid}>
+                    {displayListings.map((item) => (
+                        <ListingCardV2 key={item.id} {...item} />
+                    ))}
+                    {filteredListings.length === 0 && (
+                        <div className={styles.noResults}>
+                            <h3>No listings found</h3>
+                            <p>Try adjusting your search or filters.</p>
+                            <Link href="/" className="btn-primary" style={{ marginTop: '20px', display: 'inline-block' }}>
+                                Back to Home
+                            </Link>
+                        </div>
+                    )}
+                </div>
+
+                <Pagination
+                    totalItems={filteredListings.length}
+                    itemsPerPage={itemsPerPage}
+                    currentPage={currentPage}
+                    onPageChange={setCurrentPage}
+                />
             </div>
         </main>
     );

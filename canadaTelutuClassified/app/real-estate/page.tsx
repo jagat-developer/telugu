@@ -66,57 +66,42 @@ function RealEstateContent() {
             </nav>
 
             <div className={styles.layout}>
-                <div className={styles.sidebar}>
-                    <FilterSidebar currentQuery={query} />
-                </div>
-
-                <div className={styles.mainContent}>
-                    <ListingSearch />
-
-                    <div className={styles.infoBar}>
-                        <div className={styles.resultsCount}>
-                            Showing <strong>1-{filteredListings.length}</strong> of <strong>{filteredListings.length}</strong> results
-                            {query && <span> for "{query}"</span>}
-                        </div>
-                        <div className={styles.controls}>
-                            <div className={styles.sort}>
-                                <span>Sort by:</span>
-                                <select>
-                                    <option>Newest First</option>
-                                    <option>Price: Low to High</option>
-                                    <option>Price: High to Low</option>
-                                </select>
-                            </div>
-                            <div className={styles.viewToggle}>
-                                <button className={`${styles.viewBtn} ${styles.active}`}>
-                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
-                                </button>
-                                <button className={styles.viewBtn}>
-                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
-                                </button>
-                            </div>
+                <div className={styles.infoBar}>
+                    <div className={styles.resultsCount}>
+                        Showing <strong>{displayListings.length > 0 ? (currentPage - 1) * itemsPerPage + 1 : '0'}-{Math.min(currentPage * itemsPerPage, filteredListings.length)}</strong> of <strong>{filteredListings.length}</strong> results
+                        {query && <span> for "{query}"</span>}
+                    </div>
+                    <div className={styles.controls}>
+                        <FilterSidebar currentQuery={query} />
+                        <div className={styles.sort}>
+                            <span>Sort by:</span>
+                            <select>
+                                <option>Newest First</option>
+                                <option>Price: Low to High</option>
+                                <option>Price: High to Low</option>
+                            </select>
                         </div>
                     </div>
-
-                    <div className={styles.grid}>
-                        {displayListings.map((item) => (
-                            <ListingCardV2 key={item.id} {...item} />
-                        ))}
-                        {filteredListings.length === 0 && (
-                            <div className={styles.noResults}>
-                                <h3>No listings found</h3>
-                                <p>Try adjusting your search or filters.</p>
-                            </div>
-                        )}
-                    </div>
-
-                    <Pagination
-                        totalItems={filteredListings.length}
-                        itemsPerPage={itemsPerPage}
-                        currentPage={currentPage}
-                        onPageChange={setCurrentPage}
-                    />
                 </div>
+
+                <div className={styles.grid}>
+                    {displayListings.map((item) => (
+                        <ListingCardV2 key={item.id} {...item} />
+                    ))}
+                    {filteredListings.length === 0 && (
+                        <div className={styles.noResults}>
+                            <h3>No listings found</h3>
+                            <p>Try adjusting your search or filters.</p>
+                        </div>
+                    )}
+                </div>
+
+                <Pagination
+                    totalItems={filteredListings.length}
+                    itemsPerPage={itemsPerPage}
+                    currentPage={currentPage}
+                    onPageChange={setCurrentPage}
+                />
             </div>
         </main>
     );
