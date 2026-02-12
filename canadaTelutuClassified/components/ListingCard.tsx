@@ -10,11 +10,13 @@ interface ListingProps {
     location: string;
     time: string;
     isFeatured?: boolean;
+    href?: string;
 }
 
-export default function ListingCard({ id, image, price, title, location, time, isFeatured }: ListingProps) {
+export default function ListingCard({ id, image, price, title, location, time, isFeatured, href }: ListingProps) {
+    const linkHref = href || `/product/${id}`;
     return (
-        <Link href={`/product/${id}`} className={styles.card}>
+        <Link href={linkHref} className={styles.card}>
             <div className={styles.imageWrapper}>
                 {image ? <img src={image} alt={title} className={styles.image} /> : <div className={styles.imagePlaceholder}>No Image</div>}
                 {isFeatured && <span className={`${styles.badge} badge-featured`}>Featured</span>}

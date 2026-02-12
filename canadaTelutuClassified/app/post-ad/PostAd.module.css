@@ -1071,12 +1071,70 @@
 }
 
 @media (max-width: 768px) {
+    .page {
+        padding: 1.5rem 0;
+    }
+
+    .header {
+        margin-bottom: 1.5rem;
+        padding: 0 1rem;
+    }
+
+    .header h1 {
+        font-size: 1.6rem;
+    }
+
+    .card {
+        padding: 1.25rem;
+        border-radius: 0;
+        border-left: none;
+        border-right: none;
+    }
+
+    .formGrid {
+        grid-template-columns: 1fr;
+        gap: 1rem;
+    }
+
+    .locationContactGrid {
+        grid-template-columns: 1fr;
+        gap: 1.5rem;
+    }
+
+    .verticalDivider {
+        display: none;
+    }
+
     .actions {
         flex-direction: column;
+        padding: 0 1rem;
+    }
+
+    .btnPri,
+    .btnSec {
+        width: 100%;
+        padding: 12px;
     }
 
     .locationWrapper {
         flex-direction: column;
+        gap: 1rem;
+    }
+
+    .totalBar {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 10px;
+        padding: 1rem;
+    }
+
+    .categoryGrid {
+        grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+        gap: 0.75rem;
+    }
+
+    .catBtn {
+        padding: 1rem;
     }
 }
 

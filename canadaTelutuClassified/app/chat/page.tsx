@@ -13,6 +13,7 @@ function ChatContent() {
     const router = useRouter();
     const listingId = searchParams.get("id");
     const roomIdParam = searchParams.get("room");
+    const initialMessageParam = searchParams.get("initialMessage");
 
     const [room, setRoom] = useState<any>(null);
     const [messages, setMessages] = useState<any[]>([]);
@@ -24,6 +25,9 @@ function ChatContent() {
 
     // Initial Load: Room and Messages
     useEffect(() => {
+        if (initialMessageParam && !inputValue) {
+            setInputValue(initialMessageParam);
+        }
         if (!user || (!listingId && !roomIdParam)) {
             setLoading(false);
             return;
@@ -70,7 +74,7 @@ function ChatContent() {
                     setMessages(msgs);
                 }
             } catch (err) {
-                console.error("Chat setup error:", err);
+                console.error("Chat setup error:", JSON.stringify(err, null, 2));
             } finally {
                 setLoading(false);
             }

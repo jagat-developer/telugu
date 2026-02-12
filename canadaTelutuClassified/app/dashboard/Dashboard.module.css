@@ -7,8 +7,15 @@
     background: #fff;
     border-bottom: 1px solid #e2e8f0;
     position: sticky;
-    top: 0;
+    top: 70px;
+    /* Adjust based on navbar height */
     z-index: 100;
+}
+
+@media (max-width: 768px) {
+    .dashboardHeader {
+        top: 60px;
+    }
 }
 
 .headerContainer {
@@ -381,11 +388,13 @@
     .headerContainer {
         flex-direction: column;
         padding: 10px 0;
+        align-items: flex-start;
     }
 
     .tabList {
         width: 100%;
         overflow-x: auto;
+        padding: 10px 20px;
     }
 
     .settingsLink {
@@ -397,6 +406,46 @@
     .profileContent {
         flex-direction: column;
         align-items: center;
+        padding: 24px;
+    }
+
+    .profileSide {
+        width: 100%;
+    }
+
+    .profileMain {
+        width: 100%;
+    }
+
+    .listingGrid {
+        grid-template-columns: 1fr;
+    }
+
+    .paneHeader h2 {
+        font-size: 1.4rem;
+    }
+}
+
+@media (max-width: 600px) {
+    .promoBanner {
+        flex-direction: column;
+        text-align: center;
+    }
+
+    .getAppBtn {
+        width: 100%;
+    }
+
+    .subTabs {
+        width: 100%;
+        display: flex;
+    }
+
+    .subTab,
+    .activeSubTab {
+        flex: 1;
+        padding: 10px 10px;
+        font-size: 0.8rem;
     }
 }
 
@@ -442,6 +491,7 @@
     display: flex;
     flex-direction: column;
     gap: 4px;
+    min-width: 0;
 }
 
 .messageTop {
@@ -466,7 +516,7 @@
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    max-width: 400px;
+    max-width: 100%;
 }
 
 .unreadBadge {
@@ -494,6 +544,19 @@
     border: 1px solid #e2e8f0;
 }
 
+@media (max-width: 600px) {
+    .orderItem {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 12px;
+    }
+
+    .orderImage {
+        width: 100%;
+        height: 150px;
+    }
+}
+
 .orderImage {
     width: 80px;
     height: 80px;
@@ -518,6 +581,7 @@
     font-size: 0.85rem;
     color: #64748b;
     display: flex;
+    flex-wrap: wrap;
     gap: 12px;
 }
 

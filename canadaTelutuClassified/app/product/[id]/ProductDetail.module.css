@@ -1,14 +1,14 @@
 .page {
     padding-top: 2rem;
-    padding-bottom: 4rem;
-    background-color: var(--background);
+    padding-bottom: 6rem;
+    background-color: #f8fafc;
     min-height: 100vh;
 }
 
 .layout {
     display: grid;
-    grid-template-columns: 1fr 380px;
-    gap: 1.5rem;
+    grid-template-columns: 1fr 420px;
+    gap: 2rem;
     align-items: start;
 }
 
@@ -16,6 +16,58 @@
     .layout {
         grid-template-columns: 1fr;
     }
+
+    .sidebar {
+        position: static;
+    }
+}
+
+/* Info Header */
+.infoSection {
+    background: var(--white);
+    border-radius: 16px;
+    padding: 2rem;
+    margin-bottom: 1.5rem;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+    border: 1px solid rgba(0, 0, 0, 0.04);
+}
+
+.infoHeader {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 1rem;
+}
+
+.price {
+    font-size: 2.5rem;
+    font-weight: 800;
+    color: var(--primary);
+    margin-bottom: 1.5rem;
+    line-height: 1;
+}
+
+.title {
+    font-size: 1.6rem;
+    font-weight: 700;
+    line-height: 1.3;
+    color: var(--foreground);
+    margin-bottom: 0.5rem;
+}
+
+.meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    color: #64748b;
+    font-size: 0.9rem;
+    margin-bottom: 0.5rem;
+}
+
+.actions {
+    display: flex;
+    gap: 1rem;
+    margin-bottom: 0.5rem;
 }
 
 /* Breadcrumbs */
@@ -34,9 +86,11 @@
 /* Gallery */
 .gallery {
     background: var(--white);
-    border-radius: 12px;
+    border-radius: 16px;
     overflow: hidden;
     margin-bottom: 2rem;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+    border: 1px solid rgba(0, 0, 0, 0.04);
 }
 
 .mainImage {
@@ -143,9 +197,11 @@
 }
 
 .sidebarDivider {
+    width: 100%;
+    margin: 1.5rem 0;
     height: 1px;
-    background: #e2e8f0;
-    margin: 0.5rem 0;
+    background: linear-gradient(to right, transparent, #e2e8f0, transparent);
+    border: none;
 }
 
 .boostSection {
@@ -331,9 +387,11 @@
 /* Info Header */
 .infoSection {
     background: var(--white);
-    border-radius: 12px;
-    padding: 1.5rem;
+    border-radius: 16px;
+    padding: 2rem;
     margin-bottom: 1.5rem;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+    border: 1px solid rgba(0, 0, 0, 0.04);
 }
 
 .infoHeader {
@@ -367,27 +425,38 @@
 .actions {
     display: flex;
     gap: 1rem;
+    margin-top: 1rem;
 }
 
 .actionBtn {
     display: flex;
     align-items: center;
-    gap: 0.5rem;
+    gap: 0.75rem;
     font-weight: 600;
-    color: var(--secondary);
-    transition: var(--transition);
+    color: #475569;
+    background: #f1f5f9;
+    padding: 12px 24px;
+    border-radius: 100px;
+    transition: all 0.2s ease;
+    border: 1px solid transparent;
 }
 
 .actionBtn:hover {
+    background: white;
     color: var(--primary);
+    border-color: #cbd5e1;
+    transform: translateY(-1px);
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
 }
 
 /* Details Grid */
 .detailsCard {
     background: var(--white);
-    border-radius: 12px;
-    padding: 1.5rem;
+    border-radius: 16px;
+    padding: 2rem;
     margin-bottom: 1.5rem;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+    border: 1px solid rgba(0, 0, 0, 0.04);
 }
 
 .sectionHeading {
@@ -409,23 +478,29 @@
 }
 
 .detailLabel {
-    font-size: 0.75rem;
+    font-size: 0.8rem;
     text-transform: uppercase;
-    color: var(--secondary);
+    color: #64748b;
     letter-spacing: 0.05em;
+    font-weight: 600;
+    margin-bottom: 6px;
 }
 
 .detailValue {
     font-weight: 600;
-    color: var(--foreground);
+    color: #1e293b;
+    font-size: 1.1rem;
 }
 
 /* Description */
+/* Description */
 .descriptionCard {
     background: var(--white);
-    border-radius: 12px;
-    padding: 1.5rem;
+    border-radius: 16px;
+    padding: 2rem;
     margin-bottom: 1.5rem;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+    border: 1px solid rgba(0, 0, 0, 0.04);
 }
 
 .descriptionText {
@@ -457,6 +532,8 @@
 
 /* Sidebar Cards */
 .sidebar {
+    position: sticky;
+    top: 90px;
     display: flex;
     flex-direction: column;
     gap: 1.5rem;
@@ -464,9 +541,83 @@
 
 .card {
     background: var(--white);
-    border-radius: 12px;
+    border-radius: 16px;
     padding: 1.5rem;
-    box-shadow: var(--card-shadow);
+    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.05), 0 4px 6px -2px rgba(0, 0, 0, 0.025);
+    border: 1px solid rgba(0, 0, 0, 0.04);
+}
+
+.sellerProfile {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    margin-bottom: 1.5rem;
+}
+
+.avatar {
+    width: 80px;
+    height: 80px;
+    background: linear-gradient(135deg, #e0e7ff 0%, #c7d2fe 100%);
+    color: #4f46e5;
+    font-size: 2rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    margin-bottom: 1rem;
+    border: 4px solid white;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+}
+
+.sellerInfo h3 {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: #1e293b;
+    margin-bottom: 0.25rem;
+}
+
+.btnPrimary {
+    background: var(--primary);
+    color: white;
+    padding: 14px;
+    border-radius: 12px;
+    font-weight: 600;
+    font-size: 1rem;
+    transition: all 0.2s;
+    box-shadow: 0 4px 6px rgba(var(--primary-rgb), 0.2);
+    border: none;
+    width: 100%;
+    cursor: pointer;
+    display: block;
+    text-align: center;
+    text-decoration: none;
+    margin-bottom: 12px;
+}
+
+.btnPrimary:hover {
+    background: var(--primary-hover);
+    transform: translateY(-2px);
+    box-shadow: 0 6px 12px rgba(var(--primary-rgb), 0.3);
+}
+
+.btnSecondary {
+    background: white;
+    color: #1e293b;
+    padding: 14px;
+    border-radius: 12px;
+    font-weight: 600;
+    font-size: 1rem;
+    transition: all 0.2s;
+    border: 2px solid #e2e8f0;
+    width: 100%;
+    cursor: pointer;
+}
+
+.btnSecondary:hover {
+    border-color: #cbd5e1;
+    background: #f8fafc;
 }
 
 
@@ -522,9 +673,11 @@
 /* Location Map */
 .locationCard {
     background: var(--white);
-    border-radius: 12px;
-    padding: 1.5rem;
+    border-radius: 16px;
+    padding: 2rem;
     margin-bottom: 2rem;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+    border: 1px solid rgba(0, 0, 0, 0.04);
 }
 
 .mapPlaceholder {
@@ -559,6 +712,7 @@
 /* Similar Listings */
 .similarSection {
     margin-top: 4rem;
+    padding-bottom: 2rem;
 }
 
 .similarGrid {

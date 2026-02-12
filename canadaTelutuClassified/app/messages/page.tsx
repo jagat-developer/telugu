@@ -39,75 +39,77 @@ export default function MessagesPage() {
         return activeSubTab === "inbound" ? isOwner : !isOwner;
     });
 
-    <div className={styles.page}>
-        <div className={styles.container}>
-            <header className={styles.header}>
-                <h1>Messages</h1>
-                <p>Manage your conversations with buyers and sellers</p>
-            </header>
+    return (
+        <div className={styles.page}>
+            <div className={styles.container}>
+                <header className={styles.header}>
+                    <h1>Messages</h1>
+                    <p>Manage your conversations with buyers and sellers</p>
+                </header>
 
-            <div className={styles.subTabs}>
-                <button
-                    className={activeSubTab === "inbound" ? styles.activeSubTab : styles.subTab}
-                    onClick={() => setActiveSubTab("inbound")}
-                >
-                    My Listings
-                </button>
-                <button
-                    className={activeSubTab === "outbound" ? styles.activeSubTab : styles.subTab}
-                    onClick={() => setActiveSubTab("outbound")}
-                >
-                    My Enquiries
-                </button>
-            </div>
-
-            {loading ? (
-                <div className={styles.loading}>Loading your conversations...</div>
-            ) : filteredConversations.length === 0 ? (
-                <div className={styles.emptyState}>
-                    <div className={styles.emptyIcon}>💬</div>
-                    <h3>{activeSubTab === "inbound" ? "No inquiries yet" : "No enquiries sent yet"}</h3>
-                    <p>
-                        {activeSubTab === "inbound"
-                            ? "When someone contacts you about your ads, they will appear here."
-                            : "Browse listings and contact sellers to start a conversation."}
-                    </p>
-                    {activeSubTab === "outbound" && (
-                        <Link href="/buy-sell" className="btn-secondary" style={{ marginTop: '20px' }}>Browse Listings</Link>
-                    )}
+                <div className={styles.subTabs}>
+                    <button
+                        className={activeSubTab === "inbound" ? styles.activeSubTab : styles.subTab}
+                        onClick={() => setActiveSubTab("inbound")}
+                    >
+                        My Listings
+                    </button>
+                    <button
+                        className={activeSubTab === "outbound" ? styles.activeSubTab : styles.subTab}
+                        onClick={() => setActiveSubTab("outbound")}
+                    >
+                        My Enquiries
+                    </button>
                 </div>
-            ) : (
-                <div className={styles.conversationList}>
-                    {filteredConversations.map((room) => (
-                        <Link
-                            key={room.id}
-                            href={`/chat?id=${room.listing_id}&room=${room.id}`}
-                            className={styles.conversationItem}
-                        >
-                            <div className={styles.avatar}>
-                                {room.other_party?.avatar_url ? (
-                                    <img src={room.other_party.avatar_url} alt="Profile" />
-                                ) : (
-                                    <span>{room.other_party?.full_name?.[0]?.toUpperCase() || "U"}</span>
-                                )}
-                            </div>
-                            <div className={styles.content}>
-                                <div className={styles.topRow}>
-                                    <span className={styles.userName}>{room.other_party?.full_name || "User"}</span>
-                                    <span className={styles.time}>
-                                        {room.last_message_at ? new Date(room.last_message_at).toLocaleDateString() : ""}
-                                    </span>
+
+                {loading ? (
+                    <div className={styles.loading}>Loading your conversations...</div>
+                ) : filteredConversations.length === 0 ? (
+                    <div className={styles.emptyState}>
+                        <div className={styles.emptyIcon}>💬</div>
+                        <h3>{activeSubTab === "inbound" ? "No inquiries yet" : "No enquiries sent yet"}</h3>
+                        <p>
+                            {activeSubTab === "inbound"
+                                ? "When someone contacts you about your ads, they will appear here."
+                                : "Browse listings and contact sellers to start a conversation."}
+                        </p>
+                        {activeSubTab === "outbound" && (
+                            <Link href="/buy-sell" className="btn-secondary" style={{ marginTop: '20px' }}>Browse Listings</Link>
+                        )}
+                    </div>
+                ) : (
+                    <div className={styles.conversationList}>
+                        {filteredConversations.map((room) => (
+                            <Link
+                                key={room.id}
+                                href={`/chat?id=${room.listing_id}&room=${room.id}`}
+                                className={styles.conversationItem}
+                            >
+                                <div className={styles.avatar}>
+                                    {room.other_party?.avatar_url ? (
+                                        <img src={room.other_party.avatar_url} alt="Profile" />
+                                    ) : (
+                                        <span>{room.other_party?.full_name?.[0]?.toUpperCase() || "U"}</span>
+                                    )}
                                 </div>
-                                <div className={styles.listingTitle}>{room.listing?.title || "Unknown Listing"}</div>
-                                <div className={styles.lastMessage}>{room.last_message || "No messages yet"}</div>
-                            </div>
-                            {room.listing?.images?.[0] && (
-                                <img src={room.listing.images[0]} alt="Listing" className={styles.listingThumbnail} />
-                            )}
-                        </Link>
-                    ))}
-                </div>
-            )}
+                                <div className={styles.content}>
+                                    <div className={styles.topRow}>
+                                        <span className={styles.userName}>{room.other_party?.full_name || "User"}</span>
+                                        <span className={styles.time}>
+                                            {room.last_message_at ? new Date(room.last_message_at).toLocaleDateString() : ""}
+                                        </span>
+                                    </div>
+                                    <div className={styles.listingTitle}>{room.listing?.title || "Unknown Listing"}</div>
+                                    <div className={styles.lastMessage}>{room.last_message || "No messages yet"}</div>
+                                </div>
+                                {room.listing?.images?.[0] && (
+                                    <img src={room.listing.images[0]} alt="Listing" className={styles.listingThumbnail} />
+                                )}
+                            </Link>
+                        ))}
+                    </div>
+                )}
+            </div>
         </div>
-    </div>
+    );
 }

@@ -116,7 +116,7 @@ function MyAdsContent() {
                     {myListings.map(listing => (
                         <div key={listing.id} className={styles.cardWrapper}>
                             <div className={styles.imageContainer}>
-                                <ListingCard {...listing} />
+                                <ListingCard {...listing} href={`/my-ads/${listing.id}`} />
                                 {listing.boost_expires_at && new Date(listing.boost_expires_at) > new Date() && (
                                     <div className={styles.boostBadge}>
                                         <FaArrowTrendUp /> Boost Active

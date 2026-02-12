@@ -30,12 +30,15 @@
     padding: 2.5rem;
     transition: var(--transition);
     cursor: pointer;
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
 }
 
 .card:hover {
     transform: translateY(-10px);
     border-color: var(--primary);
-    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
 }
 
 .cardIcon {
@@ -59,23 +62,56 @@
     line-height: 1.6;
 }
 
-.cardBg {
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background: linear-gradient(to bottom, transparent 30%, rgba(15, 23, 42, 0.9));
-    z-index: 1;
-}
-
 .content {
     position: relative;
     z-index: 2;
 }
 
+@media (max-width: 1024px) {
+    .section {
+        padding: 4rem 20px;
+    }
+
+    .grid {
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        gap: 1.5rem;
+    }
+
+    .card {
+        height: 350px;
+        padding: 2rem;
+    }
+}
+
 @media (max-width: 768px) {
+    .section {
+        padding: 3rem 15px;
+    }
+
+    .header {
+        margin-bottom: 2rem;
+        text-align: center;
+    }
+
+    .header h2 {
+        font-size: 1.8rem;
+    }
+
     .grid {
         grid-template-columns: 1fr;
+        gap: 1rem;
+    }
+
+    .card {
+        height: auto;
+        padding: 1.5rem;
+    }
+
+    .cardTitle {
+        font-size: 1.3rem;
+    }
+
+    .cardIcon {
+        font-size: 2.5rem;
     }
 }

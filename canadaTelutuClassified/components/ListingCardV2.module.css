@@ -7,6 +7,7 @@
     position: relative;
     display: flex;
     flex-direction: column;
+    height: 100%;
 }
 
 .card:hover {
@@ -16,13 +17,18 @@
 
 .imageWrapper {
     position: relative;
-    aspect-ratio: 16/10;
+    width: 100%;
+    aspect-ratio: 4/3;
+    /* Enforce standard aspect ratio */
+    background: #f8fafc;
+    overflow: hidden;
 }
 
 .image {
     width: 100%;
     height: 100%;
     object-fit: cover;
+    /* Prevent stretching, crop instead */
 }
 
 .badge {
@@ -113,10 +119,12 @@
     color: #1a202c;
     margin-bottom: 8px;
     display: -webkit-box;
-    -webkit-line-clamp: 1;
-    line-clamp: 1;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
     -webkit-box-orient: vertical;
     overflow: hidden;
+    height: 2.8em;
+    /* Fixed height for 2 lines */
 }
 
 .description {
