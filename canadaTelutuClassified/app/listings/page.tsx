@@ -12,6 +12,7 @@ import Link from "next/link";
 import { useAppContext } from "@/context/AppContext";
 import { useSearchParams } from "next/navigation";
 import { findCategoryPath } from "@/lib/categoriesData";
+import Fuse from "fuse.js";
 
 function ListingsContent() {
     const { listings } = useAppContext();
@@ -22,29 +23,44 @@ function ListingsContent() {
 
     const path = findCategoryPath(query || categoryParam);
 
-    const filteredListings = listings.filter(l => {
-        // Hierarchical match: if query matches a category or subcategory, check those specific fields
-        const matchesCategoryPath = path ? (
-            (path.category && l.category_id === path.category.id) ||
-            (path.subCategory && l.category.toLowerCase() === path.subCategory.label.toLowerCase()) ||
-            (path.subItem && l.category.toLowerCase() === path.subItem.toLowerCase())
-        ) : false;
+    // Initialize Fuse
+    const fuse = React.useMemo(() => new Fuse(listings, {
+        keys: ['title', 'description', 'category', 'location', 'sub_category_label', 'address'],
+        threshold: 0.3,
+        ignoreLocation: true
+    }), [listings]);
 
-        const matchesQuery = !query ||
-            matchesCategoryPath ||
-            l.title.toLowerCase().includes(query.toLowerCase()) ||
-            (l.description?.toLowerCase().includes(query.toLowerCase()) ?? false) ||
-            l.category.toLowerCase().includes(query.toLowerCase());
+    const filteredListings = React.useMemo(() => {
+        let results = listings;
 
-        const matchesCategory = !categoryParam ||
-            l.category_id === categoryParam || // Search by ID
-            l.category.toLowerCase().includes(categoryParam.toLowerCase());
+        // 1. Fuzzy Search
+        if (query) {
+            const fuseResults = fuse.search(query);
+            results = fuseResults.map(r => r.item);
+        }
 
-        const matchesLocation = !locationParam ||
-            l.location.toLowerCase().includes(locationParam.toLowerCase());
+        // 2. Apply other filters
+        return results.filter(l => {
+            // Category Filter
+            const matchesCategoryPath = path ? (
+                (path.category && l.category_id === path.category.id) ||
+                (path.subCategory && l.category.toLowerCase() === path.subCategory.label.toLowerCase()) ||
+                (path.subItem && l.category.toLowerCase() === path.subItem.toLowerCase())
+            ) : false;
 
-        return matchesQuery && matchesCategory && matchesLocation;
-    });
+            const matchesCategory = matchesCategoryPath || (!categoryParam ||
+                l.category_id === categoryParam ||
+                l.category.toLowerCase().includes(categoryParam.toLowerCase())
+            );
+
+            // Location Filter
+            const matchesLocation = !locationParam ||
+                l.location.toLowerCase().includes(locationParam.toLowerCase()) ||
+                (l.province_code && l.province_code.toLowerCase() === locationParam.toLowerCase());
+
+            return matchesCategory && matchesLocation;
+        });
+    }, [listings, query, categoryParam, locationParam, path, fuse]);
 
     return (
         <main className={styles.container}>

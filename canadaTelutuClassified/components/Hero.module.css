@@ -66,6 +66,8 @@
     padding: 0 15px;
     border-right: 1px solid #eee;
     /* Subtle divider using border */
+    position: relative;
+    /* Added for dropdown positioning */
 }
 
 .searchIcon {
@@ -85,6 +87,53 @@
 
 .input::placeholder {
     color: #aaa;
+}
+
+/* Suggestions Dropdown */
+.suggestionsDropdown {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    width: 100%;
+    background: white;
+    border-radius: 12px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+    z-index: 100;
+    margin-top: 10px;
+    overflow: hidden;
+    text-align: left;
+    max-height: 300px;
+    overflow-y: auto;
+    border: 1px solid #eee;
+}
+
+.suggestionGroup {
+    padding: 8px 0;
+}
+
+.suggestionHeader {
+    padding: 8px 16px;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    color: #888;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+}
+
+.suggestionItem {
+    padding: 10px 16px;
+    cursor: pointer;
+    font-size: 0.95rem;
+    color: #333;
+    transition: background 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.suggestionItem:hover {
+    background: #f5f7fa;
+    color: var(--primary);
 }
 
 /* Common wrapper for category dropdown */
