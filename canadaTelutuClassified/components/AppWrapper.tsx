@@ -18,7 +18,7 @@ export default function AppWrapper({ children }: { children: React.ReactNode }) 
     return (
         <>
             {!hideNavFooter && <Navbar />}
-            <div style={{ paddingTop: hideNavFooter ? 0 : '100px', minHeight: '100vh' }}>
+            <div style={{ paddingTop: hideNavFooter ? 0 : '70px', minHeight: '100vh' }}>
                 {children}
             </div>
             {!hideNavFooter && <Footer />}
