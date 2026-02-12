@@ -33,7 +33,6 @@ function ListingsContent() {
     }), [listings]);
 
     const filteredListings = React.useMemo(() => {
-        // ... previous filtering logic ...
         let results = listings;
         if (query) {
             const fuseResults = fuse.search(query);
