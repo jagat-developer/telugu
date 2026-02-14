@@ -3,6 +3,7 @@
 import Link from "next/link";
 import styles from "./ListingCardV2.module.css";
 import { useAppContext } from "@/context/AppContext";
+import VerificationBadge from "@/components/VerificationBadge";
 
 interface ListingV2Props {
     id: string;
@@ -19,7 +20,7 @@ interface ListingV2Props {
 }
 
 export default function ListingCardV2({
-    id, image, price, title, description, location, time, badge, actionType = "Contact Seller"
+    id, image, price, title, description, location, time, badge, actionType = "Contact Seller", seller
 }: ListingV2Props) {
     const { favorites, toggleFavorite } = useAppContext();
     const isFavorited = favorites.includes(id);
@@ -62,7 +63,8 @@ export default function ListingCardV2({
                         <span>{location}</span>
                     </div>
                     <div className={styles.actionBtn}>
-                        {actionType}
+                        {seller?.name || actionType}
+                        {seller?.isVerified && <VerificationBadge size={16} />}
                     </div>
                 </div>
             </div>

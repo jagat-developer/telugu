@@ -7,10 +7,19 @@ import styles from "./PostAd.module.css";
 import { useAppContext } from "@/context/AppContext";
 import { useRouter, useSearchParams } from "next/navigation";
 import { supabase } from "@/lib/supabase";
-import { GoogleMap, Marker, useJsApiLoader } from "@react-google-maps/api";
+
 import { useCallback } from "react";
 
-type Phase = "category" | "details";
+
+import dynamic from 'next/dynamic';
+
+// Dynamically import LocationPicker to avoid SSR issues with Leaflet
+const LocationPicker = dynamic(() => import('@/components/LocationPicker'), {
+    ssr: false,
+    loading: () => <div style={{ height: '400px', background: '#f0f0f0', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>Loading Map...</div>
+});
+
+type Phase = "category" | "details" | "preview";
 
 const MAJOR_CITIES: Record<string, string[]> = {
     ON: ["Toronto", "Ottawa", "Mississauga", "Brampton", "Hamilton", "London", "Markham", "Vaughan", "Kitchener", "Windsor"],
@@ -86,12 +95,64 @@ function PostAdContent() {
 
     // Coordinates
     const [coords, setCoords] = useState<{ lat: number, lng: number } | null>(null);
-    const [isMapModalOpen, setIsMapModalOpen] = useState(false);
 
-    const { isLoaded } = useJsApiLoader({
-        id: 'google-map-script',
-        googleMapsApiKey: process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY || ""
-    });
+    const [isLocating, setIsLocating] = useState(false);
+
+    // Function to get current location
+    const handleGetCurrentLocation = () => {
+        setIsLocating(true);
+        if (navigator.geolocation) {
+            navigator.geolocation.getCurrentPosition(
+                (position) => {
+                    const { latitude, longitude } = position.coords;
+                    const newCoords = { lat: latitude, lng: longitude };
+                    setCoords(newCoords);
+                    fetchAddress(latitude, longitude);
+                    setIsLocating(false);
+                },
+                (error) => {
+                    console.error("Error getting location:", error);
+                    showAlert("Error", "Could not get your location. Please check your browser permissions.");
+                    setIsLocating(false);
+                }
+            );
+        } else {
+            showAlert("Error", "Geolocation is not supported by your browser.");
+            setIsLocating(false);
+        }
+    };
+
+    // Reverse geocoding using Nominatim (OpenStreetMap)
+    const fetchAddress = async (lat: number, lng: number) => {
+        try {
+            const response = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}`);
+            const data = await response.json();
+            if (data && data.address) {
+                const addr = data.address;
+                setAddress(`${addr.house_number || ''} ${addr.road || ''}`.trim());
+                setCity(addr.city || addr.town || addr.village || '');
+                setPostalCode(addr.postcode || '');
+            }
+        } catch (error) {
+            console.error("Error fetching address:", error);
+        }
+    };
+
+    // Forward geocoding: Get coordinates from City, Province
+    const fetchCoordinates = async (query: string) => {
+        try {
+            const response = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}&limit=1`);
+            const data = await response.json();
+            if (data && data.length > 0) {
+                const { lat, lon } = data[0];
+                setCoords({ lat: parseFloat(lat), lng: parseFloat(lon) });
+            }
+        } catch (error) {
+            console.error("Error fetching coordinates:", error);
+        }
+    };
+
+
 
     const [initialBoostPlan, setInitialBoostPlan] = useState<string | null>(null);
     const [boostPlan, setBoostPlan] = useState("");
@@ -1454,7 +1515,14 @@ function PostAdContent() {
                                     <select
                                         className={styles.select}
                                         value={selectedProvinceCode}
-                                        onChange={(e) => setSelectedProvinceCode(e.target.value)}
+                                        onChange={(e) => {
+                                            const newProv = e.target.value;
+                                            setSelectedProvinceCode(newProv);
+                                            // Auto-center map if city is already selected
+                                            if (city && city !== "other") {
+                                                fetchCoordinates(`${city}, ${newProv}, Canada`);
+                                            }
+                                        }}
                                     >
                                         {locations.map(loc => (
                                             <option key={loc.id} value={loc.code}>{loc.name}</option>
@@ -1476,6 +1544,8 @@ function PostAdContent() {
                                                 } else {
                                                     setIsOtherCity(false);
                                                     setCity(val);
+                                                    // Auto-center map
+                                                    fetchCoordinates(`${val}, ${selectedProvinceCode}, Canada`);
                                                 }
                                             }}
                                         >
@@ -1492,6 +1562,11 @@ function PostAdContent() {
                                             className={`${styles.input} ${styles.mt2}`}
                                             value={city}
                                             onChange={(e) => setCity(e.target.value)}
+                                            onBlur={() => {
+                                                if (city) {
+                                                    fetchCoordinates(`${city}, ${selectedProvinceCode}, Canada`);
+                                                }
+                                            }}
                                             placeholder="Enter your city"
                                             autoFocus
                                         />
@@ -1534,33 +1609,36 @@ function PostAdContent() {
 
                                 {selectedCatId !== "services" && (
                                     <>
-                                        <div className={styles.mapPreviewWrapper}>
-                                            {coords ? (
-                                                <img
-                                                    src={`https://api.mapbox.com/styles/v1/mapbox/streets-v11/static/pin-s+2563eb(${coords.lng},${coords.lat})/${coords.lng},${coords.lat},12,0/600x400?access_token=pk.eyJ1IjoiYm9vdHN0cmFwIiwiYSI6ImNrYmt`}
-                                                    alt="Map"
-                                                    className={styles.mapImg}
-                                                />
-                                            ) : (
-                                                <img src="https://api.mapbox.com/styles/v1/mapbox/streets-v11/static/-79.3832,43.6532,12,0/600x400?access_token=pk.eyJ1IjoiYm9vdHN0cmFwIiwiYSI6ImNrYmt" alt="Map" className={styles.mapImg} />
-                                            )}
-                                            <div className={styles.mapOverlay}>
+                                        <div className={styles.formGroup}>
+                                            <label className={styles.label}>Location</label>
+                                            <div style={{ marginBottom: '1rem' }}>
                                                 <button
                                                     type="button"
-                                                    className={styles.setSpecificLocBtn}
-                                                    onClick={() => setIsMapModalOpen(true)}
+                                                    className={styles.btnSec}
+                                                    onClick={handleGetCurrentLocation}
+                                                    disabled={isLocating}
+                                                    style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}
                                                 >
-                                                    {coords ? "Update specific location" : "Set specific location"}
+                                                    {isLocating ? 'Locating...' : '📍 Use My Current Location'}
                                                 </button>
                                             </div>
+
+                                            <div className={styles.mapPreviewWrapper} style={{ height: '300px', cursor: 'pointer' }}>
+                                                <LocationPicker
+                                                    coords={coords}
+                                                    setCoords={setCoords}
+                                                    onLocationSelect={(lat, lng) => fetchAddress(lat, lng)}
+                                                />
+                                            </div>
+                                            {coords && (
+                                                <p className={styles.coordsLabel} style={{ marginTop: '0.5rem', fontSize: '0.85rem', color: '#64748b' }}>
+                                                    Drag the marker to pinpoint exact location. Coordinates: {coords.lat.toFixed(4)}, {coords.lng.toFixed(4)}
+                                                </p>
+                                            )}
                                         </div>
-                                        {coords && (
-                                            <p className={styles.coordsLabel}>
-                                                Coordinates: {coords.lat.toFixed(4)}, {coords.lng.toFixed(4)}
-                                            </p>
-                                        )}
                                     </>
                                 )}
+
                             </div>
 
                             <div className={styles.verticalDivider}></div>
@@ -1702,10 +1780,22 @@ function PostAdContent() {
                     <div className={styles.actions}>
                         <button
                             className={styles.btnPri}
-                            onClick={handlePublish}
+                            onClick={() => {
+                                // Basic validation before preview
+                                if (!adTitle) {
+                                    showAlert("Notice", "Please enter an ad title.");
+                                    return;
+                                }
+                                if (imagePreviews.length === 0) {
+                                    showAlert("Notice", "Please upload at least one image.");
+                                    return;
+                                }
+                                setPhase("preview");
+                                window.scrollTo(0, 0);
+                            }}
                             disabled={isPublishing}
                         >
-                            {isPublishing ? (listingId ? "🕒 Updating..." : "🕒 Publishing...") : (listingId ? "🚀 Update Your Ad" : "🚀 Post Your Ad Now")}
+                            {listingId ? "Review Update" : "Review Ad"}
                         </button>
                     </div>
                 </div>
@@ -1713,12 +1803,111 @@ function PostAdContent() {
         );
     };
 
+    // Preview Phase
+    const renderPreview = () => (
+        <section className={styles.card}>
+            <div className={styles.stepHeader}>
+                <div className={styles.stepNumber}>✓</div>
+                <h2>Review Your Ad</h2>
+            </div>
+
+            <div className={styles.previewContainer}>
+                <div className={styles.previewSection}>
+                    <h3>Category</h3>
+                    <p>{currentCategory?.label} › {selectedSubCatLabel} {selectedSubItemLabel ? `› ${selectedSubItemLabel}` : ""}</p>
+                </div>
+
+                <div className={styles.previewSection}>
+                    <h3>Details</h3>
+                    <p><strong>Title:</strong> {adTitle}</p>
+                    <p><strong>Type:</strong> {adType === 'offering' ? 'Offering' : 'Wanted'}</p>
+                    <p><strong>Price:</strong> {priceType === 'amount' ? `$${priceAmount}` : priceType === 'contact' ? 'Please Contact' : 'Swap/Trade'}</p>
+                    {description && (
+                        <div>
+                            <strong>Description:</strong>
+                            <p className={styles.previewDesc}>{description}</p>
+                        </div>
+                    )}
+                </div>
+
+                {/* Attribute Preview - Simplified for brevity, covers key fields */}
+                {(selectedCatId === "housing" || selectedCatId === "jobs" || selectedCatId === "events") && (
+                    <div className={styles.previewSection}>
+                        <h3>Specifics</h3>
+                        {selectedCatId === "housing" && (
+                            <div className={styles.previewGrid}>
+                                {bedrooms && <p><strong>Bedrooms:</strong> {bedrooms}</p>}
+                                {bathrooms && <p><strong>Bathrooms:</strong> {bathrooms}</p>}
+                                {sqft && <p><strong>Sqft:</strong> {sqft}</p>}
+                                {petFriendly && <p><strong>Pet Friendly:</strong> {petFriendly}</p>}
+                            </div>
+                        )}
+                        {selectedCatId === "jobs" && (
+                            <div className={styles.previewGrid}>
+                                <p><strong>Job Type:</strong> {jobType}</p>
+                                {(salaryFrom || salaryTo) && <p><strong>Salary:</strong> ${salaryFrom} - ${salaryTo}</p>}
+                            </div>
+                        )}
+                        {selectedCatId === "events" && (
+                            <div className={styles.previewGrid}>
+                                <p><strong>When:</strong> {eventStartDate} {eventStartTime} to {eventEndDate} {eventEndTime}</p>
+                                <p><strong>Where:</strong> {venueName} ({hideEventLocation ? "City only" : "Exact location"})</p>
+                                <p><strong>Organizer:</strong> {organizerName}</p>
+                            </div>
+                        )}
+                    </div>
+                )}
+
+                <div className={styles.previewSection}>
+                    <h3>Location & Contact</h3>
+                    <p><strong>Location:</strong> {city}, {selectedProvinceCode}</p>
+                    <p><strong>Contact:</strong> {contactName} ({email})</p>
+                    {phone && <p><strong>Phone:</strong> {phone} {hidePhone ? '(Hidden)' : ''}</p>}
+                </div>
+
+                <div className={styles.previewSection}>
+                    <h3>Images</h3>
+                    <div className={styles.mediaGrid}>
+                        {imagePreviews.map((url, idx) => (
+                            <div key={idx} className={styles.mediaSlot}>
+                                <img src={url} alt="Preview" className={styles.previewImg} />
+                            </div>
+                        ))}
+                    </div>
+                </div>
+
+                {boostPlan && (
+                    <div className={styles.previewSection}>
+                        <h3>Boost Plan</h3>
+                        <p>{premiumPlans.find(p => p.id === boostPlan)?.label || boostPlan}</p>
+                    </div>
+                )}
+
+                <div className={styles.actions} style={{ marginTop: '2rem', display: 'flex', gap: '1rem' }}>
+                    <button
+                        className={styles.btnSec}
+                        onClick={() => setPhase("details")}
+                    >
+                        ← Edit Details
+                    </button>
+                    <button
+                        className={styles.btnPri}
+                        onClick={handlePublish}
+                        disabled={isPublishing}
+                    >
+                        {isPublishing ? "Processing..." : "✓ Confirm & Post"}
+                    </button>
+                </div>
+            </div>
+        </section>
+    );
+
     return (
         <main className={styles.page}>
             <div className="container" style={{ maxWidth: "900px" }}>
                 <div className={styles.header}>
                     <h1>
-                        {listingId ? "Edit Your Ad" : (phase === "category" ? "Post a New Ad" : "Enter Ad Details")}
+                        {listingId ? "Edit Your Ad" : (phase === "category" ? "Post a New Ad" : phase === "preview" ? "Preview Ad" : "Enter Ad Details")}
                     </h1>
                 </div>
                 <div className={styles.formContainer}>
@@ -1728,49 +1917,14 @@ function PostAdContent() {
                             <p>Loading listing details...</p>
                         </div>
                     ) : (
-                        phase === "category" ? renderPhase1() : renderPhase2()
+                        phase === "category" ? renderPhase1() :
+                            phase === "preview" ? renderPreview() : renderPhase2()
                     )}
                 </div>
             </div>
 
             {/* Map Picker Modal */}
-            {isMapModalOpen && (
-                <div className={styles.modalOverlay}>
-                    <div className={styles.mapModal}>
-                        <div className={styles.modalHeader}>
-                            <h3>Pick a Location</h3>
-                            <button onClick={() => setIsMapModalOpen(false)} className={styles.closeBtn}>&times;</button>
-                        </div>
-                        <div className={styles.modalBody}>
-                            {!isLoaded ? (
-                                <div className={styles.mapLoading}>Loading Google Maps...</div>
-                            ) : (
-                                <GoogleMap
-                                    mapContainerStyle={{ width: '100%', height: '400px' }}
-                                    center={coords || { lat: 43.6532, lng: -79.3832 }}
-                                    zoom={12}
-                                    onClick={(e) => {
-                                        if (e.latLng) {
-                                            setCoords({ lat: e.latLng.lat(), lng: e.latLng.lng() });
-                                        }
-                                    }}
-                                >
-                                    {coords && <Marker position={coords} draggable onDragEnd={(e) => {
-                                        if (e.latLng) {
-                                            setCoords({ lat: e.latLng.lat(), lng: e.latLng.lng() });
-                                        }
-                                    }} />}
-                                </GoogleMap>
-                            )}
-                            <p className={styles.modalHint}>Click on the map to set the exact location for your ad.</p>
-                        </div>
-                        <div className={styles.modalFooter}>
-                            <button className={styles.btnSec} onClick={() => setIsMapModalOpen(false)}>Cancel</button>
-                            <button className={styles.btnPri} onClick={() => setIsMapModalOpen(false)}>Confirm Location</button>
-                        </div>
-                    </div>
-                </div>
-            )}
+
         </main>
     );
 }

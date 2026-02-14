@@ -58,11 +58,25 @@ export async function getCategoriesTree(): Promise<CategoryDto[]> {
                     ? (sub.listing_types as ListingTypeRow[]).map(t => t.label).sort()
                     : [],
                 listingTypes: sub.listing_types
-                    ? (sub.listing_types as ListingTypeRow[]).sort((a, b) => a.label.localeCompare(b.label))
+                    ? (sub.listing_types as ListingTypeRow[]).sort((a, b) => {
+                        if (a.label === 'Others') return 1;
+                        if (b.label === 'Others') return -1;
+                        return a.label.localeCompare(b.label);
+                    })
                     : []
             }))
             .sort((a, b) => a.label.localeCompare(b.label))
-    }));
+    })).sort((a, b) => {
+        const order = ['buysell', 'housing', 'services', 'jobs', 'events'];
+        const indexA = order.indexOf(a.id);
+        const indexB = order.indexOf(b.id);
+
+        if (indexA !== -1 && indexB !== -1) return indexA - indexB;
+        if (indexA !== -1) return -1;
+        if (indexB !== -1) return 1;
+
+        return a.label.localeCompare(b.label);
+    });
 
     return tree;
 }

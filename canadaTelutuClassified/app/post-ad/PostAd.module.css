@@ -90,7 +90,7 @@
     align-items: center;
     justify-content: center;
     padding: 1.5rem;
-    border: 1px solid #edf2f7;
+    border: 2px solid #e2e8f0;
     border-radius: 12px;
     background: #f8fafc;
     transition: all 0.2s ease;
@@ -1458,4 +1458,97 @@
 .coordsLabel::before {
     content: '📏';
     font-size: 1rem;
+}
+
+/* Preview Styles */
+.previewContainer {
+    display: flex;
+    flex-direction: column;
+    gap: 2rem;
+}
+
+.previewSection {
+    background: #f8fafc;
+    padding: 1.5rem;
+    border-radius: 8px;
+    border: 1px solid #e2e8f0;
+}
+
+.previewSection h3 {
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: #1e293b;
+    margin-bottom: 1rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.previewSection p {
+    margin-bottom: 0.5rem;
+    color: #475569;
+    line-height: 1.5;
+}
+
+.previewSection strong {
+    color: #1e293b;
+    font-weight: 600;
+    margin-right: 0.5rem;
+}
+
+.previewGrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 1rem;
+}
+
+.previewDesc {
+    white-space: pre-wrap;
+    background: #fff;
+    padding: 1rem;
+    border-radius: 4px;
+    border: 1px solid #e2e8f0;
+    margin-top: 0.5rem;
+    font-size: 0.95rem;
+    color: #1e293b !important;
+}
+
+/* Map Styles */
+.mapPreviewWrapper {
+    position: relative;
+    width: 100%;
+    height: 300px;
+    border-radius: 8px;
+    overflow: hidden;
+    border: 1px solid #e2e8f0;
+    margin-top: 0.5rem;
+    z-index: 0;
+}
+
+/* Override Leaflet z-index */
+:global(.leaflet-pane) {
+    z-index: 10 !important;
+}
+
+:global(.leaflet-top),
+:global(.leaflet-bottom) {
+    z-index: 11 !important;
+}
+
+.mapImg {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.mapOverlay {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: linear-gradient(to top, rgba(0, 0, 0, 0.7), transparent);
+    padding: 1rem;
+    display: flex;
+    justify-content: center;
+    align-items: flex-end;
+    height: 100%;
 }

@@ -6,6 +6,7 @@ import { useAppContext } from "@/context/AppContext";
 import { supabase } from "@/lib/supabase";
 import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
+import VerificationBadge from "@/components/VerificationBadge";
 
 function ChatContent() {
     const { listings, sendMessage, user } = useAppContext();
@@ -47,8 +48,8 @@ function ChatContent() {
                         .select(`
                             *,
                             listing:listings (title, images, price, price_type),
-                            buyer:profiles!chat_rooms_buyer_id_fkey (full_name, avatar_url),
-                            seller:profiles!chat_rooms_seller_id_fkey (full_name, avatar_url)
+                            buyer:profiles!chat_rooms_buyer_id_fkey (full_name, avatar_url, is_verified),
+                            seller:profiles!chat_rooms_seller_id_fkey (full_name, avatar_url, is_verified)
                         `)
                         .eq('id', roomIdParam)
                         .single();
@@ -310,7 +311,10 @@ function ChatContent() {
                             )}
                         </div>
                         <div>
-                            <div className={styles.sellerName}>{otherPartyName}</div>
+                            <div className={styles.sellerName}>
+                                {otherPartyName}
+                                {room.other_party?.is_verified && <VerificationBadge />}
+                            </div>
                             <div className={styles.sellerStatus}>
                                 <span style={{ width: '8px', height: '8px', background: '#22c55e', borderRadius: '50%' }}></span>
                                 Online
@@ -324,6 +328,7 @@ function ChatContent() {
                     <header className={styles.chatHeader}>
                         <div className={styles.chatHeaderTitle}>
                             Chat with {otherPartyName}
+                            {room.other_party?.is_verified && <VerificationBadge />}
                         </div>
                         <div style={{ color: '#64748b', fontSize: '0.85rem' }}>
                             Typically responds within 1 hour

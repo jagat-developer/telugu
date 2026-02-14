@@ -30,6 +30,7 @@ export interface Listing {
         rating: string;
         reviews: string;
         responseTime: string;
+        isVerified?: boolean;
     };
 }
 

@@ -63,6 +63,8 @@ interface AppContextType {
     trackView: (id: string) => Promise<void>;
     trackChat: (id: string) => Promise<void>;
     unreadCount: number;
+    isAdmin: boolean;
+    toggleVerification: (userId: string, currentStatus: boolean) => Promise<void>;
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
@@ -81,6 +83,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     const [isLoadingCategories, setIsLoadingCategories] = useState(true);
     const [isLoadingUser, setIsLoadingUser] = useState(true);
     const [unreadCount, setUnreadCount] = useState(0);
+    const [isAdmin, setIsAdmin] = useState(false);
 
     const [dialog, setDialog] = useState<DialogState>({
         isOpen: false,
@@ -136,21 +139,58 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         });
     }, [closeDialog]);
 
-    // Authenticated state
+    // Authenticated state & Admin check
     useEffect(() => {
+        const checkAdmin = async (uid: string) => {
+            const { data } = await supabase
+                .from('profiles')
+                .select('is_admin')
+                .eq('id', uid)
+                .single();
+            setIsAdmin(!!data?.is_admin);
+        };
+
         supabase.auth.getSession().then(({ data: { session } }) => {
             setSession(session);
             setUser(session?.user ?? null);
+            if (session?.user) {
+                checkAdmin(session.user.id);
+            }
             setIsLoadingUser(false);
         });
 
         const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
             setSession(session);
             setUser(session?.user ?? null);
+            if (session?.user) {
+                checkAdmin(session.user.id);
+            } else {
+                setIsAdmin(false);
+            }
         });
 
         return () => subscription.unsubscribe();
     }, []);
+
+    const toggleVerification = async (userId: string, currentStatus: boolean) => {
+        if (!isAdmin) return;
+
+        try {
+            const { error } = await supabase
+                .from('profiles')
+                .update({ is_verified: !currentStatus })
+                .eq('id', userId);
+
+            if (error) throw error;
+
+            showToast(`User verification ${!currentStatus ? 'enabled' : 'disabled'}`, 'success');
+            // Refresh listings to update UI
+            fetchListings();
+        } catch (error) {
+            console.error("Error toggling verification:", error);
+            showToast("Failed to update verification status", "error");
+        }
+    };
 
     // Fetch real listings from Supabase
     const fetchListings = React.useCallback(async () => {
@@ -164,6 +204,23 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
                 .order('created_at', { ascending: false });
 
             if (error) throw error;
+
+            // Fetch verification status for these users
+            const userIds = Array.from(new Set(data.map(item => item.user_id).filter(id => id))) as string[];
+            let verifiedUsers = new Set<string>();
+
+            if (userIds.length > 0) {
+                const { data: profiles } = await supabase
+                    .from('profiles')
+                    .select('id, is_verified')
+                    .in('id', userIds);
+
+                if (profiles) {
+                    profiles.forEach(p => {
+                        if (p.is_verified) verifiedUsers.add(p.id);
+                    });
+                }
+            }
 
             // Transform DB data to UI Listing format
             const transformed: Listing[] = data.map(item => {
@@ -203,7 +260,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
                         memberSince: item.created_at ? new Date(item.created_at).getFullYear().toString() : '',
                         rating: '',
                         reviews: '',
-                        responseTime: ''
+                        responseTime: '',
+                        isVerified: item.user_id ? verifiedUsers.has(item.user_id) : false
                     }
                 };
             });
@@ -470,7 +528,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             trackImpression,
             trackView,
             trackChat,
-            unreadCount
+            unreadCount,
+            isAdmin,
+            toggleVerification
         }}>
             {children}
         </AppContext.Provider>

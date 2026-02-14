@@ -330,6 +330,8 @@ export type Database = {
                     id: string
                     phone: string | null
                     updated_at: string | null
+                    is_verified: boolean | null
+                    is_admin: boolean | null
                 }
                 Insert: {
                     avatar_url?: string | null
@@ -338,6 +340,8 @@ export type Database = {
                     id: string
                     phone?: string | null
                     updated_at?: string | null
+                    is_verified?: boolean
+                    is_admin?: boolean
                 }
                 Update: {
                     avatar_url?: string | null
@@ -346,6 +350,8 @@ export type Database = {
                     id?: string
                     phone?: string | null
                     updated_at?: string | null
+                    is_verified?: boolean
+                    is_admin?: boolean
                 }
                 Relationships: []
             }

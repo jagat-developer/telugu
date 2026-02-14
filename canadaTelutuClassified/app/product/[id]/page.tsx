@@ -7,6 +7,8 @@ import { useAppContext } from "@/context/AppContext";
 import { useParams, useRouter } from "next/navigation";
 import { useState, useEffect, useRef } from "react";
 import Dialog from "@/components/Dialog";
+import VerificationBadge from "@/components/VerificationBadge";
+import AdminVerificationToggle from "@/components/AdminVerificationToggle";
 
 export default function ProductDetail() {
     const params = useParams();
@@ -259,12 +261,21 @@ export default function ProductDetail() {
                             <div className={styles.sellerProfile}>
                                 <div className={styles.avatar}>{product.seller?.initials || product.seller?.name?.[0] || 'U'}</div>
                                 <div className={styles.sellerInfo}>
-                                    <h3>{product.seller?.name || 'Anonymous User'}</h3>
+                                    <h3>
+                                        {product.seller?.name || 'Anonymous User'}
+                                        {product.seller?.isVerified && <VerificationBadge />}
+                                    </h3>
                                     <p className={styles.sellerMeta}>Member since {product.seller?.memberSince || '2026'}</p>
                                 </div>
                             </div>
 
                             <hr className={styles.sidebarDivider} style={{ marginBottom: '1.5rem' }} />
+
+                            <AdminVerificationToggle
+                                userId={product.user_id}
+                                isVerified={product.seller?.isVerified}
+                                userName={product.seller?.name}
+                            />
 
                             <Link
                                 href={`/messages?userId=${product.user_id}&adId=${product.id}`}
