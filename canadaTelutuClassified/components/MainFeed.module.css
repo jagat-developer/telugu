@@ -11,8 +11,8 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 24px;
     position: relative;
+    /* margin-bottom removed for alignment */
 }
 
 .filterCard {

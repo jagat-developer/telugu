@@ -1,0 +1,127 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { FaHouse, FaHeart, FaPlus, FaMessage, FaUser, FaList, FaRightFromBracket, FaCircleUser, FaBoxOpen } from "react-icons/fa6";
+import styles from "./BottomNav.module.css";
+import { useAppContext } from "@/context/AppContext";
+import { useState, useEffect } from "react";
+
+export default function BottomNav() {
+    const pathname = usePathname();
+    const router = useRouter();
+    const { user, signOut, showConfirm } = useAppContext();
+    const [isMenuOpen, setIsMenuOpen] = useState(false);
+
+    const isActive = (path: string) => pathname === path;
+
+    // Reset menu when path changes
+    useEffect(() => {
+        setIsMenuOpen(false);
+    }, [pathname]);
+
+    const displayName = user?.user_metadata?.full_name || user?.email?.split('@')[0] || "User";
+    const initial = displayName[0]?.toUpperCase() || "U";
+    const avatarUrl = user?.user_metadata?.avatar_url;
+
+    const handleLogout = () => {
+        setIsMenuOpen(false);
+        showConfirm("Log Out", "Are you sure you want to log out?", async () => {
+            await signOut();
+            router.push('/');
+        });
+    };
+
+    return (
+        <>
+            {isMenuOpen && (
+                <div className={styles.menuOverlay} onClick={() => setIsMenuOpen(false)}>
+                    <div className={styles.profileMenu} onClick={e => e.stopPropagation()}>
+                        {user ? (
+                            <>
+                                <div className={styles.menuHeader}>
+                                    {avatarUrl ? (
+                                        <img src={avatarUrl} alt={displayName} className={styles.menuAvatar} />
+                                    ) : (
+                                        <div className={styles.menuAvatarPlaceholder}>{initial}</div>
+                                    )}
+                                    <div className={styles.userInfo}>
+                                        <h3>{displayName}</h3>
+                                        <p>{user.email}</p>
+                                    </div>
+                                </div>
+                                <div className={styles.menuLinks}>
+                                    <Link href="/profile" className={styles.menuItem}>
+                                        <span className={styles.menuIcon}><FaCircleUser /></span>
+                                        Profile
+                                    </Link>
+                                    <Link href="/my-ads" className={styles.menuItem}>
+                                        <span className={styles.menuIcon}><FaList /></span>
+                                        My Ads
+                                    </Link>
+                                    <Link href="/favorites" className={styles.menuItem}>
+                                        <span className={styles.menuIcon}><FaHeart /></span>
+                                        Favorites
+                                    </Link>
+                                    <Link href="/messages" className={styles.menuItem}>
+                                        <span className={styles.menuIcon}><FaMessage /></span>
+                                        Chats
+                                    </Link>
+                                    <Link href="/my-orders" className={styles.menuItem}>
+                                        <span className={styles.menuIcon}><FaBoxOpen /></span>
+                                        My Orders
+                                    </Link>
+                                    <button className={`${styles.menuItem} ${styles.logoutBtn}`} onClick={handleLogout}>
+                                        <span className={styles.menuIcon}><FaRightFromBracket /></span>
+                                        Log Out
+                                    </button>
+                                </div>
+                            </>
+                        ) : (
+                            <div className={styles.loginPrompt}>
+                                <h3>Welcome!</h3>
+                                <p>Log in to manage your ads and messages.</p>
+                                <Link href="/login" className={styles.loginBtn}>Log In</Link>
+                                <Link href="/register" className={styles.signupBtn}>Sign Up</Link>
+                            </div>
+                        )}
+                    </div>
+                </div>
+            )}
+
+            <nav className={styles.bottomNav}>
+                <div className={styles.container}>
+                    <Link href="/" className={`${styles.navItem} ${isActive('/') ? styles.active : ''}`}>
+                        <FaHouse className={styles.icon} />
+                        <span className={styles.label}>Home</span>
+                    </Link>
+
+                    <Link href="/favorites" className={`${styles.navItem} ${isActive('/favorites') ? styles.active : ''}`}>
+                        <FaHeart className={styles.icon} />
+                        <span className={styles.label}>Favorites</span>
+                    </Link>
+
+                    <div className={styles.fabContainer}>
+                        <Link href="/post-ad" className={styles.fab}>
+                            <FaPlus />
+                        </Link>
+                    </div>
+
+                    <Link href="/messages" className={`${styles.navItem} ${isActive('/messages') ? styles.active : ''}`}>
+                        <FaMessage className={styles.icon} />
+                        <span className={styles.label}>Chats</span>
+                    </Link>
+
+                    <button
+                        className={`${styles.navItem} ${isActive('/profile') || isMenuOpen ? styles.active : ''}`}
+                        onClick={() => setIsMenuOpen(!isMenuOpen)}
+                        style={{ background: 'none', border: 'none', cursor: 'pointer' }}
+                    >
+                        <FaUser className={styles.icon} />
+                        <span className={styles.label}>Account</span>
+                    </button>
+                </div>
+            </nav>
+        </>
+    );
+}

@@ -1,68 +1,176 @@
 .hero {
     position: relative;
-    height: 450px;
+    /* height: 450px; Remove fixed height, let content drive it or min-height */
+    min-height: 400px;
     width: 100%;
     display: flex;
     align-items: center;
-    justify-content: center;
+    /* justify-content: center; Align left on mobile */
     background-image: url('/hero-bg.png');
     background-size: cover;
     background-position: center;
     background-repeat: no-repeat;
+    border-radius: 24px;
+    /* Rounded corners as per design */
+    margin-top: 20px;
+    /* Space from top */
+    overflow: hidden;
+    /* Clip corners */
 }
 
-
 /*  hero image size is 1590x400  */
-
 .overlay {
     position: absolute;
     top: 0;
     left: 0;
     right: 0;
     bottom: 0;
-    background: linear-gradient(to bottom, rgba(1, 110, 188, 0.2) 0%, rgba(1, 110, 188, 0.2) 100%);
+    /* Darker gradient for text readability */
+    background: linear-gradient(to right, rgba(1, 155, 250, 0.2) 0%, rgba(1, 155, 250, 0.2) 50%, rgba(0, 0, 0, 0) 100%);
+    z-index: 1;
 }
 
 .content {
     position: relative;
     z-index: 10;
-    text-align: center;
+    text-align: left;
+    /* Left align */
     color: white;
-    max-width: 900px;
+    max-width: 600px;
+    /* Constrain width */
     width: 100%;
-    padding: 0 40px;
+    padding: 40px;
+}
+
+.featuredBadge {
+    display: inline-block;
+    background: #dc2626;
+    /* Red */
+    color: white;
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 4px 8px;
+    border-radius: 4px;
+    text-transform: uppercase;
+    margin-right: 10px;
+    margin-bottom: 16px;
+}
+
+.limitedOffer {
+    font-size: 0.85rem;
+    color: rgba(255, 255, 255, 0.9);
+    font-weight: 500;
 }
 
 .title {
-    font-size: 3.5rem;
-    font-weight: 800;
-    margin-bottom: 20px;
+    font-size: 2.5rem;
+    font-weight: 700;
+    margin-bottom: 12px;
     line-height: 1.2;
     text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
 }
 
 .subtitle {
-    font-size: 1.25rem;
-    font-weight: 500;
+    font-size: 1.1rem;
+    font-weight: 400;
     opacity: 0.9;
+    margin-bottom: 24px;
     text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
 }
 
+.buttons {
+    display: flex;
+    gap: 12px;
+}
+
+.btnPrimary {
+    background: #0256aa;
+    /* Blue */
+    color: white;
+    padding: 10px 20px;
+    border-radius: 8px;
+    font-weight: 600;
+    font-size: 0.95rem;
+    cursor: pointer;
+    transition: background 0.2s;
+    border: none;
+}
+
+.btnPrimary:hover {
+    background: #02458a;
+}
+
+.btnSecondary {
+    background: rgba(255, 255, 255, 0.2);
+    color: white;
+    padding: 10px 20px;
+    border-radius: 8px;
+    font-weight: 600;
+    font-size: 0.95rem;
+    cursor: pointer;
+    backdrop-filter: blur(4px);
+    transition: background 0.2s;
+    border: 1px solid rgba(255, 255, 255, 0.3);
+}
+
+.btnSecondary:hover {
+    background: rgba(255, 255, 255, 0.3);
+}
+
+/* Mobile Adjustments */
 @media (max-width: 768px) {
+    .sectionWrapper {
+        padding: 0 16px;
+        /* Add side padding to container */
+    }
+
     .hero {
-        height: 300px;
+        min-height: 180px;
+        /* Much smaller height for mobile */
+        border-radius: 16px;
+        margin-top: 10px;
+        background-position: center;
+        aspect-ratio: 16/9;
+        /* Maintain a nice aspect ratio if possible, or fixed height */
     }
 
-    .title {
-        font-size: 1.8rem;
-        margin-bottom: 15px;
-    }
-
-    .subtitle {
-        font-size: 0.95rem;
+    .overlay {
+        /* Different gradient for mobile vertical layout */
+        background: linear-gradient(to bottom, rgba(0, 0, 0, 0.3) 0%, rgba(0, 0, 0, 0.6) 100%);
     }
 
     .content {
-        padding: 0 20px;
+        padding: 24px 20px;
+        max-width: 100%;
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-end;
+        /* Text at bottom */
+        height: 100%;
+    }
+
+    .title {
+        font-size: 1.75rem;
+        margin-bottom: 8px;
+    }
+
+    .subtitle {
+        font-size: 0.9rem;
+        margin-bottom: 20px;
+    }
+
+    .buttons {
+        gap: 10px;
+    }
+
+    .btnPrimary,
+    .btnSecondary {
+        padding: 8px 16px;
+        font-size: 0.85rem;
+        flex: 1;
+        /* Full width buttons */
+        display: flex;
+        justify-content: center;
+        align-items: center;
     }
 }

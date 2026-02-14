@@ -1705,18 +1705,44 @@ function PostAdContent() {
                                     </p>
                                     <div className={styles.formGroup}>
                                         <label className={styles.label}>Select a Boost Plan</label>
-                                        <select
-                                            className={`${styles.select} ${styles.boostSelect}`}
-                                            value={boostPlan}
-                                            onChange={(e) => setBoostPlan(e.target.value)}
-                                        >
-                                            <option value="">No Boost - Free</option>
+                                        <div className={styles.planList}>
+                                            <div
+                                                className={`${styles.planCard} ${!boostPlan ? styles.selected : ''}`}
+                                                onClick={() => setBoostPlan("")}
+                                            >
+                                                <div className={styles.planInfo}>
+                                                    <h3 className={styles.planName}>No Boost</h3>
+                                                    <p className={styles.planDesc}>Standard free listing</p>
+                                                    <span className={styles.planDuration}>Always Free</span>
+                                                </div>
+                                                <div className={styles.planPriceWrapper}>
+                                                    <div className={styles.planPrice}>
+                                                        <span className={styles.planCurrency}>$</span>
+                                                        0
+                                                    </div>
+                                                </div>
+                                            </div>
+
                                             {premiumPlans.map((plan) => (
-                                                <option key={plan.id} value={plan.id}>
-                                                    {plan.label} - ${plan.price}
-                                                </option>
+                                                <div
+                                                    key={plan.id}
+                                                    className={`${styles.planCard} ${boostPlan === plan.id ? styles.selected : ''}`}
+                                                    onClick={() => setBoostPlan(plan.id)}
+                                                >
+                                                    <div className={styles.planInfo}>
+                                                        <h3 className={styles.planName}>{plan.label}</h3>
+                                                        <p className={styles.planDesc}>{plan.description || "Boost your ad visibility"}</p>
+                                                        <span className={styles.planDuration}>{plan.duration_days} Days Active</span>
+                                                    </div>
+                                                    <div className={styles.planPriceWrapper}>
+                                                        <div className={styles.planPrice}>
+                                                            <span className={styles.planCurrency}>$</span>
+                                                            {plan.price}
+                                                        </div>
+                                                    </div>
+                                                </div>
                                             ))}
-                                        </select>
+                                        </div>
                                     </div>
                                     {boostPlan && (
                                         <div className={styles.boostValueProp}>

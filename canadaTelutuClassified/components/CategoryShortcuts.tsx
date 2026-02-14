@@ -19,6 +19,7 @@ export default function CategoryShortcuts() {
     return (
         <div className={styles.wrapper}>
             <div className="container">
+                <h2 className={styles.sectionTitle}>Categories</h2>
                 <div className={styles.grid}>
                     {shortcuts.map((item, idx) => (
                         <div

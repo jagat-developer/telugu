@@ -357,158 +357,352 @@
     }
 }
 
+/* ... existing code ... */
+
+/* Mobile Enhancements */
+.mobilePostButton {
+    background: #0256aa;
+    /* Blue color as requested */
+    border-radius: 20px;
+    padding: 8px 16px;
+    font-size: 0.9rem;
+}
+
+.mobilePostButton:hover {
+    background: #02458a;
+}
+
+.avatarImage {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
 @media (max-width: 768px) {
     .navbar {
         height: 60px;
+        padding: 0;
     }
 
-    .mobileMenu {
-        top: 60px;
+    .container {
+        padding: 0 16px;
     }
 
     .appName {
-        display: none;
+        display: block;
+        /* Show name on mobile */
+        font-size: 1.1rem;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 140px;
+        /* Limit width */
+    }
+
+    .logoImg {
+        height: 32px;
     }
 
     .center {
         display: none;
-        position: fixed;
-        top: 60px;
-        left: 0;
-        right: 0;
-        background: white;
-        padding: 10px 20px;
-        margin: 0;
-        max-width: none;
-        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
-        z-index: 1001;
-    }
-
-    .showMobileSearch {
-        display: flex;
-    }
-
-    .closeSearchBtn {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        margin-right: 12px;
-        font-size: 1.2rem;
-        color: #64748b;
-        background: none;
-        border: none;
     }
 
     .right {
         gap: 12px;
+        display: flex;
+        /* Ensure right section is visible */
     }
 
-    .navLink,
+    /* Show user section on mobile */
     .userSection {
+        display: block;
+    }
+
+    .mobileLoginLink {
+        display: flex;
+        align-items: center;
+        text-decoration: none;
+    }
+
+    /* Hide Desktop Login Link */
+    .navLink {
         display: none;
     }
 
     .postButton {
-        padding: 8px 12px;
+        padding: 6px 12px;
+        border-radius: 20px;
+        font-size: 0.8rem;
     }
 
-    .postButton span {
+    .postText {
+        display: inline;
+        /* Ensure text is visible */
+    }
+
+    .plus {
+        margin-right: 4px;
+        font-size: 0.8rem;
+    }
+
+    .notification {
+        font-size: 1.2rem;
+    }
+
+    .chevron {
         display: none;
+        /* Hide chevron on mobile */
     }
 
+    /* Hide old mobile toggles */
     .mobileSearchToggle,
     .hamburger {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        width: 36px;
-        height: 36px;
-        border-radius: 8px;
-        background: none;
-        border: none;
-        font-size: 1.25rem;
-        color: #475569;
-        cursor: pointer;
-    }
-
-    .mobileSearchToggle:hover,
-    .hamburger:hover {
-        background: #f1f5f9;
+        display: none !important;
     }
 }
 
-/* Profile Dropdown */
+/* Profile Dropdown - Desktop Default */
 .profileDropdown {
     position: absolute;
-    top: 100%;
+    top: calc(100% + 14px);
     right: 0;
-    margin-top: 10px;
+    width: 280px;
+    background: white;
+    border-radius: 16px;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.12), 0 2px 10px rgba(0, 0, 0, 0.05);
+    border: 1px solid #f1f5f9;
     z-index: 1002;
-    min-width: 220px;
+    overflow: hidden;
+    animation: slideDown 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    transform-origin: top right;
 }
 
-.dropdownContent {
-    background: white;
-    border-radius: 12px;
-    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.12);
-    border: 1px solid rgba(0, 0, 0, 0.05);
-    overflow: hidden;
-    padding: 8px;
-    animation: slideUp 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+@keyframes slideDown {
+    from {
+        opacity: 0;
+        transform: scale(0.95) translateY(-10px);
+    }
+
+    to {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+    }
 }
 
 .dropdownHeader {
-    padding: 12px 16px;
+    padding: 20px;
+    background: #fcfcfc;
     border-bottom: 1px solid #f1f5f9;
-    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
 }
 
-.dropdownHeader strong {
+.headerAvatar {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 2px solid white;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.headerAvatarPlaceholder {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: #e2e8f0;
+    color: #64748b;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.4rem;
+    font-weight: 600;
+}
+
+.headerInfo {
+    display: flex;
+    flex-direction: column;
+}
+
+.headerInfo strong {
     display: block;
     color: #1e293b;
-    font-size: 0.95rem;
+    font-size: 1rem;
+    margin-bottom: 2px;
+}
+
+.headerInfo span {
+    font-size: 0.8rem;
+    color: #64748b;
+}
+
+.dropdownContent {
+    padding: 8px;
 }
 
 .dropdownItem {
     display: flex;
     align-items: center;
-    padding: 10px 16px;
+    gap: 12px;
+    padding: 12px 16px;
     color: #475569;
     text-decoration: none;
-    font-size: 0.9rem;
-    font-weight: 500;
-    border-radius: 8px;
+    font-size: 0.95rem;
+    border-radius: 10px;
     transition: all 0.2s;
     cursor: pointer;
+    border: none;
+    background: none;
     width: 100%;
     text-align: left;
+    font-weight: 500;
 }
 
 .dropdownItem:hover {
     background: #f8fafc;
+    color: #0f172a;
+    transform: translateX(4px);
+}
+
+.itemIcon {
+    font-size: 1.1rem;
+    color: #94a3b8;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+}
+
+.dropdownItem:hover .itemIcon {
     color: var(--primary);
+}
+
+.logoutBtn {
+    color: #dc2626;
+    margin-top: 4px;
+}
+
+.logoutBtn .itemIcon {
+    color: #ef4444;
+}
+
+.logoutBtn:hover {
+    background: #fef2f2;
+    color: #b91c1c;
+}
+
+.logoutBtn:hover .itemIcon {
+    color: #dc2626;
 }
 
 .divider {
     height: 1px;
     background: #f1f5f9;
-    margin: 8px 0;
+    margin: 8px 12px;
 }
 
-.chevron {
-    color: #64748b;
-    transition: transform 0.2s;
-}
+/* Mobile Adjustments */
+@media (max-width: 768px) {
+    .navbar {
+        height: 60px;
+        padding: 0;
+    }
 
-.rotated {
-    transform: rotate(180deg);
-}
-.logoutBtn {
-    color: #ef4444 !important;
-    font-weight: 600;
-}
+    .container {
+        padding: 0 16px;
+    }
 
-.logoutBtn:hover {
-    background: #fee2e2 !important;
-    color: #dc2626 !important;
+    .appName {
+        display: block;
+        font-size: 1rem;
+        /* Slightly smaller */
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 120px;
+        /* Prevent overlap */
+    }
+
+    .logoImg {
+        height: 28px;
+        /* Slightly smaller */
+    }
+
+    .logo {
+        gap: 8px;
+    }
+
+    .center {
+        display: none;
+    }
+
+    .right {
+        gap: 12px;
+        display: flex;
+        align-items: center;
+        margin-left: auto;
+        /* Push to right */
+    }
+
+    /* Show user section on mobile */
+    .userSection {
+        display: block;
+    }
+
+    .profileTrigger {
+        padding: 0;
+    }
+
+    .mobileLoginLink {
+        display: flex;
+        align-items: center;
+        text-decoration: none;
+    }
+
+    /* Hide Desktop Login Link */
+    .navLink {
+        display: none;
+    }
+
+    .postButton {
+        padding: 6px 14px;
+        border-radius: 20px;
+        font-size: 0.8rem;
+        height: 32px;
+    }
+
+    .postText {
+        display: inline;
+    }
+
+    .plus {
+        margin-right: 4px;
+        font-size: 0.8rem;
+    }
+
+    .notification {
+        font-size: 1.3rem;
+        /* Larger touch target */
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 36px;
+        height: 36px;
+    }
+
+    /* Hide old mobile toggles */
+    .mobileSearchToggle,
+    .hamburger {
+        display: none !important;
+    }
+
+    .profileDropdown {
+        position: fixed;
+        top: 60px;
+        right: 16px;
+        width: 220px;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+    }
 }

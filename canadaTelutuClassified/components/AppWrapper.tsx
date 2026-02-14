@@ -8,6 +8,7 @@ import Toast from "@/components/Toast";
 import { usePathname } from 'next/navigation';
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import BottomNav from "@/components/BottomNav";
 
 export default function AppWrapper({ children }: { children: React.ReactNode }) {
     const { dialog, toast, closeToast } = useAppContext();
@@ -22,6 +23,7 @@ export default function AppWrapper({ children }: { children: React.ReactNode }) 
                 {children}
             </div>
             {!hideNavFooter && <Footer />}
+            <BottomNav />
             <Dialog {...dialog} onConfirm={dialog.onConfirm} onCancel={dialog.onCancel} />
             <Toast {...toast} onClose={closeToast} />
         </>

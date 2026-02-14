@@ -1,0 +1,59 @@
+.container {
+    padding: 10px 16px 16px 16px;
+    /* Added bottom padding to separate from content */
+    background: #fff;
+    display: none;
+    position: sticky;
+    top: 60px;
+    /* Below navbar */
+    z-index: 990;
+    width: 100%;
+}
+
+.searchWrapper {
+    display: flex;
+    align-items: center;
+    background: #f3f4f6;
+    border-radius: 12px;
+    padding: 0 16px;
+    height: 48px;
+    width: 100%;
+    transition: all 0.2s ease;
+    border: 1px solid transparent;
+}
+
+.searchWrapper:focus-within {
+    background: #fff;
+    border-color: var(--primary);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+}
+
+.searchIcon {
+    color: #9ca3af;
+    margin-right: 12px;
+    font-size: 1.1rem;
+    display: flex;
+    align-items: center;
+}
+
+.input {
+    flex: 1;
+    border: none;
+    background: transparent;
+    font-size: 1rem;
+    color: #1f2937;
+    height: 100%;
+    outline: none;
+    width: 100%;
+    /* Fix for input width */
+}
+
+.input::placeholder {
+    color: #9ca3af;
+}
+
+@media (max-width: 768px) {
+    .container {
+        display: block;
+    }
+}

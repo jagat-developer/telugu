@@ -6,6 +6,10 @@
     z-index: 10;
 }
 
+.sectionTitle {
+    display: none;
+}
+
 .grid {
     display: grid;
     grid-template-columns: repeat(5, 1fr);
@@ -52,37 +56,96 @@
 @media (max-width: 768px) {
     .wrapper {
         margin-top: 20px;
-        padding: 0 15px;
+        padding: 0;
+        /* Remove padding to allow scroll edge-to-edge effect */
+    }
+
+    .sectionTitle {
+        display: block;
+        font-size: 1.1rem;
+        font-weight: 700;
+        color: #1e293b;
+        margin: 0 20px 12px 20px;
+    }
+
+    .container {
+        padding: 0;
+        /* Align with edge */
     }
 
     .grid {
-        grid-template-columns: repeat(5, 1fr);
-        gap: 8px;
+        display: flex;
+        overflow-x: auto;
+        gap: 16px;
+        padding: 0 20px 20px 20px;
+        /* Side padding inside scroll container */
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        /* Hide scrollbar Firefox */
+        scroll-snap-type: x mandatory;
     }
 
-    .card {
-        padding: 10px 4px;
-    }
-
-    .title {
-        font-size: 0.7rem;
+    .grid::-webkit-scrollbar {
+        display: none;
+        /* Hide scrollbar Chrome/Safari */
     }
 
     .icon {
-        width: 36px;
-        height: 36px;
-        font-size: 1.1rem;
+        width: 50px;
+        /* Slightly larger touch target */
+        height: 50px;
+        font-size: 1.4rem;
+        border-radius: 14px;
+        margin-bottom: 4px;
     }
-}
 
-@media (max-width: 600px) {
-    .grid {
-        grid-template-columns: repeat(3, 1fr);
+    .title {
+        font-size: 0.8rem;
+        /* Slightly larger text */
+        font-weight: 500;
+        margin-top: 2px;
     }
-}
 
-@media (max-width: 400px) {
-    .grid {
-        grid-template-columns: repeat(2, 1fr);
+    .card {
+        padding: 5px 0;
+        min-width: 80px;
+        /* Slightly tighter width */
+        flex: 0 0 auto;
+        scroll-snap-align: start;
+        box-shadow: none;
+        /* Flat on mobile as per design */
+        background: transparent;
     }
+
+    /* Simulate specific colors from design if possible, or just keep uniform */
+    .card:nth-child(1) .icon {
+        background: #eff6ff;
+        color: #3b82f6;
+    }
+
+    /* Buy/Sell Blue */
+    .card:nth-child(2) .icon {
+        background: #fff7ed;
+        color: #f97316;
+    }
+
+    /* Real Estate Orange */
+    .card:nth-child(3) .icon {
+        background: #fdf4ff;
+        color: #d946ef;
+    }
+
+    /* Services Purple */
+    .card:nth-child(4) .icon {
+        background: #ecfdf5;
+        color: #10b981;
+    }
+
+    /* Jobs Green */
+    .card:nth-child(5) .icon {
+        background: #fff1f2;
+        color: #f43f5e;
+    }
+
+    /* Events Red */
 }

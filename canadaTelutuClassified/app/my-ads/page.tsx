@@ -204,10 +204,16 @@ function MyAdsContent() {
                                         onClick={() => setSelectedPlan(plan.id)}
                                     >
                                         <div className={styles.planInfo}>
-                                            <h3>{plan.label}</h3>
-                                            <p>{plan.description || `Active for ${plan.duration_days} days`}</p>
+                                            <h3 className={styles.planName}>{plan.label}</h3>
+                                            <p className={styles.planDesc}>{plan.description || "Boost your ad visibility"}</p>
+                                            <span className={styles.planDuration}>{plan.duration_days} Days Active</span>
                                         </div>
-                                        <div className={styles.planPrice}>${plan.price}</div>
+                                        <div className={styles.planPriceWrapper}>
+                                            <div className={styles.planPrice}>
+                                                <span className={styles.planCurrency}>$</span>
+                                                {plan.price}
+                                            </div>
+                                        </div>
                                     </div>
                                 ))
                             ) : (

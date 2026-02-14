@@ -4,7 +4,7 @@ import { useState, useRef, useEffect } from "react";
 import NextLink from "next/link";
 import { useRouter } from "next/navigation";
 import styles from "./Navbar.module.css";
-import { FaBars, FaXmark, FaMagnifyingGlass, FaPlus } from "react-icons/fa6";
+import { FaBars, FaXmark, FaMagnifyingGlass, FaPlus, FaCircleUser, FaList, FaHeart, FaMessage, FaBoxOpen, FaRightFromBracket } from "react-icons/fa6";
 import { useAppContext } from "@/context/AppContext";
 import { getUnreadMessageCount } from "@/lib/db/chat";
 import { getLocations, Province } from "@/lib/db/locations";
@@ -187,29 +187,83 @@ export default function Navbar() {
                 </div>
 
                 <div className={styles.right}>
+                    {/* Desktop & Mobile: Post Ad Button */}
+                    <NextLink href="/post-ad" className={`${styles.postButton} ${styles.mobilePostButton}`}>
+                        <FaPlus className={styles.plus} />
+                        <span className={styles.postText}>Post Ad</span>
+                    </NextLink>
 
+                    {/* Desktop & Mobile: Messages */}
+                    <div
+                        className={styles.notification}
+                        onClick={() => router.push('/messages')}
+                    >
+                        <span className={styles.notifIcon}>💬</span>
+                        {unreadCount > 0 && (
+                            <span className={styles.badge}>{unreadCount > 99 ? '99+' : unreadCount}</span>
+                        )}
+                    </div>
+
+                    {/* Desktop & Mobile: User Avatar / Login */}
                     {user ? (
                         <div className={styles.userSection} ref={dropdownRef}>
                             <div
                                 className={styles.profileTrigger}
                                 onClick={() => setIsDropdownOpen(!isDropdownOpen)}
                             >
-                                <div className={styles.avatarMini}>{initial}</div>
-                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" className={`${styles.chevron} ${isDropdownOpen ? styles.rotated : ""}`}><polyline points="6 9 12 15 18 9"></polyline></svg>
+                                {user.user_metadata?.avatar_url ? (
+                                    <img
+                                        src={user.user_metadata.avatar_url}
+                                        alt="Profile"
+                                        className={styles.avatarImage}
+                                    />
+                                ) : (
+                                    <div className={styles.avatarMini}>{initial}</div>
+                                )}
                             </div>
 
                             {isDropdownOpen && (
                                 <div className={styles.profileDropdown}>
-                                    <div className={styles.dropdownContent}>
-                                        <div className={styles.dropdownHeader}>
+                                    <div className={styles.dropdownHeader}>
+                                        {user.user_metadata?.avatar_url ? (
+                                            <img
+                                                src={user.user_metadata.avatar_url}
+                                                alt="Profile"
+                                                className={styles.headerAvatar}
+                                            />
+                                        ) : (
+                                            <div className={styles.headerAvatarPlaceholder}>{initial}</div>
+                                        )}
+                                        <div className={styles.headerInfo}>
                                             <strong>{displayName}</strong>
+                                            <span>{user.email}</span>
                                         </div>
+                                    </div>
+
+                                    <div className={styles.dropdownContent}>
+                                        <NextLink href="/profile" className={styles.dropdownItem} onClick={() => setIsDropdownOpen(false)}>
+                                            <span className={styles.itemIcon}><FaCircleUser /></span>
+                                            Profile
+                                        </NextLink>
+                                        <NextLink href="/my-ads" className={styles.dropdownItem} onClick={() => setIsDropdownOpen(false)}>
+                                            <span className={styles.itemIcon}><FaList /></span>
+                                            My Ads
+                                        </NextLink>
+                                        <NextLink href="/favorites" className={styles.dropdownItem} onClick={() => setIsDropdownOpen(false)}>
+                                            <span className={styles.itemIcon}><FaHeart /></span>
+                                            Favorites
+                                        </NextLink>
+                                        <NextLink href="/messages" className={styles.dropdownItem} onClick={() => setIsDropdownOpen(false)}>
+                                            <span className={styles.itemIcon}><FaMessage /></span>
+                                            Messages
+                                        </NextLink>
+                                        <NextLink href="/my-orders" className={styles.dropdownItem} onClick={() => setIsDropdownOpen(false)}>
+                                            <span className={styles.itemIcon}><FaBoxOpen /></span>
+                                            My Orders
+                                        </NextLink>
+
                                         <div className={styles.divider}></div>
-                                        <NextLink href="/profile" className={styles.dropdownItem} onClick={() => setIsDropdownOpen(false)}>Profile</NextLink>
-                                        <NextLink href="/my-ads" className={styles.dropdownItem} onClick={() => setIsDropdownOpen(false)}>My Ads</NextLink>
-                                        <NextLink href="/messages" className={styles.dropdownItem} onClick={() => setIsDropdownOpen(false)}>Messages</NextLink>
-                                        <NextLink href="/my-orders" className={styles.dropdownItem} onClick={() => setIsDropdownOpen(false)}>My Orders</NextLink>
-                                        <div className={styles.divider}></div>
+
                                         <button
                                             onClick={() => {
                                                 setIsDropdownOpen(false);
@@ -224,6 +278,7 @@ export default function Navbar() {
                                             }}
                                             className={`${styles.dropdownItem} ${styles.logoutBtn}`}
                                         >
+                                            <span className={styles.itemIcon}><FaRightFromBracket /></span>
                                             Log Out
                                         </button>
                                     </div>
@@ -231,88 +286,13 @@ export default function Navbar() {
                             )}
                         </div>
                     ) : (
-                        <NextLink href="/login" className={styles.navLink}>Login</NextLink>
+                        <NextLink href="/login" className={styles.mobileLoginLink}>
+                            <div className={styles.avatarMini}>?</div>
+                        </NextLink>
                     )}
-
-                    <div
-                        className={styles.notification}
-                        onClick={() => router.push('/messages')}
-                    >
-                        <span className={styles.notifIcon}>💬</span>
-                        {unreadCount > 0 && (
-                            <span className={styles.badge}>{unreadCount > 99 ? '99+' : unreadCount}</span>
-                        )}
-                    </div>
-                    <NextLink href="/post-ad" className={styles.postButton}>
-                        <FaPlus className={styles.plus} />
-                        <span>Post Ad</span>
-                    </NextLink>
-
-                    <button
-                        className={styles.mobileSearchToggle}
-                        onClick={() => setIsMobileSearchOpen(!isMobileSearchOpen)}
-                    >
-                        <FaMagnifyingGlass />
-                    </button>
-
-                    <button
-                        className={styles.hamburger}
-                        onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-                    >
-                        {isMobileMenuOpen ? <FaXmark /> : <FaBars />}
-                    </button>
                 </div>
 
-                {/* Mobile Menu Overlay */}
-                <div className={`${styles.mobileMenu} ${isMobileMenuOpen ? styles.mobileMenuOpen : ""}`}>
-                    <div className={styles.mobileMenuContent}>
-                        {user ? (
-                            <div className={styles.mobileUserHeader}>
-                                <div className={styles.avatarLarge}>{initial}</div>
-                                <div className={styles.mobileUserInfo}>
-                                    <strong>{displayName}</strong>
-                                    <span>{user.email}</span>
-                                </div>
-                            </div>
-                        ) : (
-                            <div className={styles.mobileAuthLinks}>
-                                <NextLink href="/login" className={styles.mobileMenuLink} onClick={() => setIsMobileMenuOpen(false)}>Login</NextLink>
-                                <NextLink href="/signup" className={styles.mobileMenuLink} onClick={() => setIsMobileMenuOpen(false)}>Sign Up</NextLink>
-                            </div>
-                        )}
-
-                        <div className={styles.mobileNavLinks}>
-                            <NextLink href="/" className={styles.mobileMenuLink} onClick={() => setIsMobileMenuOpen(false)}>Home</NextLink>
-                            <NextLink href="/listings" className={styles.mobileMenuLink} onClick={() => setIsMobileMenuOpen(false)}>Browse All</NextLink>
-                            {user && (
-                                <>
-                                    <div className={styles.mobileDivider}></div>
-                                    <NextLink href="/profile" className={styles.mobileMenuLink} onClick={() => setIsMobileMenuOpen(false)}>Profile</NextLink>
-                                    <NextLink href="/my-ads" className={styles.mobileMenuLink} onClick={() => setIsMobileMenuOpen(false)}>My Ads</NextLink>
-                                    <NextLink href="/messages" className={styles.mobileMenuLink} onClick={() => setIsMobileMenuOpen(false)}>Messages</NextLink>
-                                    <NextLink href="/my-orders" className={styles.mobileMenuLink} onClick={() => setIsMobileMenuOpen(false)}>My Orders</NextLink>
-                                    <div className={styles.mobileDivider}></div>
-                                    <button
-                                        onClick={() => {
-                                            setIsMobileMenuOpen(false);
-                                            showConfirm(
-                                                "Log Out",
-                                                "Are you sure you want to log out?",
-                                                async () => {
-                                                    await signOut();
-                                                    router.push('/');
-                                                }
-                                            );
-                                        }}
-                                        className={`${styles.mobileMenuLink} ${styles.logoutBtn}`}
-                                    >
-                                        Log Out
-                                    </button>
-                                </>
-                            )}
-                        </div>
-                    </div>
-                </div>
+                {/* Mobile Menu Overlay Removed */}
             </div>
         </nav >
     );
