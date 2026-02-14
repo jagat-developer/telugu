@@ -390,14 +390,7 @@
     }
 
     .appName {
-        display: block;
-        /* Show name on mobile */
-        font-size: 1.1rem;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        max-width: 140px;
-        /* Limit width */
+        display: none !important;
     }
 
     .logoImg {
@@ -683,13 +676,7 @@
     }
 
     .notification {
-        font-size: 1.3rem;
-        /* Larger touch target */
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        width: 36px;
-        height: 36px;
+        display: none;
     }
 
     /* Hide old mobile toggles */

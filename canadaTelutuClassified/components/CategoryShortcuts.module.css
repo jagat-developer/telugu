@@ -74,47 +74,45 @@
     }
 
     .grid {
-        display: flex;
-        overflow-x: auto;
-        gap: 16px;
-        padding: 0 20px 20px 20px;
-        /* Side padding inside scroll container */
-        -webkit-overflow-scrolling: touch;
-        scrollbar-width: none;
-        /* Hide scrollbar Firefox */
-        scroll-snap-type: x mandatory;
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        gap: 8px;
+        padding: 0 10px 20px 10px;
+        width: 100%;
+        margin: 0;
     }
 
     .grid::-webkit-scrollbar {
         display: none;
-        /* Hide scrollbar Chrome/Safari */
     }
 
     .icon {
-        width: 50px;
-        /* Slightly larger touch target */
-        height: 50px;
-        font-size: 1.4rem;
-        border-radius: 14px;
+        width: 44px;
+        height: 44px;
+        font-size: 1.2rem;
+        border-radius: 12px;
         margin-bottom: 4px;
     }
 
     .title {
-        font-size: 0.8rem;
-        /* Slightly larger text */
+        font-size: 0.7rem;
         font-weight: 500;
         margin-top: 2px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        width: 100%;
     }
 
     .card {
         padding: 5px 0;
-        min-width: 80px;
-        /* Slightly tighter width */
-        flex: 0 0 auto;
-        scroll-snap-align: start;
+        min-width: 0;
+        width: 100%;
         box-shadow: none;
-        /* Flat on mobile as per design */
         background: transparent;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
     }
 
     /* Simulate specific colors from design if possible, or just keep uniform */

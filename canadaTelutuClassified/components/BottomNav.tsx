@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { FaHouse, FaHeart, FaPlus, FaMessage, FaUser, FaList, FaRightFromBracket, FaCircleUser, FaBoxOpen } from "react-icons/fa6";
 import styles from "./BottomNav.module.css";
 import { useAppContext } from "@/context/AppContext";
+import { getUnreadMessageCount } from "@/lib/db/chat";
 import { useState, useEffect } from "react";
 
 export default function BottomNav() {
@@ -12,6 +13,7 @@ export default function BottomNav() {
     const router = useRouter();
     const { user, signOut, showConfirm } = useAppContext();
     const [isMenuOpen, setIsMenuOpen] = useState(false);
+    const [unreadCount, setUnreadCount] = useState(0);
 
     const isActive = (path: string) => pathname === path;
 
@@ -19,6 +21,25 @@ export default function BottomNav() {
     useEffect(() => {
         setIsMenuOpen(false);
     }, [pathname]);
+
+    // Fetch unread messages
+    useEffect(() => {
+        if (!user) {
+            setUnreadCount(0);
+            return;
+        }
+
+        const fetchUnread = async () => {
+            const count = await getUnreadMessageCount(user.id);
+            setUnreadCount(count);
+        };
+
+        fetchUnread();
+
+        // Poll every 30 seconds
+        const interval = setInterval(fetchUnread, 30000);
+        return () => clearInterval(interval);
+    }, [user]);
 
     const displayName = user?.user_metadata?.full_name || user?.email?.split('@')[0] || "User";
     const initial = displayName[0]?.toUpperCase() || "U";
@@ -108,7 +129,12 @@ export default function BottomNav() {
                     </div>
 
                     <Link href="/messages" className={`${styles.navItem} ${isActive('/messages') ? styles.active : ''}`}>
-                        <FaMessage className={styles.icon} />
+                        <div style={{ position: 'relative' }}>
+                            <FaMessage className={styles.icon} />
+                            {unreadCount > 0 && (
+                                <span className={styles.navBadge}>{unreadCount > 9 ? '9+' : unreadCount}</span>
+                            )}
+                        </div>
                         <span className={styles.label}>Chats</span>
                     </Link>
 
