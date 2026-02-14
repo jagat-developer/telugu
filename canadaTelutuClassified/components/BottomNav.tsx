@@ -103,7 +103,7 @@ export default function BottomNav() {
                                 <h3>Welcome!</h3>
                                 <p>Log in to manage your ads and messages.</p>
                                 <Link href="/login" className={styles.loginBtn}>Log In</Link>
-                                <Link href="/register" className={styles.signupBtn}>Sign Up</Link>
+                                <Link href="/signup" className={styles.signupBtn}>Sign Up</Link>
                             </div>
                         )}
                     </div>
@@ -112,23 +112,23 @@ export default function BottomNav() {
 
             <nav className={styles.bottomNav}>
                 <div className={styles.container}>
-                    <Link href="/" className={`${styles.navItem} ${isActive('/') ? styles.active : ''}`}>
+                    <Link href="/" className={`${styles.navItem} ${!isMenuOpen && isActive('/') ? styles.active : ''}`} onClick={() => setIsMenuOpen(false)}>
                         <FaHouse className={styles.icon} />
                         <span className={styles.label}>Home</span>
                     </Link>
 
-                    <Link href="/favorites" className={`${styles.navItem} ${isActive('/favorites') ? styles.active : ''}`}>
+                    <Link href="/favorites" className={`${styles.navItem} ${!isMenuOpen && isActive('/favorites') ? styles.active : ''}`} onClick={() => setIsMenuOpen(false)}>
                         <FaHeart className={styles.icon} />
                         <span className={styles.label}>Favorites</span>
                     </Link>
 
                     <div className={styles.fabContainer}>
-                        <Link href="/post-ad" className={styles.fab}>
+                        <Link href="/post-ad" className={styles.fab} onClick={() => setIsMenuOpen(false)}>
                             <FaPlus />
                         </Link>
                     </div>
 
-                    <Link href="/messages" className={`${styles.navItem} ${isActive('/messages') ? styles.active : ''}`}>
+                    <Link href="/messages" className={`${styles.navItem} ${!isMenuOpen && isActive('/messages') ? styles.active : ''}`} onClick={() => setIsMenuOpen(false)}>
                         <div style={{ position: 'relative' }}>
                             <FaMessage className={styles.icon} />
                             {unreadCount > 0 && (

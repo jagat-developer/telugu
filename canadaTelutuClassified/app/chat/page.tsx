@@ -323,15 +323,35 @@ function ChatContent() {
                     </div>
                 </aside>
 
+                {/* Mobile Compact Listing Header */}
+                <div className={styles.mobileListingHeader}>
+                    <img
+                        src={listingInfo?.images?.[0] || listingInfo?.image || "https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&q=80&w=800"}
+                        alt={listingInfo?.title}
+                        className={styles.mobileListingImage}
+                    />
+                    <div className={styles.mobileListingInfo}>
+                        <div className={styles.mobileListingTitle}>{listingInfo?.title}</div>
+                        <div className={styles.mobileListingPrice}>
+                            {typeof listingInfo?.price === 'number' ? `$${listingInfo.price}` : listingInfo?.price}
+                        </div>
+                    </div>
+                    <Link href={`/product/${listingInfo?.id}`} className="btn-ghost" style={{ padding: '4px 8px', fontSize: '0.8rem' }}>
+                        View
+                    </Link>
+                </div>
+
                 {/* Right: Chat Window */}
                 <main className={styles.chatWindow}>
                     <header className={styles.chatHeader}>
-                        <div className={styles.chatHeaderTitle}>
-                            Chat with {otherPartyName}
-                            {room.other_party?.is_verified && <VerificationBadge />}
-                        </div>
-                        <div style={{ color: '#64748b', fontSize: '0.85rem' }}>
-                            Typically responds within 1 hour
+                        <div className={styles.headerInfo}>
+                            <div className={styles.chatHeaderTitle}>
+                                {otherPartyName}
+                                {room.other_party?.is_verified && <VerificationBadge />}
+                            </div>
+                            <div className={styles.responseTime}>
+                                Typically responds within 1 hour
+                            </div>
                         </div>
                     </header>
 
@@ -399,7 +419,8 @@ function ChatContent() {
                             style={{ display: 'none' }}
                             accept="image/*,.pdf,.doc,.docx,.txt"
                         />
-                        <button
+                        {/* Attachment button hidden as per request */}
+                        {/* <button
                             type="button"
                             className={styles.attachBtn}
                             onClick={() => fileInputRef.current?.click()}
@@ -409,7 +430,7 @@ function ChatContent() {
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" className={styles.attachIcon}>
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13" />
                             </svg>
-                        </button>
+                        </button> */}
                         <div className={styles.inputWrapper}>
                             <input
                                 type="text"

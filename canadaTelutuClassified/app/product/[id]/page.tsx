@@ -13,7 +13,7 @@ import AdminVerificationToggle from "@/components/AdminVerificationToggle";
 export default function ProductDetail() {
     const params = useParams();
     const router = useRouter();
-    const { listings, user, trackView, refreshListings } = useAppContext();
+    const { listings, user, trackView, refreshListings, favorites, toggleFavorite } = useAppContext();
     const [showPhone, setShowPhone] = useState(false);
     const viewTrackedRef = useRef(false);
     const [selectedImage, setSelectedImage] = useState<string | null>(null);
@@ -111,28 +111,7 @@ export default function ProductDetail() {
         }
     };
 
-    const handleSave = () => {
-        if (!user) {
-            setDialogState({
-                isOpen: true,
-                title: "Sign In Required",
-                message: "Please sign in to save this listing.",
-                type: 'confirm',
-                onConfirm: () => {
-                    setDialogState(prev => ({ ...prev, isOpen: false }));
-                    router.push(`/login?returnTo=/product/${product.id}`);
-                }
-            });
-            return;
-        }
-        setDialogState({
-            isOpen: true,
-            title: "Success",
-            message: "This listing has been saved to your favorites!",
-            type: 'alert',
-            onConfirm: () => setDialogState(prev => ({ ...prev, isOpen: false }))
-        });
-    };
+
 
     const handleShare = () => {
         if (navigator.share) {
@@ -221,9 +200,38 @@ export default function ProductDetail() {
                             <hr className={styles.sidebarDivider} style={{ margin: '1.5rem 0' }} />
 
                             <div className={styles.actions}>
-                                <button className={styles.actionBtn} onClick={handleSave}>
-                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
-                                    Save
+                                <button
+                                    className={`${styles.actionBtn} ${favorites.includes(product.id) ? styles.active : ''}`}
+                                    onClick={() => {
+                                        if (!user) {
+                                            setDialogState({
+                                                isOpen: true,
+                                                title: "Sign In Required",
+                                                message: "Please sign in to save this listing.",
+                                                type: 'confirm',
+                                                onConfirm: () => {
+                                                    setDialogState(prev => ({ ...prev, isOpen: false }));
+                                                    router.push(`/login?returnTo=/product/${product.id}`);
+                                                }
+                                            });
+                                            return;
+                                        }
+                                        toggleFavorite(product.id);
+                                    }}
+                                >
+                                    <svg
+                                        width="20"
+                                        height="20"
+                                        viewBox="0 0 24 24"
+                                        fill={favorites.includes(product.id) ? "#ef4444" : "none"}
+                                        stroke={favorites.includes(product.id) ? "#ef4444" : "currentColor"}
+                                        strokeWidth="2"
+                                        strokeLinecap="round"
+                                        strokeLinejoin="round"
+                                    >
+                                        <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+                                    </svg>
+                                    {favorites.includes(product.id) ? "Saved" : "Save"}
                                 </button>
                                 <button className={styles.actionBtn} onClick={handleShare}>
                                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line></svg>

@@ -6,6 +6,7 @@ import { supabase } from "@/lib/supabase";
 import { getCategoriesTree, CategoryDto } from "@/lib/db/categories";
 import { getLocations, Province } from "@/lib/db/locations";
 import { ChatRoom, ChatMessage as DbChatMessage, sendChatMessage } from "@/lib/db/chat";
+import { getFavorites, addFavorite, removeFavorite } from "@/lib/db/favorites";
 import { User, Session } from "@supabase/supabase-js";
 
 interface DialogState {
@@ -365,6 +366,18 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             };
         } else {
             setUnreadCount(0);
+            setFavorites([]); // Clear favorites on logout
+        }
+    }, [user]);
+
+    // Fetch favorites on load/login
+    useEffect(() => {
+        if (user) {
+            getFavorites(user.id).then(setFavorites);
+        } else {
+            // Optional: Keep local storage for guests if desired, but for now we'll stick to auth users
+            const local = localStorage.getItem("favorites");
+            if (local) setFavorites(JSON.parse(local));
         }
     }, [user]);
 
@@ -378,12 +391,31 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         setUnreadCount(0);
     };
 
-    const toggleFavorite = (id: string) => {
-        setFavorites(prev => {
-            const next = prev.includes(id) ? prev.filter(f => f !== id) : [...prev, id];
+    const toggleFavorite = async (id: string) => {
+        // Optimistic update
+        const isFavorited = favorites.includes(id);
+        const next = isFavorited ? favorites.filter(f => f !== id) : [...favorites, id];
+        setFavorites(next);
+
+        // Persist to local storage for guests
+        if (!user) {
             localStorage.setItem("favorites", JSON.stringify(next));
-            return next;
-        });
+            return;
+        }
+
+        // Persist to Supabase for auth users
+        try {
+            if (isFavorited) {
+                await removeFavorite(user.id, id);
+            } else {
+                await addFavorite(user.id, id);
+            }
+        } catch (err) {
+            console.error("Error toggling favorite:", err);
+            // Revert on error
+            setFavorites(favorites);
+            showToast("Failed to update favorite", "error");
+        }
     };
 
     // Updated addListing to trigger a re-fetch or just update local state

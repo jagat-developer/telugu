@@ -15,6 +15,7 @@ export default function AppWrapper({ children }: { children: React.ReactNode }) 
     const pathname = usePathname();
 
     const hideNavFooter = ['/login', '/signup'].includes(pathname);
+    const hideFooterOnly = ['/chat'].includes(pathname);
 
     return (
         <>
@@ -22,7 +23,7 @@ export default function AppWrapper({ children }: { children: React.ReactNode }) 
             <div style={{ paddingTop: hideNavFooter ? 0 : '70px', minHeight: '100vh' }}>
                 {children}
             </div>
-            {!hideNavFooter && <Footer />}
+            {!hideNavFooter && !hideFooterOnly && <Footer />}
             <BottomNav />
             <Dialog {...dialog} onConfirm={dialog.onConfirm} onCancel={dialog.onCancel} />
             <Toast {...toast} onClose={closeToast} />
