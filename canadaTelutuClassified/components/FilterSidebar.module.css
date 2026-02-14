@@ -85,6 +85,31 @@
     font-weight: 600;
 }
 
+.closeBtn {
+    display: none;
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: #64748b;
+    padding: 8px;
+    border-radius: 50%;
+    transition: all 0.2s;
+    margin-left: 8px;
+}
+
+.closeBtn:hover {
+    background: #f1f5f9;
+    color: #0f172a;
+}
+
+@media (max-width: 768px) {
+    .closeBtn {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+}
+
 .group {
     border-bottom: 1px solid #f1f3f5;
     padding-bottom: 20px;

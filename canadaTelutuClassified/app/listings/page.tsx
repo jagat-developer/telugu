@@ -11,11 +11,11 @@ import styles from "../category.module.css";
 import Link from "next/link";
 import { useAppContext } from "@/context/AppContext";
 import { useSearchParams } from "next/navigation";
-import { findCategoryPath } from "@/lib/categoriesData";
+import { findCategoryPath } from "@/lib/db/categories";
 import Fuse from "fuse.js";
 
 function ListingsContent() {
-    const { listings } = useAppContext();
+    const { listings, categories, isLoadingCategories } = useAppContext();
     const [currentPage, setCurrentPage] = React.useState(1);
     const [sortBy, setSortBy] = React.useState('newest');
     const itemsPerPage = 12;
@@ -24,7 +24,9 @@ function ListingsContent() {
     const categoryParam = searchParams.get("category") || "";
     const locationParam = searchParams.get("location") || "";
 
-    const path = findCategoryPath(query || categoryParam);
+    const path = React.useMemo(() =>
+        findCategoryPath(categories, query || categoryParam),
+        [categories, query, categoryParam]);
 
     // Initialize Fuse
     const fuse = React.useMemo(() => new Fuse(listings, {
@@ -35,7 +37,7 @@ function ListingsContent() {
 
     const filteredListings = React.useMemo(() => {
         let results = listings;
-        if (query) {
+        if (query && !path) {
             const fuseResults = fuse.search(query);
             results = fuseResults.map(r => r.item);
         }
@@ -76,6 +78,11 @@ function ListingsContent() {
 
     return (
         <main className={styles.container}>
+            {isLoadingCategories && (
+                <div style={{ display: 'flex', justifyContent: 'center', padding: '20px' }}>
+                    <div className="loader">Loading...</div>
+                </div>
+            )}
             <nav className={styles.breadcrumbs}>
                 <Link href="/">Home</Link>
                 <span>/</span>
@@ -132,7 +139,7 @@ function ListingsContent() {
                     {displayListings.map((item) => (
                         <ListingCardV2 key={item.id} {...item} />
                     ))}
-                    {filteredListings.length === 0 && (
+                    {!isLoadingCategories && filteredListings.length === 0 && (
                         <div className={styles.noResults}>
                             <h3>No listings found</h3>
                             <p>Try adjusting your search or filters.</p>

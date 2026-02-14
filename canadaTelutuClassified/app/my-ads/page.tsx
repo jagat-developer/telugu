@@ -133,7 +133,7 @@ function MyAdsContent() {
                                     <span className={styles.statValue}>{listing.impressions_count || 0}</span>
                                 </div>
                                 <div className={styles.statItem}>
-                                    <span className={styles.statLabel}>Chats</span>
+                                    <span className={styles.statLabel}>Messages</span>
                                     <span className={styles.statValue}>{listing.chats_count || 0}</span>
                                 </div>
                             </div>

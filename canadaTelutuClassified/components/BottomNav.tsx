@@ -86,7 +86,7 @@ export default function BottomNav() {
                                     </Link>
                                     <Link href="/messages" className={styles.menuItem}>
                                         <span className={styles.menuIcon}><FaMessage /></span>
-                                        Chats
+                                        Messages
                                     </Link>
                                     <Link href="/my-orders" className={styles.menuItem}>
                                         <span className={styles.menuIcon}><FaBoxOpen /></span>
@@ -135,7 +135,7 @@ export default function BottomNav() {
                                 <span className={styles.navBadge}>{unreadCount > 9 ? '9+' : unreadCount}</span>
                             )}
                         </div>
-                        <span className={styles.label}>Chats</span>
+                        <span className={styles.label}>Messages</span>
                     </Link>
 
                     <button

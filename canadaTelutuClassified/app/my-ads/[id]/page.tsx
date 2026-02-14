@@ -138,7 +138,7 @@ export default function SellerAdDetailPage() {
                     </div>
                     <div className={styles.statInfo}>
                         <span className={styles.largeStatValue}>{product.chats_count || 0}</span>
-                        <span className={styles.largeStatLabel}>Leads / Chats</span>
+                        <span className={styles.largeStatLabel}>Leads / Messages</span>
                     </div>
                 </div>
             </div>
