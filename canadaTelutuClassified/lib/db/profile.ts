@@ -44,8 +44,10 @@ export async function updateProfile(userId: string, updates: { avatar_url?: stri
     }
 }
 
-export async function getProfile(userId: string) {
-    const { data, error } = await supabase
+export async function getProfile(userId: string, supabaseClient?: any) {
+    const supabaseToUse = supabaseClient || supabase;
+
+    const { data, error } = await supabaseToUse
         .from('profiles')
         .select('*')
         .eq('id', userId)
@@ -57,4 +59,20 @@ export async function getProfile(userId: string) {
     }
 
     return data;
+}
+
+export async function checkIsAdmin(userId: string, supabaseClient?: any): Promise<boolean> {
+    const supabaseToUse = supabaseClient || supabase;
+
+    const { data, error } = await supabaseToUse
+        .from('admin_users')
+        .select('id')
+        .eq('id', userId)
+        .single();
+
+    if (error || !data) {
+        return false;
+    }
+
+    return true;
 }

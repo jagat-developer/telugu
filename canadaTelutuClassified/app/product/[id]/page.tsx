@@ -1,5 +1,6 @@
 "use client";
 
+import { Listing } from "@/lib/MockData";
 import ListingCardV2 from "@/components/ListingCardV2";
 import styles from "./ProductDetail.module.css";
 import Link from "next/link";
@@ -8,12 +9,11 @@ import { useParams, useRouter } from "next/navigation";
 import { useState, useEffect, useRef } from "react";
 import Dialog from "@/components/Dialog";
 import VerificationBadge from "@/components/VerificationBadge";
-import AdminVerificationToggle from "@/components/AdminVerificationToggle";
 
 export default function ProductDetail() {
     const params = useParams();
     const router = useRouter();
-    const { listings, user, trackView, refreshListings, favorites, toggleFavorite } = useAppContext();
+    const { listings, user, trackView, refreshListings, favorites, toggleFavorite, isAdmin } = useAppContext();
     const [showPhone, setShowPhone] = useState(false);
     const viewTrackedRef = useRef(false);
     const [selectedImage, setSelectedImage] = useState<string | null>(null);
@@ -28,7 +28,7 @@ export default function ProductDetail() {
     });
 
     // Find product from global state
-    const product = listings.find(l => l.id === params.id) || listings[0];
+    const product = listings.find(l => l.id === params.id);
 
     useEffect(() => {
         if (product && product.id && !viewTrackedRef.current) {
@@ -39,6 +39,7 @@ export default function ProductDetail() {
     }, [product?.id, trackView]);
 
     const handleShowPhone = () => {
+        if (!product) return;
         if (!user) {
             setDialogState({
                 isOpen: true,
@@ -57,6 +58,8 @@ export default function ProductDetail() {
 
     const handleSendMessage = async (e: React.MouseEvent) => {
         e.preventDefault();
+
+        if (!product) return;
 
         if (!user) {
             setDialogState({
@@ -111,9 +114,8 @@ export default function ProductDetail() {
         }
     };
 
-
-
     const handleShare = () => {
+        if (!product) return;
         if (navigator.share) {
             navigator.share({
                 title: product.title || "Check out this listing",
@@ -132,7 +134,17 @@ export default function ProductDetail() {
         }
     };
 
-    if (!product) return <div>Loading...</div>;
+    if (!product) {
+        return (
+            <div className="flex flex-col items-center justify-center min-h-[50vh] gap-4">
+                <h2 className="text-2xl font-bold text-slate-700">Listing Not Found</h2>
+                <p className="text-slate-500">The listing you are looking for may have been removed or is unavailable.</p>
+                <Link href="/listings" className="px-4 py-2 bg-emerald-600 text-white rounded hover:bg-emerald-700 transition">
+                    Browse All Listings
+                </Link>
+            </div>
+        );
+    }
 
     const similarListings = listings.filter(l => l.id !== product.id).slice(0, 4);
 
@@ -278,12 +290,6 @@ export default function ProductDetail() {
                             </div>
 
                             <hr className={styles.sidebarDivider} style={{ marginBottom: '1.5rem' }} />
-
-                            <AdminVerificationToggle
-                                userId={product.user_id}
-                                isVerified={product.seller?.isVerified}
-                                userName={product.seller?.name}
-                            />
 
                             <Link
                                 href={`/messages?userId=${product.user_id}&adId=${product.id}`}

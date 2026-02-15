@@ -11,6 +11,7 @@
   "dependencies": {
     "@react-google-maps/api": "^2.20.8",
     "@stripe/stripe-js": "^8.7.0",
+    "@supabase/ssr": "^0.8.0",
     "@supabase/supabase-js": "^2.93.3",
     "@types/leaflet": "^1.9.21",
     "browser-image-compression": "^2.0.2",
@@ -21,7 +22,8 @@
     "react-dom": "19.2.3",
     "react-icons": "^5.5.0",
     "react-leaflet": "^5.0.0",
-    "stripe": "^20.3.1"
+    "stripe": "^20.3.1",
+    "use-debounce": "^10.1.0"
   },
   "devDependencies": {
     "@types/node": "^20",

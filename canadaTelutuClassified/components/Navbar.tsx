@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect } from "react";
 import NextLink from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, usePathname } from "next/navigation";
 import styles from "./Navbar.module.css";
 import { FaBars, FaXmark, FaMagnifyingGlass, FaPlus, FaCircleUser, FaList, FaHeart, FaMessage, FaBoxOpen, FaRightFromBracket } from "react-icons/fa6";
 import { useAppContext } from "@/context/AppContext";
@@ -21,6 +21,8 @@ export default function Navbar() {
     const fileInputRef = useRef<HTMLInputElement>(null);
     const searchRef = useRef<HTMLFormElement>(null);
     const router = useRouter();
+    const pathname = usePathname() || "";
+    const isAdmin = pathname.startsWith("/admin");
 
     // Get display name and initial safely
     const displayName = user?.user_metadata?.full_name || user?.email || user?.phone || "User";
@@ -119,90 +121,96 @@ export default function Navbar() {
                 </div>
 
                 <div className={`${styles.center} ${isMobileSearchOpen ? styles.showMobileSearch : ""}`}>
-                    <form
-                        ref={searchRef}
-                        className={styles.navSearch}
-                        onSubmit={handleSearchSubmit}
-                    >
-                        {isMobileSearchOpen && (
-                            <button
-                                type="button"
-                                className={styles.closeSearchBtn}
-                                onClick={() => setIsMobileSearchOpen(false)}
-                            >
-                                <FaXmark />
-                            </button>
-                        )}
-                        <div className={styles.searchInputWrapper}>
-                            <input
-                                type="text"
-                                placeholder="Search listings..."
-                                value={searchQuery}
-                                onChange={(e) => {
-                                    setSearchQuery(e.target.value);
-                                    setShowSuggestions(true);
-                                }}
-                                onFocus={() => setShowSuggestions(true)}
-                                className={styles.navSearchInput}
-                            />
-                            <button type="submit" className={styles.navSearchBtn}>
-                                <FaMagnifyingGlass />
-                            </button>
-                        </div>
-
-                        {showSuggestions && (searchQuery.length > 0 || recentSearches.length > 0) && (
-                            <div className={styles.suggestionsDropdown}>
-                                {searchQuery.trim().length === 0 && recentSearches.length > 0 && (
-                                    <div className={styles.suggestionGroup}>
-                                        <div className={styles.suggestionHeader}>Recent Searches</div>
-                                        {recentSearches.map((term, index) => (
-                                            <div
-                                                key={index}
-                                                className={styles.suggestionItem}
-                                                onClick={() => handleSearchSubmit(undefined, term)}
-                                            >
-                                                🕒 {term}
-                                            </div>
-                                        ))}
-                                    </div>
-                                )}
-
-                                {suggestions.length > 0 && (
-                                    <div className={styles.suggestionGroup}>
-                                        <div className={styles.suggestionHeader}>Suggestions</div>
-                                        {suggestions.map((term, index) => (
-                                            <div
-                                                key={index}
-                                                className={styles.suggestionItem}
-                                                onClick={() => handleSearchSubmit(undefined, term)}
-                                            >
-                                                🔍 {term}
-                                            </div>
-                                        ))}
-                                    </div>
-                                )}
+                    {!isAdmin && (
+                        <form
+                            ref={searchRef}
+                            className={styles.navSearch}
+                            onSubmit={handleSearchSubmit}
+                        >
+                            {isMobileSearchOpen && (
+                                <button
+                                    type="button"
+                                    className={styles.closeSearchBtn}
+                                    onClick={() => setIsMobileSearchOpen(false)}
+                                >
+                                    <FaXmark />
+                                </button>
+                            )}
+                            <div className={styles.searchInputWrapper}>
+                                <input
+                                    type="text"
+                                    placeholder="Search listings..."
+                                    value={searchQuery}
+                                    onChange={(e) => {
+                                        setSearchQuery(e.target.value);
+                                        setShowSuggestions(true);
+                                    }}
+                                    onFocus={() => setShowSuggestions(true)}
+                                    className={styles.navSearchInput}
+                                />
+                                <button type="submit" className={styles.navSearchBtn}>
+                                    <FaMagnifyingGlass />
+                                </button>
                             </div>
-                        )}
-                    </form>
+
+                            {showSuggestions && (searchQuery.length > 0 || recentSearches.length > 0) && (
+                                <div className={styles.suggestionsDropdown}>
+                                    {searchQuery.trim().length === 0 && recentSearches.length > 0 && (
+                                        <div className={styles.suggestionGroup}>
+                                            <div className={styles.suggestionHeader}>Recent Searches</div>
+                                            {recentSearches.map((term, index) => (
+                                                <div
+                                                    key={index}
+                                                    className={styles.suggestionItem}
+                                                    onClick={() => handleSearchSubmit(undefined, term)}
+                                                >
+                                                    🕒 {term}
+                                                </div>
+                                            ))}
+                                        </div>
+                                    )}
+
+                                    {suggestions.length > 0 && (
+                                        <div className={styles.suggestionGroup}>
+                                            <div className={styles.suggestionHeader}>Suggestions</div>
+                                            {suggestions.map((term, index) => (
+                                                <div
+                                                    key={index}
+                                                    className={styles.suggestionItem}
+                                                    onClick={() => handleSearchSubmit(undefined, term)}
+                                                >
+                                                    🔍 {term}
+                                                </div>
+                                            ))}
+                                        </div>
+                                    )}
+                                </div>
+                            )}
+                        </form>
+                    )}
                 </div>
 
                 <div className={styles.right}>
                     {/* Desktop & Mobile: Post Ad Button */}
-                    <NextLink href="/post-ad" className={`${styles.postButton} ${styles.mobilePostButton}`}>
-                        <FaPlus className={styles.plus} />
-                        <span className={styles.postText}>Post Ad</span>
-                    </NextLink>
+                    {!isAdmin && (
+                        <NextLink href="/post-ad" className={`${styles.postButton} ${styles.mobilePostButton}`}>
+                            <FaPlus className={styles.plus} />
+                            <span className={styles.postText}>Post Ad</span>
+                        </NextLink>
+                    )}
 
                     {/* Desktop & Mobile: Messages */}
-                    <div
-                        className={styles.notification}
-                        onClick={() => router.push('/messages')}
-                    >
-                        <span className={styles.notifIcon}>💬</span>
-                        {unreadCount > 0 && (
-                            <span className={styles.badge}>{unreadCount > 99 ? '99+' : unreadCount}</span>
-                        )}
-                    </div>
+                    {!isAdmin && (
+                        <div
+                            className={styles.notification}
+                            onClick={() => router.push('/messages')}
+                        >
+                            <span className={styles.notifIcon}>💬</span>
+                            {unreadCount > 0 && (
+                                <span className={styles.badge}>{unreadCount > 99 ? '99+' : unreadCount}</span>
+                            )}
+                        </div>
+                    )}
 
                     {/* Desktop & Mobile: User Avatar / Login */}
                     {user ? (

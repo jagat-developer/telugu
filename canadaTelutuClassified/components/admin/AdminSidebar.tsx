@@ -7,7 +7,8 @@ import {
     MdList,
     MdPeople,
     MdFlag,
-    MdLogout
+    MdLogout,
+    MdCategory
 } from "react-icons/md";
 import styles from "./AdminSidebar.module.css";
 import { supabase } from "@/lib/supabase";
@@ -25,6 +26,7 @@ export default function AdminSidebar() {
     const navItems = [
         { label: "Dashboard", href: "/admin", icon: MdDashboard },
         { label: "Listings", href: "/admin/listings", icon: MdList },
+        { label: "Categories", href: "/admin/categories", icon: MdCategory },
         { label: "Users", href: "/admin/users", icon: MdPeople },
         { label: "Reports", href: "/admin/reports", icon: MdFlag },
     ];

@@ -224,7 +224,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             }
 
             // Transform DB data to UI Listing format
-            const transformed: Listing[] = data.map(item => {
+            const transformed: Listing[] = data.map((item: any) => {
+                // Use the relation label if available (handles renames), otherwise fallback to stored label
+                const activeSubCatLabel = item.sub_categories?.label || item.sub_category_label;
+                const activeSubItemLabel = item.listing_types?.label || item.sub_item_label;
+
                 const priceStr = item.price_type === 'amount' ? `$${item.price}` :
                     item.price_type === 'free' ? 'Free' :
                         item.price_type === 'contact' ? 'Please Contact' : 'Swap/Trade';
@@ -241,7 +245,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
                     location: `${item.city || "Unknown"}, ${item.province_code || ""}`,
                     province_code: item.province_code || undefined,
                     address: item.address,
-                    category: item.sub_category_label || item.category_id || "Other",
+                    category: activeSubCatLabel || item.category_id || "Other",
                     category_id: item.category_id || undefined,
                     badge: (item.boost_plan === 'premium' || item.boost_plan === 'top') ? 'FEATURED' :
                         (item.boost_plan === 'standard' || item.boost_plan === 'basic' || item.boost_plan === 'featured') ? 'BOOSTED' : undefined,

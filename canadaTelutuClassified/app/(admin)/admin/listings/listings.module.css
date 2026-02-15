@@ -72,6 +72,11 @@
     color: #991b1b;
 }
 
+.badgeBlocked {
+    background-color: #fee2e2;
+    color: #ef4444;
+}
+
 .actions {
     display: flex;
     gap: 0.5rem;

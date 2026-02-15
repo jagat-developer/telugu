@@ -1,108 +1,86 @@
-import { createServerComponentClient } from "@supabase/auth-helpers-nextjs";
-import { cookies } from "next/headers";
-import styles from "./listings.module.css";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { revalidatePath } from "next/cache";
+import AdminListingsClient from "@/components/admin/AdminListingsClient";
 
-export default async function AdminListingsPage() {
-    const supabase = createServerComponentClient({ cookies });
+interface Params {
+    searchParams: {
+        q?: string;
+        category?: string;
+        status?: string;
+        price_type?: string;
+        sort?: string;
+        date_filter?: string;
+        start_date?: string;
+        end_date?: string;
+    };
+}
 
-    const { data: listings, error } = await supabase
+export const dynamic = "force-dynamic";
+
+export default async function AdminListingsPage(props: { searchParams: Promise<Params['searchParams']> }) {
+    const searchParams = await props.searchParams;
+    const supabase = createAdminClient();
+
+    // Fetch categories for the filter dropdown
+    const { data: categories } = await supabase.from('categories').select('id, label').order('label');
+
+    // Calculate Date Range
+    const now = new Date();
+    let startDate: Date | null = null;
+    let endDate: Date | null = null;
+
+    const dateFilter = searchParams.date_filter || 'this_month'; // Default to this_month if undefined
+
+    if (dateFilter === 'this_month') {
+        startDate = new Date(now.getFullYear(), now.getMonth(), 1);
+        endDate = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59);
+    } else if (dateFilter === 'last_month') {
+        startDate = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+        endDate = new Date(now.getFullYear(), now.getMonth(), 0, 23, 59, 59);
+    } else if (dateFilter === 'this_year') {
+        startDate = new Date(now.getFullYear(), 0, 1);
+        endDate = new Date(now.getFullYear(), 11, 31, 23, 59, 59);
+    } else if (dateFilter === 'custom') {
+        if (searchParams.start_date) {
+            startDate = new Date(searchParams.start_date);
+        }
+        if (searchParams.end_date) {
+            endDate = new Date(searchParams.end_date);
+            endDate.setHours(23, 59, 59);
+        }
+    } else if (dateFilter === 'all_time') {
+        startDate = null;
+        endDate = null;
+    }
+
+    // Build the query
+    let query = supabase
         .from("listings")
-        .select("*")
-        .order("created_at", { ascending: false });
+        .select("*");
+
+    // Apply Date Filter
+    if (startDate) {
+        query = query.gte('created_at', startDate.toISOString());
+    }
+    if (endDate) {
+        query = query.lte('created_at', endDate.toISOString());
+    }
+
+    // Default Sort: Newest First
+    query = query.order('created_at', { ascending: false });
+
+    // Fetch data
+    const { data: listings, error } = await query;
 
     if (error) {
         console.error("Error fetching listings:", error);
         return <div>Error loading listings</div>;
     }
 
-    async function deleteListing(formData: FormData) {
-        "use server";
-        const id = formData.get("id") as string;
-        const cookieStore = cookies();
-        const supabase = createServerComponentClient({ cookies: () => cookieStore });
-
-        await supabase.from("listings").delete().eq("id", id);
-        revalidatePath("/admin/listings");
-    }
-
-    async function toggleStatus(formData: FormData) {
-        "use server";
-        const id = formData.get("id") as string;
-        const currentStatus = formData.get("status") as string;
-        const newStatus = currentStatus === "active" ? "expired" : "active";
-
-        const cookieStore = cookies();
-        const supabase = createServerComponentClient({ cookies: () => cookieStore });
-
-        await supabase.from("listings").update({ status: newStatus }).eq("id", id);
-        revalidatePath("/admin/listings");
-    }
-
     return (
-        <div>
-            <div className={styles.header}>
-                <h1 className={styles.title}>Listings Management</h1>
-            </div>
-
-            <div className={styles.tableContainer}>
-                <table className={styles.table}>
-                    <thead>
-                        <tr className={styles.tr}>
-                            <th className={styles.th}>Title</th>
-                            <th className={styles.th}>Category</th>
-                            <th className={styles.th}>Price</th>
-                            <th className={styles.th}>Status</th>
-                            <th className={styles.th}>Date</th>
-                            <th className={styles.th}>Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {listings?.map((listing) => (
-                            <tr key={listing.id} className={styles.tr}>
-                                <td className={styles.td}>
-                                    <div className="font-medium">{listing.title}</div>
-                                    <div className="text-xs text-gray-400">{listing.city}</div>
-                                </td>
-                                <td className={styles.td}>{listing.sub_category_label || listing.category_id}</td>
-                                <td className={styles.td}>${listing.price}</td>
-                                <td className={styles.td}>
-                                    <span
-                                        className={`${styles.badge} ${listing.status === "active"
-                                                ? styles.badgeActive
-                                                : listing.status === "sold"
-                                                    ? styles.badgeSold
-                                                    : styles.badgeExpired
-                                            }`}
-                                    >
-                                        {listing.status}
-                                    </span>
-                                </td>
-                                <td className={styles.td}>
-                                    {new Date(listing.created_at).toLocaleDateString()}
-                                </td>
-                                <td className={styles.td}>
-                                    <div className={styles.actions}>
-                                        <form action={toggleStatus}>
-                                            <input type="hidden" name="id" value={listing.id} />
-                                            <input type="hidden" name="status" value={listing.status} />
-                                            <button type="submit" className={styles.btnApprove}>
-                                                {listing.status === 'active' ? 'Deactivate' : 'Activate'}
-                                            </button>
-                                        </form>
-                                        <form action={deleteListing}>
-                                            <input type="hidden" name="id" value={listing.id} />
-                                            <button type="submit" className={styles.btnDelete}>
-                                                Delete
-                                            </button>
-                                        </form>
-                                    </div>
-                                </td>
-                            </tr>
-                        ))}
-                    </tbody>
-                </table>
-            </div>
-        </div>
+        <AdminListingsClient
+            initialListings={listings || []}
+            categories={categories || []}
+        />
     );
 }

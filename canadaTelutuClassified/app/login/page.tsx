@@ -3,7 +3,7 @@
 import { useState, Suspense } from "react";
 import Link from "next/link";
 import styles from "./page.module.css";
-import { supabase } from "@/lib/supabase";
+import { createClient } from "@/lib/supabase/client";
 import { useRouter, useSearchParams } from "next/navigation";
 import PhoneInput from "@/components/PhoneInput";
 
@@ -23,6 +23,7 @@ function LoginContent() {
     const router = useRouter();
     const searchParams = useSearchParams();
     const returnTo = searchParams.get("returnTo") || "/";
+    const supabase = createClient();
 
     const handleEmailLogin = async (e: React.FormEvent) => {
         e.preventDefault();

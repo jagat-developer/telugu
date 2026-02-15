@@ -64,6 +64,9 @@ function PostAdContent() {
 
     // Phase 1: Category Selection
     const [selectedCatId, setSelectedCatId] = useState("");
+    const [selectedSubCatId, setSelectedSubCatId] = useState<number | null>(null);
+    const [selectedListingTypeId, setSelectedListingTypeId] = useState<number | null>(null);
+
     const [selectedSubCatLabel, setSelectedSubCatLabel] = useState("");
     const [selectedSubItemLabel, setSelectedSubItemLabel] = useState("");
 
@@ -237,6 +240,8 @@ function PostAdContent() {
                         // Populate state
                         setPhase("details");
                         setSelectedCatId(data.category_id || "");
+                        setSelectedSubCatId(data.sub_category_id || null);
+                        setSelectedListingTypeId(data.listing_type_id || null);
                         setSelectedSubCatLabel(data.sub_category_label || "");
                         setSelectedSubItemLabel(data.sub_item_label || "");
                         setAdType(data.ad_type || "offering");
@@ -557,6 +562,8 @@ function PostAdContent() {
                 price: priceType === "amount" ? (parseFloat(priceAmount) || 0) : null,
                 price_type: priceType,
                 category_id: selectedCatId,
+                sub_category_id: selectedSubCatId,
+                listing_type_id: selectedListingTypeId,
                 sub_category_label: selectedSubCatLabel,
                 sub_item_label: selectedSubItemLabel,
                 ad_type: adType,

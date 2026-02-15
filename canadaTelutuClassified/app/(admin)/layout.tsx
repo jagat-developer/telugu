@@ -1,28 +1,35 @@
 import { redirect } from "next/navigation";
-import { createServerComponentClient } from "@supabase/auth-helpers-nextjs";
+import { createClient } from "@/lib/supabase/server";
 import { cookies } from "next/headers";
 import AdminSidebar from "@/components/admin/AdminSidebar";
 import styles from "./admin.module.css";
-import { getProfile } from "@/lib/db/profile";
+import { getProfile, checkIsAdmin } from "@/lib/db/profile";
 
 export default async function AdminLayout({
     children,
 }: {
     children: React.ReactNode;
 }) {
-    const supabase = createServerComponentClient({ cookies });
+    const supabase = await createClient();
 
     const {
-        data: { session },
-    } = await supabase.auth.getSession();
+        data: { user },
+    } = await supabase.auth.getUser();
 
-    if (!session) {
+    console.log("Admin Layout Debug:");
+    console.log("User exists:", !!user);
+    console.log("User ID:", user?.id);
+
+    if (!user) {
+        console.log("Redirecting to /login because no user");
         redirect("/login");
     }
 
-    const profile = await getProfile(session.user.id);
+    const isAdmin = await checkIsAdmin(user.id, supabase);
+    console.log("Is Admin:", isAdmin);
 
-    if (!profile || !profile.is_admin) {
+    if (!isAdmin) {
+        console.log("Redirecting to / because not admin");
         redirect("/");
     }
 

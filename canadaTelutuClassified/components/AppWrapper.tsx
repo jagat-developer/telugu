@@ -15,7 +15,7 @@ export default function AppWrapper({ children }: { children: React.ReactNode }) 
     const pathname = usePathname();
 
     const hideNavFooter = ['/login', '/signup'].includes(pathname);
-    const hideFooterOnly = ['/chat'].includes(pathname);
+    const hideFooterOnly = ['/chat'].includes(pathname) || pathname.startsWith('/admin');
 
     return (
         <>

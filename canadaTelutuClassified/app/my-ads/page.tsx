@@ -21,13 +21,56 @@ export default function MyAdsPage() {
 }
 
 function MyAdsContent() {
-    const { user, listings, isLoadingUser, showAlert, showConfirm, refreshListings, toggleListingStatus, deleteListing, premiumPlans } = useAppContext();
+    const { user, isLoadingUser, showAlert, showConfirm, toggleListingStatus, deleteListing, premiumPlans } = useAppContext();
     const router = useRouter();
     const searchParams = useSearchParams();
     const paymentStatus = searchParams.get("payment");
     const [selectedListing, setSelectedListing] = useState<any>(null);
     const [loading, setLoading] = useState(false);
     const [selectedPlan, setSelectedPlan] = useState<string>('');
+    const [myListings, setMyListings] = useState<any[]>([]);
+    const [isLoadingListings, setIsLoadingListings] = useState(true);
+
+    const fetchMyListings = async () => {
+        if (!user) return;
+        setIsLoadingListings(true);
+        try {
+            const { supabase } = await import("@/lib/supabase");
+            const { data, error } = await supabase
+                .from('listings')
+                .select('*, seller:profiles!user_id(full_name, is_verified, created_at)')
+                .eq('user_id', user.id)
+                .order('created_at', { ascending: false });
+
+            if (error) throw error;
+
+            // Transform data to match UI needs
+            // We need to fetch premium plans separately or assume standard fields
+            const transformed = data.map(item => ({
+                ...item,
+                price: item.price_type === 'amount' ? `$${item.price}` :
+                    item.price_type === 'free' ? 'Free' :
+                        item.price_type === 'contact' ? 'Contact' : 'Swap/Trade',
+                image: item.images?.[0] || "",
+                time: new Date(item.created_at).toLocaleDateString(),
+                location: `${item.city || ""}, ${item.province_code || ""}`,
+                chats_count: item.chats_count || 0,
+                views_count: item.views_count || 0,
+                impressions_count: item.impressions_count || 0
+            }));
+            setMyListings(transformed);
+        } catch (err) {
+            console.error("Error fetching my listings:", err);
+        } finally {
+            setIsLoadingListings(false);
+        }
+    };
+
+    useEffect(() => {
+        if (user) {
+            fetchMyListings();
+        }
+    }, [user]);
 
     useEffect(() => {
         if (premiumPlans.length > 0 && !selectedPlan) {
@@ -45,14 +88,16 @@ function MyAdsContent() {
     useEffect(() => {
         if (paymentStatus === "success") {
             showAlert("Payment Successful!", "Your ad boost has been activated. It may take a few moments to appear in search results.");
-            refreshListings();
+            fetchMyListings();
             // Clear the param
             router.replace("/my-ads");
         } else if (paymentStatus === "cancelled") {
             showAlert("Notice", "Payment was cancelled. Your ad is still active but was not boosted.");
             router.replace("/my-ads");
         }
-    }, [paymentStatus, showAlert, refreshListings, router]);
+    }, [paymentStatus, showAlert, router]);
+
+    const refreshListings = fetchMyListings; // Override context refresh logic locally
 
     const handleBoost = async () => {
         if (!selectedListing) return;
@@ -80,21 +125,7 @@ function MyAdsContent() {
         }
     };
 
-    const handleDeleteListing = async (e: React.MouseEvent, id: string) => {
-        e.preventDefault();
-        e.stopPropagation();
-        showConfirm(
-            "Delete Listing",
-            "Are you sure you want to delete this listing? This action cannot be undone.",
-            async () => {
-                try {
-                    await deleteListing(id);
-                } catch (err) {
-                    showAlert("Error", "Failed to delete listing. Please try again.");
-                }
-            }
-        );
-    };
+
 
     if (!user) return null;
 
@@ -111,7 +142,9 @@ function MyAdsContent() {
                 <Link href="/post-ad" className={styles.postBtn}>+ Post New Ad</Link>
             </div>
 
-            {myListings.length > 0 ? (
+            {isLoadingListings ? (
+                <div className="flex justify-center p-12">Loading ads...</div>
+            ) : myListings.length > 0 ? (
                 <div className={styles.grid}>
                     {myListings.map(listing => (
                         <div key={listing.id} className={styles.cardWrapper}>
@@ -139,35 +172,47 @@ function MyAdsContent() {
                             </div>
                             <div className={styles.actions}>
                                 <div className={styles.statusToggle}>
-                                    <span className={styles.toggleLabel}>{listing.status === 'active' ? 'Active' : 'Inactive'}</span>
-                                    <button
-                                        className={listing.status === 'active' ? styles.toggleOn : styles.toggleOff}
-                                        onClick={() => toggleListingStatus(listing.id, listing.status || 'active')}
-                                        style={{
-                                            width: '40px',
-                                            height: '20px',
-                                            borderRadius: '10px',
-                                            background: listing.status === 'active' ? '#10b981' : '#cbd5e1',
-                                            border: 'none',
-                                            cursor: 'pointer',
-                                            position: 'relative',
-                                            padding: '2px',
-                                            display: 'flex',
-                                            alignItems: 'center'
-                                        }}
-                                    >
-                                        <div style={{
-                                            width: '16px',
-                                            height: '16px',
-                                            borderRadius: '50%',
-                                            background: 'white',
-                                            marginLeft: listing.status === 'active' ? '20px' : '0',
-                                            transition: 'margin 0.2s'
-                                        }} />
-                                    </button>
+                                    <span className={styles.toggleLabel}>
+                                        {listing.status === 'blocked' ? 'Blocked by Admin' :
+                                            listing.status === 'active' ? 'Active' : 'Inactive'}
+                                    </span>
+                                    {listing.status === 'blocked' ? (
+                                        <div className="px-2 py-1 bg-red-100 text-red-700 text-xs rounded-full font-medium">
+                                            Contact Support
+                                        </div>
+                                    ) : (
+                                        <button
+                                            className={listing.status === 'active' ? styles.toggleOn : styles.toggleOff}
+                                            onClick={async () => {
+                                                await toggleListingStatus(listing.id, listing.status || 'active');
+                                                fetchMyListings();
+                                            }}
+                                            style={{
+                                                width: '40px',
+                                                height: '20px',
+                                                borderRadius: '10px',
+                                                background: listing.status === 'active' ? '#10b981' : '#cbd5e1',
+                                                border: 'none',
+                                                cursor: 'pointer',
+                                                position: 'relative',
+                                                padding: '2px',
+                                                display: 'flex',
+                                                alignItems: 'center'
+                                            }}
+                                        >
+                                            <div style={{
+                                                width: '16px',
+                                                height: '16px',
+                                                borderRadius: '50%',
+                                                background: 'white',
+                                                marginLeft: listing.status === 'active' ? '20px' : '0',
+                                                transition: 'margin 0.2s'
+                                            }} />
+                                        </button>
+                                    )}
                                 </div>
                                 <Link href={`/post-ad?id=${listing.id}`} className={styles.editBtn}>Edit</Link>
-                                {!(listing.boost_expires_at && new Date(listing.boost_expires_at) > new Date()) && (
+                                {!(listing.boost_expires_at && new Date(listing.boost_expires_at) > new Date()) && listing.status !== 'blocked' && (
                                     <button
                                         className={styles.boostBtn}
                                         onClick={() => setSelectedListing(listing)}
@@ -175,7 +220,22 @@ function MyAdsContent() {
                                         <FaArrowTrendUp /> Boost
                                     </button>
                                 )}
-                                <button className={styles.deleteBtn} onClick={(e) => handleDeleteListing(e, listing.id)}>Delete</button>
+                                <button className={styles.deleteBtn} onClick={(e) => {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                    showConfirm(
+                                        "Delete Listing",
+                                        "Are you sure you want to delete this listing? This action cannot be undone.",
+                                        async () => {
+                                            try {
+                                                await deleteListing(listing.id);
+                                                fetchMyListings();
+                                            } catch (err) {
+                                                showAlert("Error", "Failed to delete listing. Please try again.");
+                                            }
+                                        }
+                                    );
+                                }}>Delete</button>
                             </div>
                         </div>
                     ))}
