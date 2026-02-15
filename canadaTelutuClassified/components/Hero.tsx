@@ -9,7 +9,15 @@ export default function Hero() {
                 <div className={styles.hero}>
                     <div className={styles.overlay}></div>
                     <div className={styles.content}>
-                        {/* Content removed as requested */}
+                        <h1 className={styles.title}>
+                            Canada Telugu Classifieds
+                        </h1>
+                        <h2 className={styles.subtitle}>
+                            (మన కమ్యూనిటీ మన ప్లాట్‌ఫామ్)
+                        </h2>
+                        <p className={styles.description}>
+                            Buy, sell, rent, and connect with locals easily across Canada.
+                        </p>
                     </div>
                 </div>
             </div>

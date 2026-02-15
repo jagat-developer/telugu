@@ -1,0 +1,22 @@
+.container {
+    display: flex;
+    min-height: 100vh;
+    background-color: #f1f5f9;
+    /* Slate 100 */
+}
+
+.main {
+    flex: 1;
+    margin-left: 250px;
+    /* Width of sidebar */
+    padding: 2rem;
+    width: calc(100% - 250px);
+}
+
+@media (max-width: 768px) {
+    .main {
+        margin-left: 0;
+        width: 100%;
+        padding: 1rem;
+    }
+}

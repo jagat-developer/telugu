@@ -27,6 +27,7 @@ export async function updateProfile(userId: string, updates: { avatar_url?: stri
         throw error;
     }
 
+
     // specific to avatar, we also want to update the user metadata so it persists in the session
     if (updates.avatar_url || updates.full_name) {
         const { error: authError } = await supabase.auth.updateUser({
@@ -41,4 +42,19 @@ export async function updateProfile(userId: string, updates: { avatar_url?: stri
             console.error("Error updating user metadata:", authError);
         }
     }
+}
+
+export async function getProfile(userId: string) {
+    const { data, error } = await supabase
+        .from('profiles')
+        .select('*')
+        .eq('id', userId)
+        .single();
+
+    if (error) {
+        console.error('Error fetching profile:', error);
+        return null;
+    }
+
+    return data;
 }
