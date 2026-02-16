@@ -11,7 +11,8 @@ import {
     MdCategory,
     MdLocalOffer,
     MdSettings,
-    MdPayments
+    MdPayments,
+    MdMap
 } from "react-icons/md";
 import styles from "./AdminSidebar.module.css";
 import { supabase } from "@/lib/supabase";
@@ -32,6 +33,7 @@ export default function AdminSidebar() {
         { label: "Categories", href: "/admin/categories", icon: MdCategory },
         { label: "Users", href: "/admin/users", icon: MdPeople },
         { label: "Plans", href: "/admin/plans", icon: MdLocalOffer },
+        { label: "Locations", href: "/admin/locations", icon: MdMap }, // Using MdMap or similar
         { label: "Payments", href: "/admin/payments", icon: MdPayments },
         { label: "Settings", href: "/admin/settings", icon: MdSettings },
     ];
