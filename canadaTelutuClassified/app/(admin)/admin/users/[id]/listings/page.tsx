@@ -124,7 +124,7 @@ export default async function UserListingsPage(props: { params: Promise<{ id: st
                                             </span>
                                         </TableCell>
                                         <TableCell className="text-right">
-                                            <Link href={`/product/${listing.id}`} target="_blank" className={styles.actionBtn} title="View Public Page">
+                                            <Link href={`/admin/listings/${listing.id}`} target="_blank" className={styles.actionBtn} title="View Listing Details">
                                                 <FaEye />
                                             </Link>
                                         </TableCell>
@@ -165,7 +165,7 @@ export default async function UserListingsPage(props: { params: Promise<{ id: st
                                     <div className={styles.mobileDate}>
                                         {new Date(listing.created_at || "").toLocaleDateString()}
                                     </div>
-                                    <Link href={`/product/${listing.id}`} className={styles.mobileActionLink}>
+                                    <Link href={`/admin/listings/${listing.id}`} className={styles.mobileActionLink}>
                                         View
                                     </Link>
                                 </div>

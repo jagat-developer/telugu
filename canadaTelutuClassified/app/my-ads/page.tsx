@@ -129,8 +129,8 @@ function MyAdsContent() {
 
     if (!user) return null;
 
-    // Filter listings belonging to the current user
-    const myListings = listings.filter(l => l.seller?.id === user.id || l.user_id === user.id);
+    // Filter listings belonging to the current user - ALREADY FILTERED IN FETCH
+    // const myListings = listings.filter(l => l.seller?.id === user.id || l.user_id === user.id);
 
     return (
         <main className={styles.container}>
@@ -266,7 +266,7 @@ function MyAdsContent() {
                                         <div className={styles.planInfo}>
                                             <h3 className={styles.planName}>{plan.label}</h3>
                                             <p className={styles.planDesc}>{plan.description || "Boost your ad visibility"}</p>
-                                            <span className={styles.planDuration}>{plan.duration_days} Days Active</span>
+                                            <span className={styles.planDuration}>{plan.duration_days === -1 ? "Keywords: Unlimited, No Expiry" : `${plan.duration_days} Days Active`}</span>
                                         </div>
                                         <div className={styles.planPriceWrapper}>
                                             <div className={styles.planPrice}>

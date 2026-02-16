@@ -1,7 +1,7 @@
 import React from "react";
 import styles from "./Badge.module.css";
 
-type BadgeVariant = "default" | "secondary" | "destructive" | "outline" | "active" | "pending" | "inactive";
+type BadgeVariant = "default" | "secondary" | "destructive" | "outline" | "active" | "pending" | "inactive" | "premium";
 
 interface BadgeProps {
     children: React.ReactNode;

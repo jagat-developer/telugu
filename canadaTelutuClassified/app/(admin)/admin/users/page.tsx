@@ -1,18 +1,26 @@
 import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
+import { Suspense } from "react";
 import Link from "next/link";
 import UserSearch from "@/components/admin/UserSearch";
 import UserActions from "@/components/admin/UserActions";
+import UsersTable from "@/components/admin/UsersTable";
+import UserFilters from "@/components/admin/UserFilters";
+import { UserFilterStatus, UserFilterType } from "./actions";
+import { Badge } from "@/components/ui-custom/Badge";
 import { FaUser, FaEnvelope, FaPhone, FaCalendar, FaClock } from "react-icons/fa6";
 import styles from "./page.module.css";
 
 export default async function AdminUsersPage(props: {
-    searchParams: Promise<{ q?: string; page?: string }>;
+    searchParams: Promise<{ q?: string; page?: string; status?: string; type?: string }>;
 }) {
     const searchParams = await props.searchParams;
     const query = searchParams?.q || "";
     const currentPage = Number(searchParams?.page) || 1;
     const itemsPerPage = 20;
+
+    const statusFilter = (searchParams?.status as UserFilterStatus) || 'all';
+    const typeFilter = (searchParams?.type as UserFilterType) || 'all';
 
     const supabase = await createClient();
 
@@ -20,6 +28,8 @@ export default async function AdminUsersPage(props: {
         search_term: query,
         page_number: currentPage,
         items_per_page: itemsPerPage,
+        filter_status: statusFilter,
+        filter_type: typeFilter
     });
 
     if (error) {
@@ -42,123 +52,22 @@ export default async function AdminUsersPage(props: {
             </div>
 
             <div className={styles.card}>
-                <div className={styles.toolbar}>
-                    <UserSearch />
-                </div>
-
-                <div className={styles.tableContainer}>
-                    <table className={styles.table}>
-                        <thead>
-                            <tr>
-                                <th>User</th>
-                                <th>Contact Info</th>
-                                <th>Joined</th>
-                                <th>Last Active</th>
-                                <th style={{ textAlign: 'right' }}>Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {users?.length === 0 ? (
-                                <tr>
-                                    <td colSpan={5} className={styles.emptyState}>
-                                        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '10px' }}>
-                                            <FaUser style={{ fontSize: '2rem', color: '#ddd' }} />
-                                            <p>No users found matching your search.</p>
-                                        </div>
-                                    </td>
-                                </tr>
-                            ) : (
-                                users?.map((user: any) => (
-                                    <tr key={user.id}>
-                                        <td>
-                                            <div className={styles.userInfo}>
-                                                {user.avatar_url ? (
-                                                    <img
-                                                        src={user.avatar_url}
-                                                        alt=""
-                                                        className={styles.avatar}
-                                                    />
-                                                ) : (
-                                                    <div className={styles.avatarPlaceholder}>
-                                                        {(user.full_name?.[0] || user.email?.[0] || "?").toUpperCase()}
-                                                    </div>
-                                                )}
-                                                <div>
-                                                    <span className={styles.userName}>{user.full_name || "Unknown Name"}</span>
-                                                    <span className={styles.userId}>ID: {user.id.slice(0, 8)}...</span>
-                                                </div>
-                                            </div>
-                                        </td>
-                                        <td>
-                                            <div className={styles.contactInfo}>
-                                                <div className={styles.contactItem}>
-                                                    <FaEnvelope size={12} />
-                                                    <span>{user.email || "No email"}</span>
-                                                </div>
-                                                <div className={styles.contactItem}>
-                                                    <FaPhone size={12} />
-                                                    <span>{user.phone || "No phone"}</span>
-                                                </div>
-                                            </div>
-                                        </td>
-                                        <td>
-                                            <div className={styles.contactItem}>
-                                                <FaCalendar size={12} />
-                                                <span>
-                                                    {new Date(user.created_at).toLocaleDateString(undefined, {
-                                                        year: 'numeric',
-                                                        month: 'short',
-                                                        day: 'numeric'
-                                                    })}
-                                                </span>
-                                            </div>
-                                        </td>
-                                        <td>
-                                            <div className={styles.contactItem}>
-                                                <FaClock size={12} />
-                                                <span>
-                                                    {user.last_sign_in_at
-                                                        ? new Date(user.last_sign_in_at).toLocaleDateString(undefined, {
-                                                            month: 'short',
-                                                            day: 'numeric',
-                                                            hour: '2-digit',
-                                                            minute: '2-digit'
-                                                        })
-                                                        : "Never"}
-                                                </span>
-                                            </div>
-                                        </td>
-                                        <td style={{ textAlign: 'right' }}>
-                                            <UserActions userId={user.id} />
-                                        </td>
-                                    </tr>
-                                ))
-                            )}
-                        </tbody>
-                    </table>
-                </div>
-
-                <div className={styles.pagination}>
-                    <span className={styles.pageInfo}>
-                        Showing page <strong>{currentPage}</strong>
-                    </span>
-                    <div className={styles.navButtons}>
-                        <Link
-                            href={`/admin/users?page=${Math.max(1, currentPage - 1)}&q=${query}`}
-                            className={styles.navBtn}
-                            aria-disabled={currentPage <= 1}
-                            style={currentPage <= 1 ? { opacity: 0.5, pointerEvents: 'none' } : {}}
-                        >
-                            Previous
-                        </Link>
-                        <Link
-                            href={`/admin/users?page=${currentPage + 1}&q=${query}`}
-                            className={styles.navBtn}
-                        >
-                            Next
-                        </Link>
+                <div className={styles.toolbar} style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
+                    <div style={{ flex: 1, minWidth: '300px' }}>
+                        <Suspense fallback={<div>Loading search...</div>}>
+                            <UserSearch />
+                        </Suspense>
                     </div>
+                    <Suspense fallback={<div>Loading filters...</div>}>
+                        <UserFilters />
+                    </Suspense>
                 </div>
+
+                <UsersTable
+                    initialUsers={users || []}
+                    currentFilterStatus={statusFilter}
+                    currentFilterType={typeFilter}
+                />
             </div>
         </div>
     );

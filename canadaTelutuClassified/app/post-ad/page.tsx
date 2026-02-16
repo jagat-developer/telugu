@@ -47,7 +47,7 @@ export default function PostAdPage() {
 
 function PostAdContent() {
     const router = useRouter();
-    const { user, addListing, categories, locations, isLoadingCategories, showAlert, showToast, premiumPlans } = useAppContext();
+    const { user, addListing, categories, locations, isLoadingCategories, showAlert, showToast, premiumPlans, isBlocked } = useAppContext();
 
     const [isPublishing, setIsPublishing] = useState(false);
     const [isFetchingListing, setIsFetchingListing] = useState(false);
@@ -497,6 +497,11 @@ function PostAdContent() {
             showAlert("Notice", "Please log in to post an ad.");
             return;
         }
+        if (isBlocked) {
+            showAlert("Account Restricted", "Your account has been blocked. You cannot post new ads. Please contact support for assistance.");
+            return;
+        }
+
         if (!selectedCatId) {
             showAlert("Notice", "Please select a category.");
             return;
@@ -583,7 +588,23 @@ function PostAdContent() {
                 images: finalImageUrls,
                 youtube_video_url: youtubeVideo,
                 website_url: websiteUrlEnabled ? websiteUrl : null,
-                boost_plan: listingId ? initialBoostPlan : null, // Secure First: preserve existing, don't set new one here
+
+                // Secure First: 
+                // 1. If editing, preserve existing plan UNLESS switching to a free plan
+                // 2. If new, only set plan if it's free. Paid plans are set via webhook.
+                boost_plan: (premiumPlans.find(p => p.id === boostPlan)?.price === 0) ? boostPlan : (listingId ? initialBoostPlan : null),
+                boost_expires_at: (() => {
+                    const selectedFreePlan = premiumPlans.find(p => p.id === boostPlan && p.price === 0);
+                    if (selectedFreePlan) {
+                        if (selectedFreePlan.duration_days === -1) {
+                            return new Date('9999-12-31T23:59:59Z').toISOString();
+                        }
+                        const params = new Date();
+                        params.setDate(params.getDate() + selectedFreePlan.duration_days);
+                        return params.toISOString();
+                    }
+                    return undefined; // Don't change if not setting a new free plan
+                })(),
                 attributes: attributes,
                 status: 'active'
             };
@@ -628,30 +649,38 @@ function PostAdContent() {
             const isNewBoost = boostPlan && boostPlan !== "" && boostPlan !== initialBoostPlan;
 
             // 3. Handle Payment if NEW Boost Plan is selected
+            // 3. Handle Payment if NEW Boost Plan is selected
             if (isNewBoost) {
-                console.log("Boost plan selected, automatically preparing checkout for listing:", data.id);
-                showToast("Ad saved! Redirecting to secure payment checkout...", "info");
+                const planPrice = premiumPlans.find(p => p.id === boostPlan)?.price || 0;
 
-                try {
-                    const response = await fetch('/api/stripe/checkout', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({
-                            listingId: data.id,
-                            planType: boostPlan
-                        }),
-                    });
+                if (planPrice > 0) {
+                    console.log("Boost plan selected, automatically preparing checkout for listing:", data.id);
+                    showToast("Ad saved! Redirecting to secure payment checkout...", "info");
 
-                    const checkoutData = await response.json();
-                    if (checkoutData.url) {
-                        window.location.href = checkoutData.url;
-                        return; // Handle redirect
-                    } else {
-                        throw new Error(checkoutData.error || 'Failed to initiate payment');
+                    try {
+                        const response = await fetch('/api/stripe/checkout', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                                listingId: data.id,
+                                planType: boostPlan
+                            }),
+                        });
+
+                        const checkoutData = await response.json();
+                        if (checkoutData.url) {
+                            window.location.href = checkoutData.url;
+                            return; // Handle redirect
+                        } else {
+                            throw new Error(checkoutData.error || 'Failed to initiate payment');
+                        }
+                    } catch (paymentErr: any) {
+                        console.error("Payment initiation failed:", paymentErr);
+                        showAlert("Notice", "Ad saved, but we couldn't start the payment process: " + paymentErr.message);
                     }
-                } catch (paymentErr: any) {
-                    console.error("Payment initiation failed:", paymentErr);
-                    showAlert("Notice", "Ad saved, but we couldn't start the payment process: " + paymentErr.message);
+                } else {
+                    // Free plan - already saved in listingData
+                    showAlert("Success", listingId ? "Ad updated successfully!" : "Ad published successfully!");
                 }
             } else {
                 showAlert("Success", listingId ? "Ad updated successfully!" : "Ad published successfully!");
@@ -1713,22 +1742,7 @@ function PostAdContent() {
                                     <div className={styles.formGroup}>
                                         <label className={styles.label}>Select a Boost Plan</label>
                                         <div className={styles.planList}>
-                                            <div
-                                                className={`${styles.planCard} ${!boostPlan ? styles.selected : ''}`}
-                                                onClick={() => setBoostPlan("")}
-                                            >
-                                                <div className={styles.planInfo}>
-                                                    <h3 className={styles.planName}>No Boost</h3>
-                                                    <p className={styles.planDesc}>Standard free listing</p>
-                                                    <span className={styles.planDuration}>Always Free</span>
-                                                </div>
-                                                <div className={styles.planPriceWrapper}>
-                                                    <div className={styles.planPrice}>
-                                                        <span className={styles.planCurrency}>$</span>
-                                                        0
-                                                    </div>
-                                                </div>
-                                            </div>
+
 
                                             {premiumPlans.map((plan) => (
                                                 <div

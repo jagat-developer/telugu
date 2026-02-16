@@ -8,9 +8,14 @@ import { FaYoutube, FaXTwitter, FaInstagram, FaFacebook } from "react-icons/fa6"
 
 
 export default function Footer() {
-    const { categories } = useAppContext();
+    const { categories, siteSettings } = useAppContext();
     const pathname = usePathname();
     const isHome = pathname === "/";
+
+    const socialLinks = siteSettings?.social_links || {};
+    const contactEmail = siteSettings?.contact_email;
+    const contactPhone = siteSettings?.contact_phone;
+    const aboutUs = siteSettings?.about_us;
 
     if (!isHome) {
         return (
@@ -20,10 +25,10 @@ export default function Footer() {
                         <div className={styles.followSection}>
                             <span className={styles.followLabel}>Follow Us</span>
                             <div className={styles.minimizedSocials}>
-                                <Link href="https://youtube.com" target="_blank" className={styles.socialIcon}><FaYoutube /></Link>
-                                <Link href="https://twitter.com" target="_blank" className={styles.socialIcon}><FaXTwitter /></Link>
-                                <Link href="https://instagram.com" target="_blank" className={styles.socialIcon}><FaInstagram /></Link>
-                                <Link href="https://facebook.com" target="_blank" className={styles.socialIcon}><FaFacebook /></Link>
+                                {socialLinks.youtube && <Link href={socialLinks.youtube} target="_blank" className={styles.socialIcon}><FaYoutube /></Link>}
+                                {socialLinks.twitter && <Link href={socialLinks.twitter} target="_blank" className={styles.socialIcon}><FaXTwitter /></Link>}
+                                {socialLinks.instagram && <Link href={socialLinks.instagram} target="_blank" className={styles.socialIcon}><FaInstagram /></Link>}
+                                {socialLinks.facebook && <Link href={socialLinks.facebook} target="_blank" className={styles.socialIcon}><FaFacebook /></Link>}
                             </div>
                         </div>
                         <p className={styles.copyright}>© {new Date().getFullYear()} Canada Telugu Classifieds. All rights reserved.</p>
@@ -40,13 +45,13 @@ export default function Footer() {
                     <div className={styles.column}>
                         <h4>ABOUT US</h4>
                         <p className={styles.description}>
-                            Canada Telugu Classifieds is the trusted community marketplace for buying, selling, and connecting with locals.
+                            {aboutUs || "Canada Telugu Classifieds is the trusted community marketplace for buying, selling, and connecting with locals."}
                         </p>
                         <div className={styles.socials}>
-                            <Link href="https://youtube.com" target="_blank" className={styles.socialIcon}><FaYoutube /></Link>
-                            <Link href="https://twitter.com" target="_blank" className={styles.socialIcon}><FaXTwitter /></Link>
-                            <Link href="https://instagram.com" target="_blank" className={styles.socialIcon}><FaInstagram /></Link>
-                            <Link href="https://facebook.com" target="_blank" className={styles.socialIcon}><FaFacebook /></Link>
+                            {socialLinks.youtube && <Link href={socialLinks.youtube} target="_blank" className={styles.socialIcon}><FaYoutube /></Link>}
+                            {socialLinks.twitter && <Link href={socialLinks.twitter} target="_blank" className={styles.socialIcon}><FaXTwitter /></Link>}
+                            {socialLinks.instagram && <Link href={socialLinks.instagram} target="_blank" className={styles.socialIcon}><FaInstagram /></Link>}
+                            {socialLinks.facebook && <Link href={socialLinks.facebook} target="_blank" className={styles.socialIcon}><FaFacebook /></Link>}
                         </div>
                     </div>
 
@@ -75,6 +80,8 @@ export default function Footer() {
                             <Link href="#" className={styles.link}>Safety Tips</Link>
                             <Link href="#" className={styles.link}>Contact Us</Link>
                             <Link href="#" className={styles.link}>Terms of Service</Link>
+                            {contactEmail && <div className={styles.link} style={{ marginTop: '10px', color: '#ccc' }}>Email: {contactEmail}</div>}
+                            {contactPhone && <div className={styles.link} style={{ color: '#ccc' }}>Phone: {contactPhone}</div>}
                         </div>
                     </div>
                 </div>

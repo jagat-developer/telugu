@@ -8,7 +8,10 @@ import {
     MdPeople,
     MdFlag,
     MdLogout,
-    MdCategory
+    MdCategory,
+    MdLocalOffer,
+    MdSettings,
+    MdPayments
 } from "react-icons/md";
 import styles from "./AdminSidebar.module.css";
 import { supabase } from "@/lib/supabase";
@@ -28,7 +31,9 @@ export default function AdminSidebar() {
         { label: "Listings", href: "/admin/listings", icon: MdList },
         { label: "Categories", href: "/admin/categories", icon: MdCategory },
         { label: "Users", href: "/admin/users", icon: MdPeople },
-        { label: "Reports", href: "/admin/reports", icon: MdFlag },
+        { label: "Plans", href: "/admin/plans", icon: MdLocalOffer },
+        { label: "Payments", href: "/admin/payments", icon: MdPayments },
+        { label: "Settings", href: "/admin/settings", icon: MdSettings },
     ];
 
     return (

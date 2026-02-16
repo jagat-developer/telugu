@@ -43,6 +43,7 @@ interface AppContextType {
     conversations: ChatRoom[];
     orders: Order[];
     premiumPlans: PremiumPlan[];
+    siteSettings: any; // Using any for now
     isLoadingUser: boolean;
     signOut: () => Promise<void>;
     toggleFavorite: (id: string) => void;
@@ -65,6 +66,7 @@ interface AppContextType {
     trackChat: (id: string) => Promise<void>;
     unreadCount: number;
     isAdmin: boolean;
+    isBlocked: boolean;
     toggleVerification: (userId: string, currentStatus: boolean) => Promise<void>;
 }
 
@@ -81,10 +83,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     const [conversations, setConversations] = useState<ChatRoom[]>([]);
     const [orders, setOrders] = useState<Order[]>(initialOrders);
     const [premiumPlans, setPremiumPlans] = useState<PremiumPlan[]>([]);
+    const [siteSettings, setSiteSettings] = useState<any>(null); // Using any for now to match SiteSettings interface loosely
     const [isLoadingCategories, setIsLoadingCategories] = useState(true);
     const [isLoadingUser, setIsLoadingUser] = useState(true);
     const [unreadCount, setUnreadCount] = useState(0);
     const [isAdmin, setIsAdmin] = useState(false);
+    const [isBlocked, setIsBlocked] = useState(false);
 
     const [dialog, setDialog] = useState<DialogState>({
         isOpen: false,
@@ -145,10 +149,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         const checkAdmin = async (uid: string) => {
             const { data } = await supabase
                 .from('profiles')
-                .select('is_admin')
+                .select('is_admin, is_blocked')
                 .eq('id', uid)
                 .single();
             setIsAdmin(!!data?.is_admin);
+            setIsBlocked(!!data?.is_blocked);
         };
 
         supabase.auth.getSession().then(({ data: { session } }) => {
@@ -167,6 +172,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
                 checkAdmin(session.user.id);
             } else {
                 setIsAdmin(false);
+                setIsBlocked(false);
             }
         });
 
@@ -288,6 +294,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             getLocations().then(data => setLocations(data)),
             supabase.from('premium_plans').select('*').eq('is_active', true).then(({ data }) => {
                 if (data) setPremiumPlans(data);
+            }),
+            supabase.from('site_settings').select('*').eq('id', 1).single().then(({ data }) => {
+                if (data) setSiteSettings(data);
             })
         ])
             .catch(err => console.error("Failed to fetch initial data:", err))
@@ -566,7 +575,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             trackChat,
             unreadCount,
             isAdmin,
-            toggleVerification
+            isBlocked,
+            toggleVerification,
+            siteSettings
         }}>
             {children}
         </AppContext.Provider>

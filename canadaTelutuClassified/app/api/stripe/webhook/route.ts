@@ -52,7 +52,11 @@ export async function POST(req: Request) {
             console.log(`Processing Boost: Listing=${listingId}, Plan=${planType}, Days=${durationDays}`);
 
             const expiresAt = new Date();
-            expiresAt.setDate(expiresAt.getDate() + durationDays);
+            if (durationDays === -1) {
+                expiresAt.setFullYear(9999, 11, 31); // Dec 31, 9999
+            } else {
+                expiresAt.setDate(expiresAt.getDate() + durationDays);
+            }
 
             // 1. Update listing boost_plan and expiration date
             const { data: updateListing, error: listingError } = await supabase
