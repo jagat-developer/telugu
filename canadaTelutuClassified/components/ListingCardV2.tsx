@@ -28,7 +28,7 @@ export default function ListingCardV2({
     return (
         <Link href={`/product/${id}`} className={styles.card}>
             <div className={styles.imageWrapper}>
-                <img src={image} alt={title} className={styles.image} />
+                <img src={image || undefined} alt={title} className={styles.image} />
                 {badge && (
                     <span className={`${styles.badge} ${styles[badge.toLowerCase()]}`}>
                         {(badge === "FEATURED" || badge === "BOOSTED") ? (

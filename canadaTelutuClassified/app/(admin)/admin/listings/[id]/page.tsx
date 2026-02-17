@@ -171,7 +171,7 @@ export default async function AdminListingDetailPage(props: { params: Promise<{ 
                                 <span className={styles.attributeLabel}>Boost Plan</span>
                                 <div className={styles.attributeValue} style={{ display: 'flex', alignItems: 'center', gap: '8px', textTransform: 'capitalize' }}>
                                     {listing.boost_plan || "Free"}
-                                    {listing.boost_plan && listing.boost_plan !== 'free' && (
+                                    {listing.boost_plan && (
                                         <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#a855f7' }}></span>
                                     )}
                                 </div>

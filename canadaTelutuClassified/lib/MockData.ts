@@ -11,6 +11,7 @@ export interface Listing {
     province_code?: string;
     address?: string | null;
     category: string;
+    tags?: string[];
     badge?: "FEATURED" | "URGENT" | "BOOSTED";
     actionType?: "Contact Seller" | "Apply Now" | "View Details";
     user_id?: string;
@@ -22,6 +23,8 @@ export interface Listing {
     chats_count?: number;
     created_at?: string | null;
     boost_expires_at?: string | null;
+    boost_plan?: string | null;
+    youtube_video_url?: string | null;
     seller?: {
         id?: string;
         name: string;

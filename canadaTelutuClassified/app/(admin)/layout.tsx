@@ -3,7 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { cookies } from "next/headers";
 import AdminSidebar from "@/components/admin/AdminSidebar";
 import styles from "./admin.module.css";
-import { getProfile, checkIsAdmin } from "@/lib/db/profile";
+import { getProfile, checkHasAdminAccess, checkIsAdmin } from "@/lib/db/profile";
 
 export default async function AdminLayout({
     children,
@@ -25,17 +25,26 @@ export default async function AdminLayout({
         redirect("/login");
     }
 
-    const isAdmin = await checkIsAdmin(user.id, supabase);
-    console.log("Is Admin:", isAdmin);
+    const hasAccess = await checkHasAdminAccess(user.id, supabase);
+    console.log("Has Admin Access:", hasAccess);
 
-    if (!isAdmin) {
-        console.log("Redirecting to / because not admin");
+    if (!hasAccess) {
+        console.log("Redirecting to / because no access");
         redirect("/");
     }
 
+    const isAdmin = await checkIsAdmin(user.id, supabase);
+    const { data: teamData } = await supabase
+        .from('team_members')
+        .select('permissions')
+        .eq('user_id', user.id)
+        .single();
+
+    const permissions = teamData?.permissions || (isAdmin ? ['*'] : []);
+
     return (
         <div className={styles.container}>
-            <AdminSidebar />
+            <AdminSidebar isAdmin={isAdmin} permissions={permissions} />
             <main className={styles.main}>
                 {children}
             </main>

@@ -17,6 +17,7 @@ interface User {
     avatar_url: string;
     is_blocked: boolean;
     is_paid: boolean;
+    is_admin?: boolean;
     created_at: string;
     last_sign_in_at: string | null;
 }

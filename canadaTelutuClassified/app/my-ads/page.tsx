@@ -35,7 +35,8 @@ function MyAdsContent() {
         if (!user) return;
         setIsLoadingListings(true);
         try {
-            const { supabase } = await import("@/lib/supabase");
+            const { createClient } = await import("@/lib/supabase/client");
+            const supabase = createClient();
             const { data, error } = await supabase
                 .from('listings')
                 .select('*, seller:profiles!user_id(full_name, is_verified, created_at)')
@@ -150,7 +151,7 @@ function MyAdsContent() {
                         <div key={listing.id} className={styles.cardWrapper}>
                             <div className={styles.imageContainer}>
                                 <ListingCard {...listing} href={`/my-ads/${listing.id}`} />
-                                {listing.boost_expires_at && new Date(listing.boost_expires_at) > new Date() && (
+                                {listing.boost_expires_at && new Date(listing.boost_expires_at) > new Date() && listing.boost_plan && (
                                     <div className={styles.boostBadge}>
                                         <FaArrowTrendUp /> Boost Active
                                     </div>
@@ -212,7 +213,7 @@ function MyAdsContent() {
                                     )}
                                 </div>
                                 <Link href={`/post-ad?id=${listing.id}`} className={styles.editBtn}>Edit</Link>
-                                {!(listing.boost_expires_at && new Date(listing.boost_expires_at) > new Date()) && listing.status !== 'blocked' && (
+                                {(!(listing.boost_expires_at && new Date(listing.boost_expires_at) > new Date()) || !listing.boost_plan) && listing.status !== 'blocked' && (
                                     <button
                                         className={styles.boostBtn}
                                         onClick={() => setSelectedListing(listing)}

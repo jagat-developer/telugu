@@ -272,6 +272,25 @@ export default function ProductDetail() {
                                 <p>{product.description}</p>
                             </div>
                         </div>
+
+                        {/* YouTube Video */}
+                        {product.youtube_video_url && (
+                            <div className={styles.descriptionCard}>
+                                <h2 className={styles.sectionHeading}>Video Walkthrough</h2>
+                                <div className={styles.videoWrapper}>
+                                    <iframe
+                                        width="100%"
+                                        height="400"
+                                        src={`https://www.youtube.com/embed/${product.youtube_video_url.split('v=')[1]?.split('&')[0] || product.youtube_video_url.split('/').pop()}`}
+                                        title="YouTube video player"
+                                        frameBorder="0"
+                                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                                        allowFullScreen
+                                        className={styles.videoPlayer}
+                                    ></iframe>
+                                </div>
+                            </div>
+                        )}
                     </div>
 
                     {/* Sidebar (Right Column) */}
@@ -318,6 +337,6 @@ export default function ProductDetail() {
                     </div>
                 </div>
             </div>
-        </div>
+        </div >
     );
 }

@@ -148,7 +148,7 @@ export default function SellerAdDetailPage() {
                     <h2>Ad Promotion</h2>
                     <p>Reach up to 10x more buyers by boosting your ad to the top of search results.</p>
 
-                    {isBoosted ? (
+                    {isBoosted && product.boost_plan ? (
                         <div className={styles.boostActiveBox}>
                             <div className={styles.boostBadgeActive}>
                                 <FaArrowTrendUp /> Boost Active

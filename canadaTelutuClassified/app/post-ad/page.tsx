@@ -47,7 +47,7 @@ export default function PostAdPage() {
 
 function PostAdContent() {
     const router = useRouter();
-    const { user, addListing, categories, locations, isLoadingCategories, showAlert, showToast, premiumPlans, isBlocked } = useAppContext();
+    const { user, addListing, categories, locations, isLoadingCategories, showAlert, showToast, premiumPlans, isBlocked, siteSettings } = useAppContext();
 
     const [isPublishing, setIsPublishing] = useState(false);
     const [isFetchingListing, setIsFetchingListing] = useState(false);
@@ -375,12 +375,14 @@ function PostAdContent() {
         }
     }, [selectedProvinceCode]);
 
+    const websiteFee = siteSettings?.website_fee || 4.95;
+
     const promoFeatures = [
         { id: "top", label: "Top Ad", price: 15.95, duration: "7 days" },
         { id: "highlight", label: "Highlight Ad", price: 3.95, duration: "7 days" },
         { id: "urgent", label: "Urgent Ad", price: 9.95, duration: "7 days" },
         { id: "gallery", label: "Homepage Gallery", price: 27.95, duration: "7 days" },
-        { id: "website", label: "Website URL", price: 4.95, duration: "60 days" },
+        { id: "website", label: "Website URL", price: websiteFee, duration: "60 days" },
     ];
 
     const totalPrice = useMemo(() => {
@@ -390,10 +392,10 @@ function PostAdContent() {
         }, 0);
         const isNewBoost = boostPlan && boostPlan !== "" && boostPlan !== initialBoostPlan;
         const boostPrice = isNewBoost ? (premiumPlans.find(p => p.id === boostPlan)?.price || 0) : 0;
-        const websitePrice = websiteUrlEnabled ? 9.95 : 0;
+        const websitePrice = websiteUrlEnabled ? websiteFee : 0;
         const professionalJobFee = (selectedCatId === "jobs" && jobOfferedBy === "professional") ? 25.00 : 0;
         return (promosSum + boostPrice + websitePrice + professionalJobFee).toFixed(2);
-    }, [selectedPromotions, boostPlan, initialBoostPlan, websiteUrlEnabled, selectedCatId, jobOfferedBy, premiumPlans]);
+    }, [selectedPromotions, boostPlan, initialBoostPlan, websiteUrlEnabled, selectedCatId, jobOfferedBy, premiumPlans, websiteFee]);
 
     const currentCategory = useMemo(() =>
         categories.find(c => c.id === selectedCatId),
@@ -479,8 +481,8 @@ function PostAdContent() {
                 .upload(filePath, file);
 
             if (uploadError) {
-                console.error("Upload error:", uploadError);
-                continue;
+                console.error("Upload error for file:", file.name, uploadError);
+                throw new Error(`Image upload failed: ${uploadError.message}`);
             }
 
             const { data: { publicUrl } } = supabase.storage
@@ -592,15 +594,16 @@ function PostAdContent() {
                 // Secure First: 
                 // 1. If editing, preserve existing plan UNLESS switching to a free plan
                 // 2. If new, only set plan if it's free. Paid plans are set via webhook.
-                boost_plan: (premiumPlans.find(p => p.id === boostPlan)?.price === 0) ? boostPlan : (listingId ? initialBoostPlan : null),
+                boost_plan: (boostPlan === 'free') ? null : (premiumPlans.find(p => p.id === boostPlan) ? boostPlan : (listingId ? initialBoostPlan : null)),
                 boost_expires_at: (() => {
-                    const selectedFreePlan = premiumPlans.find(p => p.id === boostPlan && p.price === 0);
-                    if (selectedFreePlan) {
-                        if (selectedFreePlan.duration_days === -1) {
+                    if (boostPlan === 'free') return null;
+                    const selectedPlan = premiumPlans.find(p => p.id === boostPlan && p.price === 0);
+                    if (selectedPlan) {
+                        if (selectedPlan.duration_days === -1) {
                             return new Date('9999-12-31T23:59:59Z').toISOString();
                         }
                         const params = new Date();
-                        params.setDate(params.getDate() + selectedFreePlan.duration_days);
+                        params.setDate(params.getDate() + selectedPlan.duration_days);
                         return params.toISOString();
                     }
                     return undefined; // Don't change if not setting a new free plan
@@ -1492,7 +1495,7 @@ function PostAdContent() {
                                         checked={websiteUrlEnabled}
                                         onChange={(e) => setWebsiteUrlEnabled(e.target.checked)}
                                     />
-                                    <span>Link to your website ($9.95)</span>
+                                    <span>Link to your website (${websiteFee})</span>
                                 </label>
                                 {websiteUrlEnabled && (
                                     <input
@@ -1744,16 +1747,56 @@ function PostAdContent() {
                                         <div className={styles.planList}>
 
 
+                                            {/* Static Free Plan */}
+                                            <div
+                                                className={`${styles.planCard} ${(boostPlan === 'free' || (!boostPlan && !listingId)) ? styles.selected : ''}`}
+                                                onClick={() => setBoostPlan('free')}
+                                                style={{ position: 'relative' }}
+                                            >
+                                                <div className={styles.planInfo}>
+                                                    <h3 className={styles.planName}>Free Plan</h3>
+                                                    <p className={styles.planDesc}>Standard visibility. No extra promotion.</p>
+                                                    <span className={styles.planDuration}>
+                                                        Always Free
+                                                    </span>
+                                                </div>
+                                                <div className={styles.planPriceWrapper}>
+                                                    <div className={styles.planPrice}>
+                                                        <span className={styles.planCurrency}>$</span>
+                                                        0
+                                                    </div>
+                                                </div>
+                                            </div>
+
                                             {premiumPlans.map((plan) => (
                                                 <div
                                                     key={plan.id}
                                                     className={`${styles.planCard} ${boostPlan === plan.id ? styles.selected : ''}`}
                                                     onClick={() => setBoostPlan(plan.id)}
+                                                    style={{ position: 'relative' }}
                                                 >
+                                                    {plan.is_recommended && (
+                                                        <span style={{
+                                                            position: 'absolute',
+                                                            top: '-10px',
+                                                            right: '10px',
+                                                            background: '#f59e0b',
+                                                            color: 'white',
+                                                            fontSize: '0.7rem',
+                                                            fontWeight: 'bold',
+                                                            padding: '2px 8px',
+                                                            borderRadius: '12px',
+                                                            boxShadow: '0 2px 4px rgba(0,0,0,0.1)'
+                                                        }}>
+                                                            Recommended
+                                                        </span>
+                                                    )}
                                                     <div className={styles.planInfo}>
                                                         <h3 className={styles.planName}>{plan.label}</h3>
                                                         <p className={styles.planDesc}>{plan.description || "Boost your ad visibility"}</p>
-                                                        <span className={styles.planDuration}>{plan.duration_days} Days Active</span>
+                                                        <span className={styles.planDuration}>
+                                                            {plan.duration_days === -1 ? "Standard free listing" : `${plan.duration_days} Days Active`}
+                                                        </span>
                                                     </div>
                                                     <div className={styles.planPriceWrapper}>
                                                         <div className={styles.planPrice}>
@@ -1875,6 +1918,9 @@ function PostAdContent() {
                             <p className={styles.previewDesc}>{description}</p>
                         </div>
                     )}
+                    {websiteUrlEnabled && websiteUrl && <p><strong>Website:</strong> {websiteUrl}</p>}
+                    {youtubeVideo && <p><strong>YouTube Video:</strong> {youtubeVideo}</p>}
+                    {tags.length > 0 && <p><strong>Tags:</strong> {tags.join(", ")}</p>}
                 </div>
 
                 {/* Attribute Preview - Simplified for brevity, covers key fields */}

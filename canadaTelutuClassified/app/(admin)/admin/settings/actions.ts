@@ -16,6 +16,7 @@ export interface SiteSettings {
     contact_phone: string;
     about_us: string;
     home_banner_url: string;
+    website_fee: number;
 }
 
 export async function getSettings(): Promise<SiteSettings | null> {

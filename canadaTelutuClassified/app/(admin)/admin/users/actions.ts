@@ -34,3 +34,67 @@ export async function getUsers({ page = 1, search = "", filterStatus = 'all', fi
         hasMore: (data || []).length === itemsPerPage
     };
 }
+
+export interface TeamMember {
+    user_id: string;
+    permissions: string[];
+    created_at: string;
+    full_name?: string;
+    email?: string;
+}
+
+export async function getTeamMembers() {
+    const supabase = await createClient();
+
+    const { data, error } = await supabase
+        .from('team_members')
+        .select(`
+            *,
+            profile:profiles(full_name)
+        `);
+
+    if (error) {
+        console.error("Error fetching team members:", error);
+        throw new Error(error.message);
+    }
+
+    // Map nested profile data to flat structure
+    return (data || []).map(member => ({
+        ...member,
+        full_name: (member as any).profile?.full_name
+    })) as TeamMember[];
+}
+
+export async function addTeamMember(userId: string, permissions: string[]) {
+    const supabase = await createClient();
+
+    const { error } = await supabase
+        .from('team_members')
+        .upsert({
+            user_id: userId,
+            permissions
+        });
+
+    if (error) {
+        console.error("Error adding team member:", error);
+        return { success: false, error: error.message };
+    }
+
+    return { success: true };
+}
+
+export async function removeTeamMember(userId: string) {
+    const supabase = await createClient();
+
+    const { error } = await supabase
+        .from('team_members')
+        .delete()
+        .eq('user_id', userId);
+
+    if (error) {
+        console.error("Error removing team member:", error);
+        return { success: false, error: error.message };
+    }
+
+    return { success: true };
+}

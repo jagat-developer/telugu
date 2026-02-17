@@ -9,6 +9,7 @@ export interface PlanData {
     duration_days: number;
     description?: string;
     is_active?: boolean;
+    is_recommended?: boolean;
 }
 
 export type Plan = PlanData & { id: string; created_at: string };
