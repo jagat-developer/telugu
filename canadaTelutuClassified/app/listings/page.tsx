@@ -30,7 +30,7 @@ function ListingsContent() {
 
     // Initialize Fuse
     const fuse = React.useMemo(() => new Fuse(listings, {
-        keys: ['title', 'description', 'category', 'location', 'sub_category_label', 'address'],
+        keys: ['title', 'description', 'category', 'location', 'sub_category_label', 'address', 'tags'],
         threshold: 0.3,
         ignoreLocation: true
     }), [listings]);

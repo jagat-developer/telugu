@@ -11,13 +11,14 @@ import {
     MdCategory,
     MdLocalOffer,
     MdSettings,
-    MdPayments
+    MdPayments,
+    MdGroup
 } from "react-icons/md";
 import styles from "./AdminSidebar.module.css";
 import { supabase } from "@/lib/supabase";
 import { useRouter } from "next/navigation";
 
-export default function AdminSidebar() {
+export default function AdminSidebar({ isAdmin, permissions }: { isAdmin: boolean, permissions: string[] }) {
     const pathname = usePathname();
     const router = useRouter();
 
@@ -27,14 +28,22 @@ export default function AdminSidebar() {
     };
 
     const navItems = [
-        { label: "Dashboard", href: "/admin", icon: MdDashboard },
-        { label: "Listings", href: "/admin/listings", icon: MdList },
-        { label: "Categories", href: "/admin/categories", icon: MdCategory },
-        { label: "Users", href: "/admin/users", icon: MdPeople },
-        { label: "Plans", href: "/admin/plans", icon: MdLocalOffer },
-        { label: "Payments", href: "/admin/payments", icon: MdPayments },
-        { label: "Settings", href: "/admin/settings", icon: MdSettings },
-    ];
+        { label: "Dashboard", href: "/admin", icon: MdDashboard, permission: '*' },
+        { label: "Listings", href: "/admin/listings", icon: MdList, permission: 'listings' },
+        { label: "Categories", href: "/admin/categories", icon: MdCategory, permission: 'categories' },
+        { label: "Users", href: "/admin/users", icon: MdPeople, permission: 'users' },
+        { label: "Plans", href: "/admin/plans", icon: MdLocalOffer, permission: 'plans' },
+        { label: "Payments", href: "/admin/payments", icon: MdPayments, permission: 'payments' },
+        { label: "Team", href: "/admin/team", icon: MdGroup, permission: 'team' },
+        { label: "Settings", href: "/admin/settings", icon: MdSettings, permission: 'settings' },
+    ].filter(item => {
+        if (item.label === "Team") return isAdmin;
+        return (
+            permissions.includes('*') ||
+            permissions.includes(`${item.permission}:read`) ||
+            permissions.includes(`${item.permission}:write`)
+        );
+    });
 
     return (
         <aside className={styles.sidebar}>

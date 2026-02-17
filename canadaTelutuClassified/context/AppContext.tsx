@@ -2,7 +2,7 @@
 
 import React, { createContext, useContext, useState, useEffect } from "react";
 import { Listing, initialListings, ChatMessage, initialMessages, Order, initialOrders } from "@/lib/MockData";
-import { supabase } from "@/lib/supabase";
+import { createClient } from "@/lib/supabase/client";
 import { getCategoriesTree, CategoryDto } from "@/lib/db/categories";
 import { getLocations, Province } from "@/lib/db/locations";
 import { ChatRoom, ChatMessage as DbChatMessage, sendChatMessage } from "@/lib/db/chat";
@@ -30,6 +30,7 @@ interface PremiumPlan {
     price: number;
     duration_days: number;
     description: string | null;
+    is_recommended?: boolean;
 }
 
 interface AppContextType {
@@ -73,6 +74,7 @@ interface AppContextType {
 const AppContext = createContext<AppContextType | undefined>(undefined);
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
+    const supabase = createClient();
     const [user, setUser] = useState<User | null>(null);
     const [session, setSession] = useState<Session | null>(null);
     const [categories, setCategories] = useState<CategoryDto[]>([]);
@@ -253,6 +255,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
                     address: item.address,
                     category: activeSubCatLabel || item.category_id || "Other",
                     category_id: item.category_id || undefined,
+                    tags: item.tags || [],
                     badge: (item.boost_plan === 'premium' || item.boost_plan === 'top') ? 'FEATURED' :
                         (item.boost_plan === 'standard' || item.boost_plan === 'basic' || item.boost_plan === 'featured') ? 'BOOSTED' : undefined,
                     actionType: item.category_id === 'jobs' ? 'Apply Now' : 'Contact Seller',
@@ -264,6 +267,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
                     chats_count: item.chats_count ?? 0,
                     created_at: item.created_at,
                     boost_expires_at: item.boost_expires_at || null,
+                    youtube_video_url: item.youtube_video_url || null,
                     seller: {
                         id: item.user_id || undefined,
                         name: item.contact_name || 'User',
@@ -292,7 +296,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         Promise.all([
             getCategoriesTree().then(data => setCategories(data)),
             getLocations().then(data => setLocations(data)),
-            supabase.from('premium_plans').select('*').eq('is_active', true).then(({ data }) => {
+            supabase.from('premium_plans').select('*').eq('is_active', true).order('price', { ascending: true }).then(({ data }) => {
                 if (data) setPremiumPlans(data);
             }),
             supabase.from('site_settings').select('*').eq('id', 1).single().then(({ data }) => {

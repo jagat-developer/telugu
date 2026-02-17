@@ -38,6 +38,7 @@ export default function PlanFormModal({ isOpen, onClose, planToEdit }: PlanFormM
             price: Number(formData.get("price")),
             duration_days: durationVal,
             description: formData.get("description") as string,
+            is_recommended: formData.get("is_recommended") === "on",
         };
 
         startTransition(async () => {
@@ -113,6 +114,17 @@ export default function PlanFormModal({ isOpen, onClose, planToEdit }: PlanFormM
                                 placeholder={noExpiry ? "Unlimited" : "30"}
                             />
                         </div>
+                    </div>
+
+                    <div className={styles.formGroup}>
+                        <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
+                            <input
+                                type="checkbox"
+                                name="is_recommended"
+                                defaultChecked={planToEdit?.is_recommended}
+                            />
+                            Is Recommended Plan
+                        </label>
                     </div>
 
                     <div className={styles.formGroup}>

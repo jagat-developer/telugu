@@ -97,10 +97,10 @@ export default function UserActions({ userId, isBlocked, userName }: { userId: s
                             </>
                         )}
                     </button>
-                    {/* <button className={`${styles.item} ${styles.danger}`} onClick={() => alert("Delete user implementation coming soon")}>
+                    <button className={`${styles.item} ${styles.danger}`} onClick={() => alert("Delete user implementation coming soon")}>
                         <FaTrash className={styles.icon} />
                         Delete User
-                    </button> */}
+                    </button>
                 </div>
             )}
         </div>

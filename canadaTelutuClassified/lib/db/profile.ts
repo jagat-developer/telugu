@@ -70,9 +70,38 @@ export async function checkIsAdmin(userId: string, supabaseClient?: any): Promis
         .eq('id', userId)
         .single();
 
+    if (!error && data) return true;
+
+    // Also check profiles for is_admin flag
+    const { data: profile } = await supabaseToUse
+        .from('profiles')
+        .select('is_admin')
+        .eq('id', userId)
+        .single();
+
+    return !!profile?.is_admin;
+}
+
+export async function getTeamPermissions(userId: string, supabaseClient?: any): Promise<string[] | null> {
+    const supabaseToUse = supabaseClient || supabase;
+
+    const { data, error } = await supabaseToUse
+        .from('team_members')
+        .select('permissions')
+        .eq('user_id', userId)
+        .single();
+
     if (error || !data) {
-        return false;
+        return null;
     }
 
-    return true;
+    return data.permissions || [];
+}
+
+export async function checkHasAdminAccess(userId: string, supabaseClient?: any): Promise<boolean> {
+    const isAdmin = await checkIsAdmin(userId, supabaseClient);
+    if (isAdmin) return true;
+
+    const permissions = await getTeamPermissions(userId, supabaseClient);
+    return permissions !== null;
 }

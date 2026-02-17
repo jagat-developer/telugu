@@ -6,13 +6,15 @@ import styles from './Dialog.module.css';
 interface DialogProps {
     isOpen: boolean;
     title: string;
-    message: string;
-    type: 'alert' | 'confirm';
-    onConfirm: () => void;
-    onCancel: () => void;
+    message?: string;
+    type?: 'alert' | 'confirm';
+    onConfirm?: () => void;
+    onCancel?: () => void;
+    onClose?: () => void;
+    children?: React.ReactNode;
 }
 
-const Dialog: React.FC<DialogProps> = ({ isOpen, title, message, type, onConfirm, onCancel }) => {
+const Dialog: React.FC<DialogProps> = ({ isOpen, title, message, type, onConfirm, onCancel, onClose, children }) => {
     const [isVisible, setIsVisible] = useState(false);
 
     useEffect(() => {
@@ -26,25 +28,35 @@ const Dialog: React.FC<DialogProps> = ({ isOpen, title, message, type, onConfirm
 
     if (!isVisible && !isOpen) return null;
 
+    const handleClose = onClose || onCancel;
+
     return (
-        <div className={`${styles.overlay} ${isOpen ? styles.open : styles.closing}`}>
-            <div className={styles.dialog}>
+        <div className={`${styles.overlay} ${isOpen ? styles.open : styles.closing}`} onClick={handleClose}>
+            <div className={styles.dialog} onClick={(e) => e.stopPropagation()}>
                 <div className={styles.header}>
                     <h3 className={styles.title}>{title}</h3>
+                    {onClose && (
+                        <button className={styles.closeHeaderBtn} onClick={onClose}>&times;</button>
+                    )}
                 </div>
                 <div className={styles.body}>
-                    <p className={styles.message}>{message}</p>
+                    {message && <p className={styles.message}>{message}</p>}
+                    {children}
                 </div>
-                <div className={styles.footer}>
-                    {type === 'confirm' && (
-                        <button className={styles.cancelBtn} onClick={onCancel}>
-                            Cancel
-                        </button>
-                    )}
-                    <button className={styles.confirmBtn} onClick={onConfirm}>
-                        {type === 'confirm' ? 'Confirm' : 'OK'}
-                    </button>
-                </div>
+                {(type || onConfirm || onCancel) && (
+                    <div className={styles.footer}>
+                        {type === 'confirm' && onCancel && (
+                            <button className={styles.cancelBtn} onClick={onCancel}>
+                                Cancel
+                            </button>
+                        )}
+                        {onConfirm && (
+                            <button className={styles.confirmBtn} onClick={onConfirm}>
+                                {type === 'confirm' ? 'Confirm' : 'OK'}
+                            </button>
+                        )}
+                    </div>
+                )}
             </div>
         </div>
     );

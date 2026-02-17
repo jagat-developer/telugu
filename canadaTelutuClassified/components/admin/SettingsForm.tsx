@@ -18,7 +18,8 @@ export default function SettingsForm({ initialSettings }: SettingsFormProps) {
         contact_email: "",
         contact_phone: "",
         about_us: "",
-        home_banner_url: ""
+        home_banner_url: "",
+        website_fee: 4.95
     });
     const [loading, setLoading] = useState(false);
     const [uploading, setUploading] = useState(false);
@@ -162,6 +163,27 @@ export default function SettingsForm({ initialSettings }: SettingsFormProps) {
                             placeholder="+1 (555) 000-0000"
                             className={styles.input}
                         />
+                    </div>
+                </div>
+            </div>
+
+            {/* Pricing & Fees */}
+            <div className={styles.section}>
+                <h3 className={styles.sectionTitle}>Pricing & Fees</h3>
+                <div className={styles.grid}>
+                    <div className={styles.formGroup}>
+                        <label className={styles.label}>Website URL Fee ($)</label>
+                        <input
+                            type="number"
+                            name="website_fee"
+                            value={settings.website_fee ?? 4.95}
+                            onChange={handleChange}
+                            placeholder="4.95"
+                            step="0.01"
+                            min="0"
+                            className={styles.input}
+                        />
+                        <p className={styles.helperText}>Fee charged when users add a website URL to their listing.</p>
                     </div>
                 </div>
             </div>
