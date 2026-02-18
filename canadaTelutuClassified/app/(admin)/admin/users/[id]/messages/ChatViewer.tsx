@@ -70,7 +70,7 @@ export default function ChatViewer({ roomId, isOpen, onClose, otherUserName, lis
                                                 {msg.sender?.full_name || "Unknown"}
                                             </span>
                                             <span className={styles.time}>
-                                                {new Date(msg.created_at).toLocaleString()}
+                                                {msg.created_at ? new Date(msg.created_at).toLocaleString() : 'Unknown'}
                                             </span>
                                         </div>
                                         <div className={styles.bubble}>
