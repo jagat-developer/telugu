@@ -15,6 +15,7 @@ export interface SiteSettings {
     contact_email: string;
     contact_phone: string;
     about_us: string;
+    hero_description: string;
     home_banner_url: string;
     website_fee: number;
 }

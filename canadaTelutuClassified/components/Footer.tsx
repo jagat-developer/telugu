@@ -76,10 +76,10 @@ export default function Footer() {
                     <div className={styles.column}>
                         <h4>SUPPORT</h4>
                         <div className={styles.links}>
-                            <Link href="#" className={styles.link}>Help Center</Link>
-                            <Link href="#" className={styles.link}>Safety Tips</Link>
-                            <Link href="#" className={styles.link}>Contact Us</Link>
-                            <Link href="#" className={styles.link}>Terms of Service</Link>
+                            <Link href="/privacy-policy" className={styles.link}>Privacy Policy</Link>
+                            <Link href="/terms" className={styles.link}>Terms & Conditions</Link>
+                            <Link href="/refund-policy" className={styles.link}>Refund Policy</Link>
+                            <Link href="/safty-guidelines" className={styles.link}>Safety Guidelines</Link>
                             {contactEmail && <div className={styles.link} style={{ marginTop: '10px', color: '#ccc' }}>Email: {contactEmail}</div>}
                             {contactPhone && <div className={styles.link} style={{ color: '#ccc' }}>Phone: {contactPhone}</div>}
                         </div>

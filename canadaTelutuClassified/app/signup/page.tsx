@@ -261,7 +261,7 @@ export default function SignupPage() {
                                 required
                             />
                             <label htmlFor="terms" className={styles.checkboxLabel}>
-                                I accept the <span className={styles.link}>Terms and Conditions</span> and represent that I am of legal age.
+                                I accept the <Link href="/terms" target="_blank" className={styles.link}>Terms and Conditions</Link> and represent that I am of legal age.
                             </label>
                         </div>
                         <div className={styles.checkboxRow}>
@@ -274,7 +274,7 @@ export default function SignupPage() {
                                 required
                             />
                             <label htmlFor="privacy" className={styles.checkboxLabel}>
-                                I have read and agree to the <span className={styles.link}>Privacy Policy</span> regarding my data.
+                                I have read and agree to the <Link href="/privacy-policy" target="_blank" className={styles.link}>Privacy Policy</Link> regarding my data.
                             </label>
                         </div>
                     </div>

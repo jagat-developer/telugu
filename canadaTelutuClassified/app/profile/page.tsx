@@ -8,9 +8,10 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState, useRef } from "react";
 import { supabase } from "@/lib/supabase";
 import PhoneInput from "@/components/PhoneInput";
+import { deleteMyAccount } from "./actions";
 
 export default function ProfilePage() {
-    const { user, showAlert } = useAppContext();
+    const { user, showAlert, showConfirm, showToast, signOut } = useAppContext();
     const router = useRouter();
     const [editMode, setEditMode] = useState(false);
     const [loading, setLoading] = useState(false);
@@ -115,10 +116,37 @@ export default function ProfilePage() {
         }
     };
 
+    const handleDeleteAccount = () => {
+        showConfirm(
+            "Delete Account Permanently?",
+            "Are you absolutely sure you want to delete your account? This action is permanent and CANNOT be undone. You will lose all your listings, messages, favorites, and profile data.",
+            async () => {
+                setLoading(true);
+                try {
+                    const result = await deleteMyAccount();
+                    if (result.success) {
+                        showToast("Your account has been successfully deleted.", "success");
+                        // We sign out through context to clear local state
+                        await signOut();
+                        router.push("/");
+                    } else {
+                        showAlert("Deletion Failed", result.error || "An error occurred while deleting your account.");
+                    }
+                } catch (error: any) {
+                    console.error("Error in handleDeleteAccount:", error);
+                    showAlert("Error", "A server error occurred. Please try again later.");
+                } finally {
+                    setLoading(false);
+                }
+            }
+        );
+    };
+
     const avatarUrl = user.user_metadata?.avatar_url;
 
     return (
         <main className={styles.container}>
+            {/* ... lines 122 to 247 ... */}
             <div className={styles.profileHeader}>
                 <div className={styles.avatarSection} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
                     <div className={styles.avatarLarge}>
@@ -248,7 +276,13 @@ export default function ProfilePage() {
                 <div className={styles.section}>
                     <h3>Delete Account</h3>
                     <p>Permanently remove your account and all listings.</p>
-                    <button className={styles.dangerBtn}>Delete My Account</button>
+                    <button
+                        className={styles.dangerBtn}
+                        onClick={handleDeleteAccount}
+                        disabled={loading}
+                    >
+                        {loading ? "Deleting..." : "Delete My Account"}
+                    </button>
                 </div>
             </div>
         </main>

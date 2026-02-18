@@ -13,7 +13,8 @@ import {
     MdSettings,
     MdPayments,
     MdMap,
-    MdGroup
+    MdGroup,
+    MdDescription
 } from "react-icons/md";
 import styles from "./AdminSidebar.module.css";
 import { supabase } from "@/lib/supabase";
@@ -37,6 +38,7 @@ export default function AdminSidebar({ isAdmin, permissions }: { isAdmin: boolea
         { label: "Locations", href: "/admin/locations", icon: MdMap, permission: 'locations' },
         { label: "Payments", href: "/admin/payments", icon: MdPayments, permission: 'payments' },
         { label: "Team", href: "/admin/team", icon: MdGroup, permission: 'team' },
+        { label: "Pages", href: "/admin/pages", icon: MdDescription, permission: '*' },
         { label: "Settings", href: "/admin/settings", icon: MdSettings, permission: 'settings' },
     ].filter(item => {
         if (item.label === "Team") return isAdmin;
@@ -55,7 +57,7 @@ export default function AdminSidebar({ isAdmin, permissions }: { isAdmin: boolea
 
             <nav className={styles.nav}>
                 {navItems.map((item) => {
-                    const isActive = pathname === item.href;
+                    const isActive = item.href === '/admin' ? pathname === '/admin' : pathname.startsWith(item.href);
                     return (
                         <Link
                             key={item.href}
