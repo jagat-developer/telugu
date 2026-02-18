@@ -36,7 +36,7 @@ export default async function AdminListingDetailPage(props: { params: Promise<{ 
     if (listing.user_id) {
         const { data: profile } = await supabase
             .from("profiles")
-            .select("full_name, email, phone, is_verified")
+            .select("full_name, phone, is_verified")
             .eq("id", listing.user_id)
             .single();
         seller = profile;
@@ -66,7 +66,7 @@ export default async function AdminListingDetailPage(props: { params: Promise<{ 
                             className=""
                             variant={isActive ? 'active' : isBlocked ? 'destructive' : isSold ? 'secondary' : 'default'}
                         >
-                            {listing.status.toUpperCase()}
+                            {(listing.status || 'unknown').toUpperCase()}
                         </Badge>
                     </div>
                     <div className={styles.metaRow}>
@@ -76,7 +76,7 @@ export default async function AdminListingDetailPage(props: { params: Promise<{ 
                         </span>
                         <span className={styles.metaItem}>
                             <FaCalendar color="#a855f7" />
-                            Posted {new Date(listing.created_at).toLocaleDateString()}
+                            Posted {listing.created_at ? new Date(listing.created_at).toLocaleDateString() : 'Unknown Date'}
                         </span>
                         <span className={styles.metaItem}>
                             <FaTag color="#f97316" />
@@ -238,7 +238,7 @@ export default async function AdminListingDetailPage(props: { params: Promise<{ 
                         <div className={styles.sellerBody}>
                             <div className={styles.sellerProfile}>
                                 <div className={styles.sellerAvatar}>
-                                    {(seller?.full_name?.[0] || seller?.email?.[0] || 'U').toUpperCase()}
+                                    {(seller?.full_name?.[0] || 'U').toUpperCase()}
                                 </div>
                                 <div>
                                     <div className={styles.sellerName}>{seller?.full_name || "Unknown User"}</div>
@@ -249,12 +249,12 @@ export default async function AdminListingDetailPage(props: { params: Promise<{ 
                                 </div>
                             </div>
                             <div className={styles.contactList}>
-                                {seller?.email && (
+                                {listing.contact_email && (
                                     <div className={styles.contactItem} style={{ textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }}>
                                         <div className={styles.contactIcon}>
                                             <FaEnvelope size={14} />
                                         </div>
-                                        <span>{seller.email}</span>
+                                        <span>{listing.contact_email}</span>
                                     </div>
                                 )}
                                 {seller?.phone && (
@@ -276,6 +276,6 @@ export default async function AdminListingDetailPage(props: { params: Promise<{ 
                     </Card>
                 </div>
             </div>
-        </div>
-    );
+            );
 }
+
