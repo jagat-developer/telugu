@@ -6,6 +6,8 @@ import styles from "./UserActions.module.css";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
+import { useAppContext } from "@/context/AppContext";
+import { deleteUser } from "@/app/(admin)/admin/users/actions";
 
 export default function UserActions({ userId, isBlocked, userName }: { userId: string, isBlocked: boolean, userName: string }) {
     const [isOpen, setIsOpen] = useState(false);
@@ -13,6 +15,7 @@ export default function UserActions({ userId, isBlocked, userName }: { userId: s
     const dropdownRef = useRef<HTMLDivElement>(null);
     const supabase = createClient();
     const router = useRouter();
+    const { showConfirm, showToast } = useAppContext();
 
     useEffect(() => {
         function handleClickOutside(event: MouseEvent) {
@@ -44,6 +47,31 @@ export default function UserActions({ userId, isBlocked, userName }: { userId: s
         } finally {
             setIsLoading(false);
         }
+    };
+
+    const handleDeleteUser = () => {
+        setIsOpen(false);
+        showConfirm(
+            "Delete User Permanently?",
+            `Are you sure you want to delete ${userName}? This action CANNOT be undone. All listings, messages, and associated data for this user will be permanently removed from the platform.`,
+            async () => {
+                setIsLoading(true);
+                try {
+                    const result = await deleteUser(userId);
+                    if (result.success) {
+                        showToast("User deleted successfully", "success");
+                        router.refresh();
+                    } else {
+                        alert(result.error || "Failed to delete user");
+                    }
+                } catch (error) {
+                    console.error("Error in handleDeleteUser:", error);
+                    alert("A server error occurred during deletion");
+                } finally {
+                    setIsLoading(false);
+                }
+            }
+        );
     };
 
     return (
@@ -97,7 +125,11 @@ export default function UserActions({ userId, isBlocked, userName }: { userId: s
                             </>
                         )}
                     </button>
-                    <button className={`${styles.item} ${styles.danger}`} onClick={() => alert("Delete user implementation coming soon")}>
+                    <button
+                        className={`${styles.item} ${styles.danger}`}
+                        onClick={handleDeleteUser}
+                        disabled={isLoading}
+                    >
                         <FaTrash className={styles.icon} />
                         Delete User
                     </button>

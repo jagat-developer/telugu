@@ -18,6 +18,7 @@ export default function SettingsForm({ initialSettings }: SettingsFormProps) {
         contact_email: "",
         contact_phone: "",
         about_us: "",
+        hero_description: "",
         home_banner_url: "",
         website_fee: 4.95
     });
@@ -199,7 +200,19 @@ export default function SettingsForm({ initialSettings }: SettingsFormProps) {
                         value={settings.about_us || ""}
                         onChange={handleChange}
                         className={styles.textarea}
-                        placeholder="Brief description about your community..."
+                        placeholder="Brief description about your community for the footer..."
+                    />
+                </div>
+
+                <div className={styles.formGroup} style={{ marginTop: '1.5rem' }}>
+                    <label className={styles.label}>Hero Description (Main Heading Subtitle)</label>
+                    <textarea
+                        name="hero_description"
+                        value={settings.hero_description || ""}
+                        onChange={handleChange}
+                        className={styles.textarea}
+                        placeholder="Text that appears under the main heading on the home page..."
+                        rows={3}
                     />
                 </div>
 

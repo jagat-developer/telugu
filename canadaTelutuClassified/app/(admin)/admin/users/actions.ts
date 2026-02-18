@@ -1,6 +1,12 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
+import { performUserCleanup } from "@/lib/supabase/user-cleanup";
+import { revalidatePath } from "next/cache";
+
+export async function deleteUser(userId: string) {
+    return await performUserCleanup(userId);
+}
 
 export type UserFilterStatus = 'all' | 'active' | 'blocked';
 export type UserFilterType = 'all' | 'paid' | 'free';

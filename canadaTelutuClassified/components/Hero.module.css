@@ -1,22 +1,21 @@
 .hero {
     position: relative;
-    /* height: 450px; Remove fixed height, let content drive it or min-height */
     min-height: 400px;
     width: 100%;
     display: flex;
     align-items: center;
     justify-content: center;
-    /* Center horizontally */
-    background-image: url('/hero-bg.png');
-    background-size: cover;
-    background-position: center;
-    background-repeat: no-repeat;
+    /* Remove background properties as we use Image component */
+    background: #f1f5f9;
+    /* Fallback color */
     border-radius: 24px;
-    /* Rounded corners as per design */
     margin-top: 20px;
-    /* Space from top */
     overflow: hidden;
-    /* Clip corners */
+}
+
+.bannerImage {
+    object-fit: cover;
+    z-index: 0;
 }
 
 /*  hero image size is 1590x400  */
