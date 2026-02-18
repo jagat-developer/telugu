@@ -276,6 +276,7 @@ export default async function AdminListingDetailPage(props: { params: Promise<{ 
                     </Card>
                 </div>
             </div>
-            );
+        </div>
+    );
 }
 
