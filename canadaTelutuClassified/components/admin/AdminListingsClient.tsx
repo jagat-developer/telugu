@@ -13,7 +13,7 @@ interface Listing {
     city: string | null;
     price: number | null;
     status: string | null;
-    created_at: string;
+    created_at: string | null;
     category_id: string | null;
     sub_category_label: string | null;
     price_type: string | null;
@@ -127,7 +127,7 @@ export default function AdminListingsClient({ initialListings, categories }: Pro
                                     </span>
                                 </td>
                                 <td className={styles.td}>
-                                    {new Date(listing.created_at).toLocaleDateString()}
+                                    {listing.created_at ? new Date(listing.created_at).toLocaleDateString() : 'Unknown'}
                                 </td>
                                 <td className={styles.td}>
                                     <div className={styles.actions}>

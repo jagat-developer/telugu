@@ -51,7 +51,7 @@ export default async function UserTransactionsPage(props: { params: Promise<{ id
                     {transactions.map((tx: any) => (
                         <TableRow key={tx.id}>
                             <TableCell>
-                                {new Date(tx.created_at).toLocaleDateString()}
+                                {tx.created_at ? new Date(tx.created_at).toLocaleDateString() : 'Unknown'}
                             </TableCell>
                             <TableCell>
                                 {tx.listing?.title

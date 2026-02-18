@@ -15,17 +15,23 @@ export default async function UserMessagesPage(props: { params: Promise<{ id: st
     const { data: rooms, error } = await supabase
         .from("chat_rooms")
         .select(`
-            *,
-            listing:listings (
+            id,
+            buyer_id,
+            seller_id,
+            listing_id,
+            last_message,
+            last_message_at,
+            created_at,
+            listing:listings!chat_rooms_listing_id_fkey (
                 id,
                 title,
                 images
             ),
-            buyer:buyer_id (
+            buyer:profiles!chat_rooms_buyer_id_fkey (
                 id,
                 full_name
             ),
-            seller:seller_id (
+            seller:profiles!chat_rooms_seller_id_fkey (
                 id,
                 full_name
             )
@@ -60,11 +66,9 @@ export default async function UserMessagesPage(props: { params: Promise<{ id: st
                     </TableRow>
                 </TableHeader>
                 <TableBody>
-                    {rooms.map((room) => {
+                    {rooms.map((room: any) => {
                         const isBuyer = room.buyer_id === id;
-                        // @ts-ignore - Supabase types join
                         const otherUser = isBuyer ? room.seller : room.buyer;
-                        // @ts-ignore - Supabase types join
                         const listing = room.listing;
 
                         return (
@@ -90,12 +94,12 @@ export default async function UserMessagesPage(props: { params: Promise<{ id: st
                                     </span>
                                 </TableCell>
                                 <TableCell>
-                                    <span className="text-gray-500 max-w-[200px] truncate block" title={room.last_message}>
+                                    <span className="text-gray-500 max-w-[200px] truncate block" title={room.last_message || ""}>
                                         {room.last_message || "No messages"}
                                     </span>
                                 </TableCell>
                                 <TableCell>
-                                    {new Date(room.last_message_at || room.created_at || Date.now()).toLocaleDateString()}
+                                    {(room.last_message_at || room.created_at) ? new Date(room.last_message_at || room.created_at).toLocaleDateString() : 'N/A'}
                                 </TableCell>
                                 <TableCell className="text-right">
                                     <ViewChatButton

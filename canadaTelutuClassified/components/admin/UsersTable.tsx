@@ -143,11 +143,11 @@ export default function UsersTable({ initialUsers, currentFilterStatus, currentF
                                         <div className={styles.contactItem}>
                                             <FaCalendar size={12} />
                                             <span>
-                                                {new Date(user.created_at).toLocaleDateString(undefined, {
+                                                {user.created_at ? new Date(user.created_at).toLocaleDateString(undefined, {
                                                     year: 'numeric',
                                                     month: 'short',
                                                     day: 'numeric'
-                                                })}
+                                                }) : 'N/A'}
                                             </span>
                                         </div>
                                     </td>

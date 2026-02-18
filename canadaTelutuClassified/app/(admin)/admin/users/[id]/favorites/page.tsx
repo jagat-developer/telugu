@@ -75,7 +75,7 @@ export default async function UserFavoritesPage(props: { params: Promise<{ id: s
                                     </Badge>
                                 </TableCell>
                                 <TableCell>
-                                    {new Date(fav.created_at).toLocaleDateString()}
+                                    {fav.created_at ? new Date(fav.created_at).toLocaleDateString() : 'Unknown'}
                                 </TableCell>
                                 <TableCell className="text-right">
                                     <div className="flex justify-end gap-2">

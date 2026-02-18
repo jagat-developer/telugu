@@ -120,7 +120,7 @@ export default async function UserListingsPage(props: { params: Promise<{ id: st
                                         </TableCell>
                                         <TableCell>
                                             <span className={styles.date}>
-                                                {new Date(listing.created_at || "").toLocaleDateString()}
+                                                {listing.created_at ? new Date(listing.created_at).toLocaleDateString() : 'Unknown'}
                                             </span>
                                         </TableCell>
                                         <TableCell className="text-right">
@@ -163,7 +163,7 @@ export default async function UserListingsPage(props: { params: Promise<{ id: st
                                             listing.price ? `$${listing.price.toLocaleString()}` : "Free"}
                                     </div>
                                     <div className={styles.mobileDate}>
-                                        {new Date(listing.created_at || "").toLocaleDateString()}
+                                        {listing.created_at ? new Date(listing.created_at).toLocaleDateString() : 'Unknown'}
                                     </div>
                                     <Link href={`/admin/listings/${listing.id}`} className={styles.mobileActionLink}>
                                         View

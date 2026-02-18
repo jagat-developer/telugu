@@ -15,30 +15,26 @@ export default async function UserDetailsLayout(props: {
     const { children } = props;
     const supabase = createAdminClient();
 
-    // 1. Try to fetch profile
-    let { data: user, error } = await supabase
-        .from("profiles")
-        .select("full_name, email, avatar_url")
-        .eq("id", id)
-        .single();
+    // 1. Fetch profile and auth user data in parallel
+    const [profileResponse, authResponse] = await Promise.all([
+        supabase.from("profiles").select("full_name, avatar_url").eq("id", id).single(),
+        supabase.auth.admin.getUserById(id)
+    ]);
 
-    // 2. If profile missing, try fetching from auth.users (fallback)
-    if (error || !user) {
-        console.warn(`Profile not found for ID ${id}, attempting to fetch auth user...`);
-        const { data: authUser, error: authError } = await supabase.auth.admin.getUserById(id);
+    const profile = profileResponse.data;
+    const authUser = authResponse.data?.user;
 
-        if (authError || !authUser.user) {
-            console.error(`User found neither in profiles nor auth for ID ${id}`);
-            notFound();
-        }
-
-        // Construct a fallback user object
-        user = {
-            full_name: authUser.user.user_metadata?.full_name || "Unknown User",
-            email: authUser.user.email,
-            avatar_url: null,
-        } as any;
+    if (!profile && !authUser) {
+        console.error(`User found neither in profiles nor auth for ID ${id}`);
+        notFound();
     }
+
+    // 2. Construct a safe user object
+    const user = {
+        full_name: profile?.full_name || authUser?.user_metadata?.full_name || "Unknown User",
+        email: authUser?.email || "No Email",
+        avatar_url: profile?.avatar_url || authUser?.user_metadata?.avatar_url || null,
+    };
 
     return (
         <div className={styles.container}>
