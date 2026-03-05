@@ -2,7 +2,7 @@
 
 import { useState, useRef } from "react";
 import { SiteSettings, updateSettings } from "@/app/(admin)/admin/settings/actions";
-import { supabase } from "@/lib/supabase";
+import { createClient } from "@/lib/supabase/client";
 import Image from "next/image";
 import { FaSave, FaUpload, FaSpinner, FaFacebook, FaTwitter, FaInstagram, FaYoutube, FaEnvelope, FaPhone, FaImage } from "react-icons/fa";
 import styles from "./SettingsForm.module.css";
@@ -20,11 +20,13 @@ export default function SettingsForm({ initialSettings }: SettingsFormProps) {
         about_us: "",
         hero_description: "",
         home_banner_url: "",
-        website_fee: 4.95
+        website_fee: 4.95,
+        is_pricing_enabled: false
     });
     const [loading, setLoading] = useState(false);
     const [uploading, setUploading] = useState(false);
     const fileInputRef = useRef<HTMLInputElement>(null);
+    const supabase = createClient();
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
         const { name, value } = e.target;
@@ -168,10 +170,25 @@ export default function SettingsForm({ initialSettings }: SettingsFormProps) {
                 </div>
             </div>
 
-            {/* Pricing & Fees */}
             <div className={styles.section}>
-                <h3 className={styles.sectionTitle}>Pricing & Fees</h3>
+                <h3 className={styles.sectionTitle}>Pricing & Monetization</h3>
                 <div className={styles.grid}>
+                    <div className={`${styles.formGroupRow} ${styles.fullWidth}`}>
+                        <div>
+                            <label className={styles.label} style={{ fontSize: '1rem', fontWeight: '600' }}>Master Pricing Toggle</label>
+                            <p className={styles.helperText}>Enable or disable all monetization features globally. When OFF, the app remains in "Free Mode".</p>
+                        </div>
+                        <label className={styles.switch}>
+                            <input
+                                type="checkbox"
+                                name="is_pricing_enabled"
+                                checked={settings.is_pricing_enabled || false}
+                                onChange={(e) => setSettings(prev => ({ ...prev, is_pricing_enabled: e.target.checked }))}
+                            />
+                            <span className={styles.slider}></span>
+                        </label>
+                    </div>
+
                     <div className={styles.formGroup}>
                         <label className={styles.label}>Website URL Fee ($)</label>
                         <input

@@ -18,6 +18,7 @@ export interface SiteSettings {
     hero_description: string;
     home_banner_url: string;
     website_fee: number;
+    is_pricing_enabled: boolean;
 }
 
 export async function getSettings(): Promise<SiteSettings | null> {

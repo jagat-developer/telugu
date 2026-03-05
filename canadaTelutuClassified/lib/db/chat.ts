@@ -1,4 +1,4 @@
-import { supabase } from "@/lib/supabase";
+import { createClient } from "@/lib/supabase/client";
 import { Database } from "@/lib/database.types";
 
 export type ChatRoom = Database['public']['Tables']['chat_rooms']['Row'] & {
@@ -25,6 +25,7 @@ export async function getOrCreateChatRoom(listingId: string, buyerId: string, se
     if (buyerId === sellerId) {
         throw new Error("You cannot chat with yourself");
     }
+    const supabase = createClient();
     console.log("getOrCreateChatRoom", { listingId, buyerId, sellerId });
 
     // Try to find existing room
@@ -57,6 +58,7 @@ export async function getOrCreateChatRoom(listingId: string, buyerId: string, se
 }
 
 export async function getChatRooms(userId: string): Promise<ChatRoom[]> {
+    const supabase = createClient();
     // Fetch rooms first
     const { data: rooms, error: roomsError } = await supabase
         .from('chat_rooms')
@@ -122,6 +124,7 @@ export async function getChatRooms(userId: string): Promise<ChatRoom[]> {
 }
 
 export async function getChatMessages(roomId: string, limit = 50, before?: string): Promise<ChatMessage[]> {
+    const supabase = createClient();
     let query = supabase
         .from('chat_messages')
         .select('*')
@@ -152,6 +155,7 @@ export async function sendChatMessage(
         size: number
     }
 ) {
+    const supabase = createClient();
     // Insert message
     const { data: message, error: messageError } = await supabase
         .from('chat_messages')
@@ -184,6 +188,7 @@ export async function sendChatMessage(
 }
 
 export async function getUnreadMessageCount(userId: string): Promise<number> {
+    const supabase = createClient();
     // Get all chat rooms where the user is a participant
     const { data: rooms, error: roomsError } = await supabase
         .from('chat_rooms')

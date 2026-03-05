@@ -6,11 +6,12 @@ import Footer from "@/components/Footer";
 import styles from "./Profile.module.css";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useRef } from "react";
-import { supabase } from "@/lib/supabase";
+import { createClient } from "@/lib/supabase/client";
 import PhoneInput from "@/components/PhoneInput";
 import { deleteMyAccount } from "./actions";
 
 export default function ProfilePage() {
+    const supabase = createClient();
     const { user, showAlert, showConfirm, showToast, signOut } = useAppContext();
     const router = useRouter();
     const [editMode, setEditMode] = useState(false);

@@ -3,12 +3,13 @@
 import React, { useState, useEffect, useRef, Suspense } from "react";
 import styles from "./Chat.module.css";
 import { useAppContext } from "@/context/AppContext";
-import { supabase } from "@/lib/supabase";
+import { createClient } from "@/lib/supabase/client";
 import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import VerificationBadge from "@/components/VerificationBadge";
 
 function ChatContent() {
+    const supabase = createClient();
     const { listings, sendMessage, user } = useAppContext();
     const searchParams = useSearchParams();
     const router = useRouter();

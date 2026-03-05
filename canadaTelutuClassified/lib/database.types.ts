@@ -31,21 +31,44 @@ export type Database = {
       }
       categories: {
         Row: {
+          free_limit: number | null
           icon: string | null
           id: string
           label: string
+          listing_price: number | null
+          monetization_plan_id: string | null
+          package_price: number | null
+          package_size: number | null
         }
         Insert: {
+          free_limit?: number | null
           icon?: string | null
           id: string
           label: string
+          listing_price?: number | null
+          monetization_plan_id?: string | null
+          package_price?: number | null
+          package_size?: number | null
         }
         Update: {
+          free_limit?: number | null
           icon?: string | null
           id?: string
           label?: string
+          listing_price?: number | null
+          monetization_plan_id?: string | null
+          package_price?: number | null
+          package_size?: number | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "categories_monetization_plan_id_fkey"
+            columns: ["monetization_plan_id"]
+            isOneToOne: false
+            referencedRelation: "monetization_plans"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       chat_messages: {
         Row: {
@@ -409,6 +432,42 @@ export type Database = {
           },
         ]
       }
+      monetization_plans: {
+        Row: {
+          created_at: string | null
+          free_limit: number | null
+          id: string
+          listing_price: number | null
+          name: string
+          package_price: number | null
+          package_size: number | null
+          free_image_limit: number | null
+          paid_image_limit: number | null
+        }
+        Insert: {
+          created_at?: string | null
+          free_limit?: number | null
+          id?: string
+          listing_price?: number | null
+          name: string
+          package_price?: number | null
+          package_size?: number | null
+          free_image_limit?: number | null
+          paid_image_limit?: number | null
+        }
+        Update: {
+          created_at?: string | null
+          free_limit?: number | null
+          id?: string
+          listing_price?: number | null
+          name?: string
+          package_price?: number | null
+          package_size?: number | null
+          free_image_limit?: number | null
+          paid_image_limit?: number | null
+        }
+        Relationships: []
+      }
       payments: {
         Row: {
           amount: number
@@ -537,8 +596,10 @@ export type Database = {
           about_us: string | null
           contact_email: string | null
           contact_phone: string | null
+          hero_description: string | null
           home_banner_url: string | null
           id: number
+          is_pricing_enabled: boolean | null
           social_links: Json | null
           updated_at: string | null
           website_fee: number | null
@@ -547,8 +608,10 @@ export type Database = {
           about_us?: string | null
           contact_email?: string | null
           contact_phone?: string | null
+          hero_description?: string | null
           home_banner_url?: string | null
           id: number
+          is_pricing_enabled?: boolean | null
           social_links?: Json | null
           updated_at?: string | null
           website_fee?: number | null
@@ -557,8 +620,10 @@ export type Database = {
           about_us?: string | null
           contact_email?: string | null
           contact_phone?: string | null
+          hero_description?: string | null
           home_banner_url?: string | null
           id?: number
+          is_pricing_enabled?: boolean | null
           social_links?: Json | null
           updated_at?: string | null
           website_fee?: number | null
@@ -595,18 +660,33 @@ export type Database = {
       sub_categories: {
         Row: {
           category_id: string
+          free_limit: number | null
           id: number
           label: string
+          listing_price: number | null
+          monetization_plan_id: string | null
+          package_price: number | null
+          package_size: number | null
         }
         Insert: {
           category_id: string
+          free_limit?: number | null
           id?: number
           label: string
+          listing_price?: number | null
+          monetization_plan_id?: string | null
+          package_price?: number | null
+          package_size?: number | null
         }
         Update: {
           category_id?: string
+          free_limit?: number | null
           id?: number
           label?: string
+          listing_price?: number | null
+          monetization_plan_id?: string | null
+          package_price?: number | null
+          package_size?: number | null
         }
         Relationships: [
           {
@@ -614,6 +694,13 @@ export type Database = {
             columns: ["category_id"]
             isOneToOne: false
             referencedRelation: "categories"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sub_categories_monetization_plan_id_fkey"
+            columns: ["monetization_plan_id"]
+            isOneToOne: false
+            referencedRelation: "monetization_plans"
             referencedColumns: ["id"]
           },
         ]
@@ -694,120 +781,119 @@ type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
 
 export type Tables<
   DefaultSchemaTableNameOrOptions extends
-    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
-    | { schema: keyof DatabaseWithoutInternals },
+  | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+  | { schema: keyof DatabaseWithoutInternals },
   TableName extends DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
-    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
-        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
-    : never = never,
+  ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+    DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+  : never = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
   ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
-      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+    DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
       Row: infer R
     }
-    ? R
-    : never
+  ? R
+  : never
   : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] &
-        DefaultSchema["Views"])
-    ? (DefaultSchema["Tables"] &
-        DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
-        Row: infer R
-      }
-      ? R
-      : never
-    : never
+    DefaultSchema["Views"])
+  ? (DefaultSchema["Tables"] &
+    DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+      Row: infer R
+    }
+  ? R
+  : never
+  : never
 
 export type TablesInsert<
   DefaultSchemaTableNameOrOptions extends
-    | keyof DefaultSchema["Tables"]
-    | { schema: keyof DatabaseWithoutInternals },
+  | keyof DefaultSchema["Tables"]
+  | { schema: keyof DatabaseWithoutInternals },
   TableName extends DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
-    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
+  ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+  : never = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
   ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
-      Insert: infer I
-    }
-    ? I
-    : never
+    Insert: infer I
+  }
+  ? I
+  : never
   : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
-    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
-        Insert: infer I
-      }
-      ? I
-      : never
-    : never
+  ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+    Insert: infer I
+  }
+  ? I
+  : never
+  : never
 
 export type TablesUpdate<
   DefaultSchemaTableNameOrOptions extends
-    | keyof DefaultSchema["Tables"]
-    | { schema: keyof DatabaseWithoutInternals },
+  | keyof DefaultSchema["Tables"]
+  | { schema: keyof DatabaseWithoutInternals },
   TableName extends DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
-    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
+  ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+  : never = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
   ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
-      Update: infer U
-    }
-    ? U
-    : never
+    Update: infer U
+  }
+  ? U
+  : never
   : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
-    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
-        Update: infer U
-      }
-      ? U
-      : never
-    : never
+  ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+    Update: infer U
+  }
+  ? U
+  : never
+  : never
 
 export type Enums<
   DefaultSchemaEnumNameOrOptions extends
-    | keyof DefaultSchema["Enums"]
-    | { schema: keyof DatabaseWithoutInternals },
+  | keyof DefaultSchema["Enums"]
+  | { schema: keyof DatabaseWithoutInternals },
   EnumName extends DefaultSchemaEnumNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
-    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
-    : never = never,
+  ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+  : never = never,
 > = DefaultSchemaEnumNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
   ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
   : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
-    ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
-    : never
+  ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+  : never
 
 export type CompositeTypes<
   PublicCompositeTypeNameOrOptions extends
-    | keyof DefaultSchema["CompositeTypes"]
-    | { schema: keyof DatabaseWithoutInternals },
+  | keyof DefaultSchema["CompositeTypes"]
+  | { schema: keyof DatabaseWithoutInternals },
   CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
-    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
-    : never = never,
+  ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+  : never = never,
 > = PublicCompositeTypeNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
   ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
   : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
-    ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
-    : never
+  ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+  : never
 
 export const Constants = {
   public: {
     Enums: {},
   },
 } as const
-

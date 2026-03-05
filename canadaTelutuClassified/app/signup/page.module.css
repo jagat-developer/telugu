@@ -49,6 +49,12 @@
     color: #1e293b;
     transition: all 0.2s;
     margin-bottom: 2rem;
+    cursor: pointer;
+}
+
+.googleIcon {
+    width: 20px;
+    height: 20px;
 }
 
 .googleButton:hover {

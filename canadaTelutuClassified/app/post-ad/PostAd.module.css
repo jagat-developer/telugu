@@ -1552,6 +1552,7 @@
     align-items: flex-end;
     height: 100%;
 }
+
 /* Premium Plans */
 .planList {
     display: flex;
@@ -1646,4 +1647,84 @@
     font-weight: 800;
     color: #2563eb;
     line-height: 1;
+}
+
+/* Preview Pricing Section */
+.previewPricing {
+    border-top: 1px solid #e2e8f0;
+    padding-top: 1.5rem;
+    margin-top: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.priceRow {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    color: #475569;
+    font-size: 0.95rem;
+}
+
+.priceLabel {
+    font-weight: 500;
+}
+
+.priceValue {
+    font-weight: 600;
+    color: #1e293b;
+}
+
+.priceTotal {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 0.5rem;
+    padding-top: 0.75rem;
+    border-top: 2px solid #f1f5f9;
+    color: #1e293b;
+    font-size: 1.1rem;
+    font-weight: 800;
+}
+
+.totalValue {
+    color: #2563eb;
+}
+
+.publishBtn {
+    background: #2563eb;
+    color: white;
+    border: none;
+    padding: 1rem 2rem;
+    border-radius: 8px;
+    font-weight: 700;
+    font-size: 1.1rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+}
+
+.publishBtn:hover:not(:disabled) {
+    background: #1d4ed8;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+}
+
+.publishBtn:disabled {
+    background: #94a3b8;
+    cursor: not-allowed;
+    opacity: 0.7;
+}
+
+.payBtn {
+    background: #22c55e;
+}
+
+.payBtn:hover:not(:disabled) {
+    background: #16a34a;
 }

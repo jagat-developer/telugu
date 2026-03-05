@@ -1,25 +1,58 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import styles from "./FilterSidebar.module.css";
 import { findCategoryPath } from "@/lib/db/categories";
 import { useAppContext } from "@/context/AppContext";
 import Link from "next/link";
+import { getStates, getActiveCitiesByStateCode, LocationDto } from "@/lib/db/locations";
 
 interface FilterSidebarProps {
     currentQuery?: string;
     sortBy?: string;
     onSortChange?: (value: string) => void;
+    location?: string;
+    onLocationChange?: (value: string) => void;
+    province?: string;
+    onProvinceChange?: (value: string) => void;
+    minPrice?: string;
+    onMinPriceChange?: (value: string) => void;
+    maxPrice?: string;
+    onMaxPriceChange?: (value: string) => void;
 }
 
 export default function FilterSidebar({
     currentQuery = "",
     sortBy = "newest",
-    onSortChange
+    onSortChange,
+    location = "",
+    onLocationChange,
+    province = "",
+    onProvinceChange,
+    minPrice = "",
+    onMinPriceChange,
+    maxPrice = "",
+    onMaxPriceChange
 }: FilterSidebarProps) {
     const { categories } = useAppContext();
     const [isOpen, setIsOpen] = useState(false);
-    const [expandedGroups, setExpandedGroups] = useState<string[]>(["sort", "category"]);
+    const [expandedGroups, setExpandedGroups] = useState<string[]>(["sort", "category", "location"]);
+
+    // Location states
+    const [states, setStates] = useState<LocationDto[]>([]);
+    const [cities, setCities] = useState<LocationDto[]>([]);
+
+    useEffect(() => {
+        getStates().then(setStates);
+    }, []);
+
+    useEffect(() => {
+        if (province) {
+            getActiveCitiesByStateCode(province).then(setCities);
+        } else {
+            setCities([]);
+        }
+    }, [province]);
     const path = findCategoryPath(categories, currentQuery);
 
     const toggleGroup = (group: string) => {
@@ -183,26 +216,33 @@ export default function FilterSidebar({
                         </div>
                         {isExpanded("location") && (
                             <div className={styles.groupContent}>
-                                <label className={styles.checkboxLabel}>
-                                    <input type="checkbox" defaultChecked />
-                                    <span className={styles.checkmark}></span>
-                                    Toronto, ON
-                                </label>
-                                <label className={styles.checkboxLabel}>
-                                    <input type="checkbox" />
-                                    <span className={styles.checkmark}></span>
-                                    Brampton, ON
-                                </label>
-                                <label className={styles.checkboxLabel}>
-                                    <input type="checkbox" />
-                                    <span className={styles.checkmark}></span>
-                                    Mississauga, ON
-                                </label>
-                                <label className={styles.checkboxLabel}>
-                                    <input type="checkbox" />
-                                    <span className={styles.checkmark}></span>
-                                    Scarborough, ON
-                                </label>
+                                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                                    <label style={{ fontSize: '0.8rem', color: '#64748b' }}>State/Province</label>
+                                    <select
+                                        className={styles.selectField}
+                                        value={province}
+                                        onChange={(e) => onProvinceChange?.(e.target.value)}
+                                    >
+                                        <option value="">All Regions</option>
+                                        {states.map(s => (
+                                            <option key={s.id} value={s.code}>{s.name}</option>
+                                        ))}
+                                    </select>
+                                </div>
+                                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                                    <label style={{ fontSize: '0.8rem', color: '#64748b' }}>City</label>
+                                    <select
+                                        className={styles.selectField}
+                                        value={location}
+                                        onChange={(e) => onLocationChange?.(e.target.value)}
+                                        disabled={!province}
+                                    >
+                                        <option value="">All Cities</option>
+                                        {cities.map(c => (
+                                            <option key={c.id} value={c.name}>{c.name}</option>
+                                        ))}
+                                    </select>
+                                </div>
                             </div>
                         )}
                     </div>
@@ -218,12 +258,22 @@ export default function FilterSidebar({
                                 <div className={styles.priceInputs}>
                                     <div className={styles.priceField}>
                                         <span>$</span>
-                                        <input type="number" placeholder="Min" />
+                                        <input
+                                            type="number"
+                                            placeholder="Min"
+                                            value={minPrice}
+                                            onChange={(e) => onMinPriceChange?.(e.target.value)}
+                                        />
                                     </div>
                                     <span className={styles.dash}>-</span>
                                     <div className={styles.priceField}>
                                         <span>$</span>
-                                        <input type="number" placeholder="Max" />
+                                        <input
+                                            type="number"
+                                            placeholder="Max"
+                                            value={maxPrice}
+                                            onChange={(e) => onMaxPriceChange?.(e.target.value)}
+                                        />
                                     </div>
                                 </div>
                             </div>
