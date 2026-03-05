@@ -6,10 +6,11 @@ import Footer from "@/components/Footer";
 import styles from "./PostAd.module.css";
 import { useAppContext } from "@/context/AppContext";
 import { useRouter, useSearchParams } from "next/navigation";
-import { supabase } from "@/lib/supabase";
+import { createClient } from "@/lib/supabase/client";
 
 import { useCallback } from "react";
-
+import { getActiveCitiesByStateCode, LocationDto } from "@/lib/db/locations";
+import { getUserListingCount } from "@/lib/db/listings";
 
 import dynamic from 'next/dynamic';
 
@@ -21,21 +22,7 @@ const LocationPicker = dynamic(() => import('@/components/LocationPicker'), {
 
 type Phase = "category" | "details" | "preview";
 
-const MAJOR_CITIES: Record<string, string[]> = {
-    ON: ["Toronto", "Ottawa", "Mississauga", "Brampton", "Hamilton", "London", "Markham", "Vaughan", "Kitchener", "Windsor"],
-    BC: ["Vancouver", "Surrey", "Burnaby", "Richmond", "Abbotsford", "Coquitlam", "Kelowna", "Langley", "Saanich", "Victoria"],
-    AB: ["Calgary", "Edmonton", "Red Deer", "Lethbridge", "Strathcona County", "Medicine Hat", "Wood Buffalo"],
-    QC: ["Montreal", "Quebec City", "Laval", "Gatineau", "Longueuil", "Sherbrooke", "Levis", "Saguenay"],
-    MB: ["Winnipeg", "Brandon", "Steinbach", "Thompson", "Portage la Prairie"],
-    NB: ["Moncton", "Saint John", "Fredericton", "Dieppe", "Riverview"],
-    NL: ["St. John's", "Conception Bay South", "Mount Pearl", "Paradise", "Corner Brook"],
-    NS: ["Halifax", "Sydney", "Truro", "New Glasgow", "Glace Bay"],
-    PE: ["Charlottetown", "Summerside", "Stratford", "Cornwall"],
-    SK: ["Saskatoon", "Regina", "Prince Albert", "Moose Jaw", "Lloydminster"],
-    NT: ["Yellowknife"],
-    NU: ["Iqaluit"],
-    YT: ["Whitehorse"]
-};
+// We fetch cities dynamically from DB now
 
 export default function PostAdPage() {
     return (
@@ -46,8 +33,9 @@ export default function PostAdPage() {
 }
 
 function PostAdContent() {
+    const supabase = createClient();
     const router = useRouter();
-    const { user, addListing, categories, locations, isLoadingCategories, showAlert, showToast, premiumPlans, isBlocked, siteSettings } = useAppContext();
+    const { user, addListing, categories, locations, isLoadingCategories, showAlert, showToast, premiumPlans, monetizationPlans, isBlocked, siteSettings } = useAppContext();
 
     const [isPublishing, setIsPublishing] = useState(false);
     const [isFetchingListing, setIsFetchingListing] = useState(false);
@@ -58,6 +46,8 @@ function PostAdContent() {
             router.push(`/login?returnTo=/post-ad`);
         }
     }, [user, isLoadingCategories, router]);
+
+    const [isCheckingLimit, setIsCheckingLimit] = useState(false);
 
     // Phase State
     const [phase, setPhase] = useState<Phase>("category");
@@ -95,6 +85,7 @@ function PostAdContent() {
     const [isOtherCity, setIsOtherCity] = useState(false);
     const [address, setAddress] = useState("");
     const [postalCode, setPostalCode] = useState("");
+    const [activeCities, setActiveCities] = useState<LocationDto[]>([]);
 
     // Coordinates
     const [coords, setCoords] = useState<{ lat: number, lng: number } | null>(null);
@@ -213,6 +204,8 @@ function PostAdContent() {
     const [selectedImages, setSelectedImages] = useState<File[]>([]);
     const [imagePreviews, setImagePreviews] = useState<string[]>([]);
     const [existingImageUrls, setExistingImageUrls] = useState<string[]>([]);
+    const [listingFee, setListingFee] = useState(0);
+    const [imageLimit, setImageLimit] = useState(10);
 
     const searchParams = useSearchParams();
     const listingId = searchParams.get("id");
@@ -373,6 +366,18 @@ function PostAdContent() {
             setCity("");
             setIsOtherCity(false);
         }
+
+        // Fetch dynamic cities for this province
+        let isMounted = true;
+        if (selectedProvinceCode) {
+            getActiveCitiesByStateCode(selectedProvinceCode).then(data => {
+                if (isMounted) setActiveCities(data);
+            });
+        } else {
+            setActiveCities([]);
+        }
+
+        return () => { isMounted = false; };
     }, [selectedProvinceCode]);
 
     const websiteFee = siteSettings?.website_fee || 4.95;
@@ -394,8 +399,8 @@ function PostAdContent() {
         const boostPrice = isNewBoost ? (premiumPlans.find(p => p.id === boostPlan)?.price || 0) : 0;
         const websitePrice = websiteUrlEnabled ? websiteFee : 0;
         const professionalJobFee = (selectedCatId === "jobs" && jobOfferedBy === "professional") ? 25.00 : 0;
-        return (promosSum + boostPrice + websitePrice + professionalJobFee).toFixed(2);
-    }, [selectedPromotions, boostPlan, initialBoostPlan, websiteUrlEnabled, selectedCatId, jobOfferedBy, premiumPlans, websiteFee]);
+        return (promosSum + boostPrice + websitePrice + professionalJobFee + listingFee).toFixed(2);
+    }, [selectedPromotions, boostPlan, initialBoostPlan, websiteUrlEnabled, selectedCatId, jobOfferedBy, premiumPlans, websiteFee, listingFee]);
 
     const currentCategory = useMemo(() =>
         categories.find(c => c.id === selectedCatId),
@@ -440,7 +445,14 @@ function PostAdContent() {
     const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         if (e.target.files) {
             const files = Array.from(e.target.files);
-            const newImages = [...selectedImages, ...files].slice(0, 10);
+            const totalImagesCount = selectedImages.length + files.length;
+
+            if (totalImagesCount > imageLimit) {
+                showAlert("Image Limit Reached", `This plan allows a maximum of ${imageLimit} images. Please remove some images or upgrade.`);
+                return;
+            }
+
+            const newImages = [...selectedImages, ...files];
             setSelectedImages(newImages);
 
             const newPreviews = newImages.map(file => URL.createObjectURL(file));
@@ -609,7 +621,7 @@ function PostAdContent() {
                     return undefined; // Don't change if not setting a new free plan
                 })(),
                 attributes: attributes,
-                status: 'active'
+                status: (listingFee > 0 || (boostPlan && boostPlan !== "" && boostPlan !== initialBoostPlan)) ? 'payment_pending' : 'active'
             };
 
             let result;
@@ -648,44 +660,38 @@ function PostAdContent() {
                 actionType: "Contact Seller"
             } as any);
 
-            // Secure First: Check if a new boost plan is being purchased
+            // Secure First: Check if payment is needed
             const isNewBoost = boostPlan && boostPlan !== "" && boostPlan !== initialBoostPlan;
+            const needsPayment = listingFee > 0 || (isNewBoost && premiumPlans.find(p => p.id === boostPlan)?.price! > 0);
 
-            // 3. Handle Payment if NEW Boost Plan is selected
-            // 3. Handle Payment if NEW Boost Plan is selected
-            if (isNewBoost) {
-                const planPrice = premiumPlans.find(p => p.id === boostPlan)?.price || 0;
+            if (needsPayment) {
+                console.log("Payment required, automatically preparing checkout for listing:", data.id);
+                showToast("Ad saved! Redirecting to secure payment checkout...", "info");
 
-                if (planPrice > 0) {
-                    console.log("Boost plan selected, automatically preparing checkout for listing:", data.id);
-                    showToast("Ad saved! Redirecting to secure payment checkout...", "info");
+                try {
+                    const response = await fetch('/api/stripe/checkout', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            listingId: data.id,
+                            planType: isNewBoost ? boostPlan : 'basic_listing',
+                            listingFee: listingFee > 0 ? listingFee : undefined
+                        }),
+                    });
 
-                    try {
-                        const response = await fetch('/api/stripe/checkout', {
-                            method: 'POST',
-                            headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify({
-                                listingId: data.id,
-                                planType: boostPlan
-                            }),
-                        });
-
-                        const checkoutData = await response.json();
-                        if (checkoutData.url) {
-                            window.location.href = checkoutData.url;
-                            return; // Handle redirect
-                        } else {
-                            throw new Error(checkoutData.error || 'Failed to initiate payment');
-                        }
-                    } catch (paymentErr: any) {
-                        console.error("Payment initiation failed:", paymentErr);
-                        showAlert("Notice", "Ad saved, but we couldn't start the payment process: " + paymentErr.message);
+                    const checkoutData = await response.json();
+                    if (checkoutData.url) {
+                        window.location.href = checkoutData.url;
+                        return; // Handle redirect
+                    } else {
+                        throw new Error(checkoutData.error || 'Failed to initiate payment');
                     }
-                } else {
-                    // Free plan - already saved in listingData
-                    showAlert("Success", listingId ? "Ad updated successfully!" : "Ad published successfully!");
+                } catch (paymentErr: any) {
+                    console.error("Payment initiation failed:", paymentErr);
+                    showAlert("Notice", "Ad saved, but we couldn't start the payment process: " + paymentErr.message);
                 }
             } else {
+                // Free plan - already saved in listingData
                 showAlert("Success", listingId ? "Ad updated successfully!" : "Ad published successfully!");
             }
 
@@ -703,6 +709,70 @@ function PostAdContent() {
         } finally {
             setIsPublishing(false);
         }
+    };
+
+    const handleContinueToDetails = async () => {
+        if (!user) {
+            router.push(`/login?returnTo=/post-ad`);
+            return;
+        }
+
+        // If editing, they can proceed
+        if (listingId) {
+            setPhase("details");
+            return;
+        }
+
+        // Pricing check
+        if (siteSettings?.is_pricing_enabled) {
+            setIsCheckingLimit(true);
+            try {
+                // Find pricing info for category/subcategory
+                const cat = categories.find(c => c.id === selectedCatId);
+                const subCat = cat?.subCategories?.find(s => s.label === selectedSubCatLabel);
+
+                // Find the applicable plan
+                // Subcategory plan takes precedence over category plan
+                const planId = subCat?.monetization_plan_id || cat?.monetization_plan_id;
+                const plan = monetizationPlans.find(p => p.id === planId);
+
+                // If no plan, use legacy/direct fields (backward compatibility) or 0
+                const freeLimit = plan ? (plan.free_limit ?? 0) : (subCat?.free_limit ?? cat?.free_limit ?? 0);
+                const listingPrice = plan ? (plan.listing_price ?? 0) : (subCat?.listing_price ?? cat?.listing_price ?? 0);
+
+                // Only check if there's a limit or a price
+                if (freeLimit > 0 || listingPrice > 0) {
+                    const count = await getUserListingCount(user.id, {
+                        categoryId: selectedCatId,
+                        subCategoryId: subCat?.id
+                    });
+
+                    if (count >= freeLimit && listingPrice > 0) {
+                        setListingFee(listingPrice);
+                        setImageLimit(plan?.paid_image_limit ?? 10);
+                        showAlert(
+                            "Listing Limit Reached",
+                            `You have reached the free limit of ${freeLimit} listings for this category. To post another listing, a fee of $${listingPrice.toFixed(2)} applies.`
+                        );
+                        setPhase("details");
+                        return;
+                    } else {
+                        setListingFee(0);
+                        setImageLimit(plan?.free_image_limit ?? 5);
+                    }
+                } else {
+                    // No limits set, use defaults
+                    setListingFee(0);
+                    setImageLimit(plan ? (plan.free_image_limit ?? 5) : 5);
+                }
+            } catch (err) {
+                console.error("Error checking listing limit:", err);
+            } finally {
+                setIsCheckingLimit(false);
+            }
+        }
+
+        setPhase("details");
     };
 
     const renderPhase1 = () => (
@@ -826,9 +896,10 @@ function PostAdContent() {
                         {isCategorySelectionComplete && (
                             <button
                                 className={styles.continueBtn}
-                                onClick={() => setPhase("details")}
+                                onClick={handleContinueToDetails}
+                                disabled={isCheckingLimit}
                             >
-                                Continue →
+                                {isCheckingLimit ? "Checking..." : "Continue →"}
                             </button>
                         )}
                     </div>
@@ -1446,7 +1517,7 @@ function PostAdContent() {
                             <h2>Media</h2>
                         </div>
                         <div className={styles.mediaHelpText}>
-                            Include pictures with different angles and details. You can upload a maximum of 30 photos.
+                            Include pictures with different angles and details. You can upload a maximum of {imageLimit} photos.
                         </div>
                         <div className={styles.mediaGrid}>
                             {imagePreviews.map((url, idx) => (
@@ -1455,7 +1526,7 @@ function PostAdContent() {
                                     <button className={styles.removeImgBtn} onClick={() => removeImage(idx)}>×</button>
                                 </div>
                             ))}
-                            {imagePreviews.length < 10 && (
+                            {imagePreviews.length < imageLimit && (
                                 <label className={`${styles.mediaSlot} ${styles.mediaSlotEmpty}`}>
                                     <input
                                         type="file"
@@ -1589,8 +1660,8 @@ function PostAdContent() {
                                             }}
                                         >
                                             <option value="">Select City</option>
-                                            {(MAJOR_CITIES[selectedProvinceCode] || []).map(c => (
-                                                <option key={c} value={c}>{c}</option>
+                                            {activeCities.map(c => (
+                                                <option key={c.id} value={c.name}>{c.name}</option>
                                             ))}
                                             <option value="other">Other / Not Listed</option>
                                         </select>
@@ -1969,10 +2040,29 @@ function PostAdContent() {
                     </div>
                 </div>
 
+                {listingFee > 0 && (
+                    <div className={styles.previewSection} style={{ borderTop: '1px solid #e2e8f0', paddingTop: '1rem', marginTop: '1rem' }}>
+                        <h3 style={{ color: '#e11d48' }}>Monetization</h3>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                            <p><strong>Listing Fee:</strong></p>
+                            <p style={{ fontSize: '1.2rem', fontWeight: 'bold' }}>${listingFee.toFixed(2)}</p>
+                        </div>
+                    </div>
+                )}
+
                 {boostPlan && (
                     <div className={styles.previewSection}>
                         <h3>Boost Plan</h3>
                         <p>{premiumPlans.find(p => p.id === boostPlan)?.label || boostPlan}</p>
+                    </div>
+                )}
+
+                {Number(totalPrice) > 0 && (
+                    <div className={styles.previewSection} style={{ backgroundColor: '#f8fafc', padding: '1rem', borderRadius: '8px', marginTop: '1rem' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                            <h3 style={{ margin: 0 }}>Total Amount Due</h3>
+                            <p style={{ fontSize: '1.5rem', fontWeight: 'bold', color: '#1e293b' }}>${totalPrice}</p>
+                        </div>
                     </div>
                 )}
 
@@ -1988,7 +2078,7 @@ function PostAdContent() {
                         onClick={handlePublish}
                         disabled={isPublishing}
                     >
-                        {isPublishing ? "Processing..." : "✓ Confirm & Post"}
+                        {isPublishing ? "Processing..." : (Number(totalPrice) > 0 ? `Pay & Post Ad ($${totalPrice})` : "✓ Confirm & Post")}
                     </button>
                 </div>
             </div>

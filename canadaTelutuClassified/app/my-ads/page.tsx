@@ -53,7 +53,7 @@ function MyAdsContent() {
                     item.price_type === 'free' ? 'Free' :
                         item.price_type === 'contact' ? 'Contact' : 'Swap/Trade',
                 image: item.images?.[0] || "",
-                time: new Date(item.created_at).toLocaleDateString(),
+                time: item.created_at ? new Date(item.created_at).toLocaleDateString() : 'N/A',
                 location: `${item.city || ""}, ${item.province_code || ""}`,
                 chats_count: item.chats_count || 0,
                 views_count: item.views_count || 0,

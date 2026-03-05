@@ -8,7 +8,7 @@ import Pagination from "@/components/Pagination";
 import styles from "../category.module.css";
 import Link from "next/link";
 import { useAppContext } from "@/context/AppContext";
-import { useSearchParams } from "next/navigation";
+import { useSearchParams, useRouter } from "next/navigation";
 import { findCategoryPath } from "@/lib/categoriesData";
 
 // this is REAL Estate page
@@ -19,15 +19,32 @@ function RealEstateContent() {
     const itemsPerPage = 12;
     const searchParams = useSearchParams();
     const query = searchParams.get("q") || "";
+    const [selectedLocation, setSelectedLocation] = React.useState(searchParams.get("location") || "");
+    const [selectedProvince, setSelectedProvince] = React.useState(searchParams.get("province") || "");
+    const [minPrice, setMinPrice] = React.useState("");
+    const [maxPrice, setMaxPrice] = React.useState("");
+    const router = useRouter();
 
     const path = findCategoryPath(query);
 
     const filteredListings = React.useMemo(() => {
-        const filtered = listings.filter(l =>
-            l.title.toLowerCase().includes(query.toLowerCase()) ||
-            (l.description?.toLowerCase().includes(query.toLowerCase()) ?? false) ||
-            l.category.toLowerCase().includes(query.toLowerCase())
-        );
+        const filtered = listings.filter(l => {
+            const matchesQuery = l.title.toLowerCase().includes(query.toLowerCase()) ||
+                (l.description?.toLowerCase().includes(query.toLowerCase()) ?? false) ||
+                l.category.toLowerCase().includes(query.toLowerCase());
+
+            const matchesProvince = !selectedProvince ||
+                (l.province_code && l.province_code.toLowerCase() === selectedProvince.toLowerCase());
+
+            const matchesCity = !selectedLocation ||
+                (l.location && l.location.toLowerCase() === selectedLocation.toLowerCase());
+
+            const price = l.price_amount || 0;
+            const matchesMinPrice = !minPrice || price >= parseFloat(minPrice);
+            const matchesMaxPrice = !maxPrice || price <= parseFloat(maxPrice);
+
+            return matchesQuery && matchesProvince && matchesCity && matchesMinPrice && matchesMaxPrice;
+        });
 
         // Sorting logic
         return [...filtered].sort((a, b) => {
@@ -35,12 +52,44 @@ function RealEstateContent() {
             if (sortBy === 'price-desc') return b.price_amount - a.price_amount;
             return new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime();
         });
-    }, [listings, query, sortBy]);
+    }, [listings, query, selectedProvince, selectedLocation, minPrice, maxPrice, sortBy]);
 
     // Reset pagination when sort changes
     React.useEffect(() => {
         setCurrentPage(1);
-    }, [sortBy]);
+    }, [sortBy, query, selectedProvince, selectedLocation, minPrice, maxPrice]);
+
+    // Sync state with URL params
+    React.useEffect(() => {
+        const params = new URLSearchParams(searchParams.toString());
+
+        let changed = false;
+
+        if (selectedProvince) {
+            if (params.get("province") !== selectedProvince) {
+                params.set("province", selectedProvince);
+                changed = true;
+            }
+        } else if (params.has("province")) {
+            params.delete("province");
+            changed = true;
+        }
+
+        if (selectedLocation) {
+            if (params.get("location") !== selectedLocation) {
+                params.set("location", selectedLocation);
+                changed = true;
+            }
+        } else if (params.has("location")) {
+            params.delete("location");
+            changed = true;
+        }
+
+        if (changed) {
+            const newUrl = `${window.location.pathname}?${params.toString()}`;
+            router.push(newUrl, { scroll: false });
+        }
+    }, [selectedProvince, selectedLocation, searchParams, router]);
 
     const totalPages = Math.ceil(filteredListings.length / itemsPerPage);
     const displayListings = filteredListings.slice(
@@ -91,6 +140,14 @@ function RealEstateContent() {
                             currentQuery={query}
                             sortBy={sortBy}
                             onSortChange={setSortBy}
+                            province={selectedProvince}
+                            onProvinceChange={setSelectedProvince}
+                            location={selectedLocation}
+                            onLocationChange={setSelectedLocation}
+                            minPrice={minPrice}
+                            onMinPriceChange={setMinPrice}
+                            maxPrice={maxPrice}
+                            onMaxPriceChange={setMaxPrice}
                         />
                     </div>
                 </div>

@@ -6,23 +6,23 @@ import {
     MdDashboard,
     MdList,
     MdPeople,
-    MdFlag,
+    MdMap,
     MdLogout,
     MdCategory,
     MdLocalOffer,
     MdSettings,
     MdPayments,
-    MdMap,
     MdGroup,
-    MdDescription
+    MdDescription,
 } from "react-icons/md";
 import styles from "./AdminSidebar.module.css";
-import { supabase } from "@/lib/supabase";
+import { createClient } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
 
 export default function AdminSidebar({ isAdmin, permissions }: { isAdmin: boolean, permissions: string[] }) {
     const pathname = usePathname();
     const router = useRouter();
+    const supabase = createClient();
 
     const handleLogout = async () => {
         await supabase.auth.signOut();
@@ -36,9 +36,7 @@ export default function AdminSidebar({ isAdmin, permissions }: { isAdmin: boolea
         { label: "Users", href: "/admin/users", icon: MdPeople, permission: 'users' },
         { label: "Plans", href: "/admin/plans", icon: MdLocalOffer, permission: 'plans' },
         { label: "Locations", href: "/admin/locations", icon: MdMap, permission: 'locations' },
-        { label: "Payments", href: "/admin/payments", icon: MdPayments, permission: 'payments' },
-        { label: "Team", href: "/admin/team", icon: MdGroup, permission: 'team' },
-        { label: "Pages", href: "/admin/pages", icon: MdDescription, permission: '*' },
+        { label: "Monetization", href: "/admin/monetization", icon: MdPayments, permission: 'plans' },
         { label: "Settings", href: "/admin/settings", icon: MdSettings, permission: 'settings' },
     ].filter(item => {
         if (item.label === "Team") return isAdmin;

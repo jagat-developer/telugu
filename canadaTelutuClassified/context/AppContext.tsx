@@ -4,7 +4,7 @@ import React, { createContext, useContext, useState, useEffect } from "react";
 import { Listing, initialListings, ChatMessage, initialMessages, Order, initialOrders } from "@/lib/MockData";
 import { createClient } from "@/lib/supabase/client";
 import { getCategoriesTree, CategoryDto } from "@/lib/db/categories";
-import { getLocations, Province } from "@/lib/db/locations";
+import { getActiveStates, Province, LocationDto } from "@/lib/db/locations";
 import { ChatRoom, ChatMessage as DbChatMessage, sendChatMessage } from "@/lib/db/chat";
 import { getFavorites, addFavorite, removeFavorite } from "@/lib/db/favorites";
 import { User, Session } from "@supabase/supabase-js";
@@ -30,21 +30,34 @@ interface PremiumPlan {
     price: number;
     duration_days: number;
     description: string | null;
-    is_recommended?: boolean;
+    is_recommended?: boolean | null;
+}
+
+export interface MonetizationPlan {
+    id: string;
+    name: string;
+    free_limit: number | null;
+    listing_price: number | null;
+    package_size: number | null;
+    package_price: number | null;
+    free_image_limit: number | null;
+    paid_image_limit: number | null;
+    created_at?: string | null;
 }
 
 interface AppContextType {
     user: User | null;
     session: Session | null;
     categories: CategoryDto[];
-    locations: Province[];
+    locations: LocationDto[];
     listings: Listing[];
     favorites: string[];
     messages: ChatMessage[];
     conversations: ChatRoom[];
     orders: Order[];
     premiumPlans: PremiumPlan[];
-    siteSettings: any; // Using any for now
+    monetizationPlans: MonetizationPlan[];
+    siteSettings: SiteSettings | null;
     isLoadingUser: boolean;
     signOut: () => Promise<void>;
     toggleFavorite: (id: string) => void;
@@ -71,6 +84,18 @@ interface AppContextType {
     toggleVerification: (userId: string, currentStatus: boolean) => Promise<void>;
 }
 
+export interface SiteSettings {
+    id: number;
+    social_links: any;
+    contact_email: string | null;
+    contact_phone: string | null;
+    about_us: string | null;
+    home_banner_url: string | null;
+    hero_description: string | null;
+    website_fee: number | null;
+    is_pricing_enabled: boolean | null;
+}
+
 const AppContext = createContext<AppContextType | undefined>(undefined);
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
@@ -78,14 +103,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     const [user, setUser] = useState<User | null>(null);
     const [session, setSession] = useState<Session | null>(null);
     const [categories, setCategories] = useState<CategoryDto[]>([]);
-    const [locations, setLocations] = useState<Province[]>([]);
+    const [locations, setLocations] = useState<LocationDto[]>([]);
     const [listings, setListings] = useState<Listing[]>(initialListings);
     const [favorites, setFavorites] = useState<string[]>([]);
     const [messages, setMessages] = useState<ChatMessage[]>(initialMessages);
     const [conversations, setConversations] = useState<ChatRoom[]>([]);
     const [orders, setOrders] = useState<Order[]>(initialOrders);
     const [premiumPlans, setPremiumPlans] = useState<PremiumPlan[]>([]);
-    const [siteSettings, setSiteSettings] = useState<any>(null); // Using any for now to match SiteSettings interface loosely
+    const [monetizationPlans, setMonetizationPlans] = useState<MonetizationPlan[]>([]);
+    const [siteSettings, setSiteSettings] = useState<SiteSettings | null>(null);
     const [isLoadingCategories, setIsLoadingCategories] = useState(true);
     const [isLoadingUser, setIsLoadingUser] = useState(true);
     const [unreadCount, setUnreadCount] = useState(0);
@@ -295,12 +321,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         setIsLoadingCategories(true);
         Promise.all([
             getCategoriesTree().then(data => setCategories(data)),
-            getLocations().then(data => setLocations(data)),
+            getActiveStates().then(data => setLocations(data)),
             supabase.from('premium_plans').select('*').eq('is_active', true).order('price', { ascending: true }).then(({ data }) => {
                 if (data) setPremiumPlans(data);
             }),
             supabase.from('site_settings').select('*').eq('id', 1).single().then(({ data }) => {
                 if (data) setSiteSettings(data);
+            }),
+            supabase.from('monetization_plans').select('*').order('name').then(({ data }) => {
+                if (data) setMonetizationPlans(data as MonetizationPlan[]);
             })
         ])
             .catch(err => console.error("Failed to fetch initial data:", err))
@@ -566,6 +595,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             isLoadingCategories,
             isLoadingUser,
             premiumPlans,
+            monetizationPlans,
             dialog,
             showAlert,
             showConfirm,

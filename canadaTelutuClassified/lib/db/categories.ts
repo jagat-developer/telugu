@@ -16,6 +16,11 @@ export interface SubCategoryDto {
     label: string;
     subItems?: string[];
     listingTypes?: ListingTypeDto[];
+    free_limit?: number;
+    listing_price?: number;
+    package_size?: number;
+    package_price?: number;
+    monetization_plan_id?: string | null;
 }
 
 export interface CategoryDto {
@@ -23,6 +28,11 @@ export interface CategoryDto {
     label: string;
     icon: string | null;
     subCategories?: SubCategoryDto[];
+    free_limit?: number;
+    listing_price?: number;
+    package_size?: number;
+    package_price?: number;
+    monetization_plan_id?: string | null;
 }
 
 /**
@@ -32,7 +42,7 @@ export interface CategoryDto {
 export async function getCategoriesTree(): Promise<CategoryDto[]> {
     const { data: categories, error: catError } = await supabase
         .from('categories')
-        .select('*')
+        .select('*, free_limit, listing_price, package_size, package_price, monetization_plan_id')
         .order('label');
 
     if (catError) throw catError;
@@ -40,18 +50,18 @@ export async function getCategoriesTree(): Promise<CategoryDto[]> {
     // We use listing_types(*) to fetch children in one go
     const { data: subCategories, error: subError } = await supabase
         .from('sub_categories')
-        .select('*, listing_types(*)')
+        .select('*, listing_types(*), free_limit, listing_price, package_size, package_price, monetization_plan_id')
         .order('label');
 
     if (subError) throw subError;
 
-    const tree: CategoryDto[] = (categories || []).map((cat) => ({
+    const tree: CategoryDto[] = (categories || []).map((cat: any) => ({
         id: cat.id,
         label: cat.label,
         icon: cat.icon,
         subCategories: (subCategories || [])
-            ?.filter((sub) => sub.category_id === cat.id)
-            .map((sub) => ({
+            ?.filter((sub: any) => sub.category_id === cat.id)
+            .map((sub: any) => ({
                 id: sub.id,
                 label: sub.label,
                 subItems: sub.listing_types
@@ -63,9 +73,19 @@ export async function getCategoriesTree(): Promise<CategoryDto[]> {
                         if (b.label === 'Others') return -1;
                         return a.label.localeCompare(b.label);
                     })
-                    : []
+                    : [],
+                free_limit: sub.free_limit,
+                listing_price: sub.listing_price,
+                package_size: sub.package_size,
+                package_price: sub.package_price,
+                monetization_plan_id: sub.monetization_plan_id
             }))
-            .sort((a, b) => a.label.localeCompare(b.label))
+            .sort((a, b) => a.label.localeCompare(b.label)),
+        free_limit: cat.free_limit,
+        listing_price: cat.listing_price,
+        package_size: cat.package_size,
+        package_price: cat.package_price,
+        monetization_plan_id: cat.monetization_plan_id
     })).sort((a, b) => {
         const order = ['buysell', 'housing', 'services', 'jobs', 'events'];
         const indexA = order.indexOf(a.id);
