@@ -116,7 +116,10 @@ CREATE TABLE IF NOT EXISTS public.profiles (
   id uuid REFERENCES auth.users ON DELETE CASCADE NOT NULL PRIMARY KEY,
   full_name text,
   phone text,
+  email text,
   avatar_url text,
+  auth_provider text,
+  last_login_at timestamptz,
   updated_at timestamptz DEFAULT now(),
   created_at timestamptz DEFAULT now()
 );
@@ -137,13 +140,24 @@ CREATE POLICY "Users can update own profile." ON public.profiles
 CREATE OR REPLACE FUNCTION public.handle_new_user()
 RETURNS trigger AS $$
 BEGIN
-  INSERT INTO public.profiles (id, full_name, phone)
+  INSERT INTO public.profiles (id, full_name, phone, email, avatar_url, auth_provider, last_login_at)
   VALUES (
     new.id,
-    new.raw_user_meta_data->>'full_name',
-    new.phone
+    COALESCE(new.raw_user_meta_data->>'full_name', new.raw_user_meta_data->>'name', ''),
+    new.phone,
+    new.email,
+    COALESCE(new.raw_user_meta_data->>'avatar_url', new.raw_user_meta_data->>'picture', ''),
+    COALESCE(new.raw_app_meta_data->>'provider', 'email'),
+    new.created_at
   )
-  ON CONFLICT (id) DO NOTHING;
+  ON CONFLICT (id) DO UPDATE
+  SET 
+    email = EXCLUDED.email,
+    full_name = EXCLUDED.full_name,
+    phone = EXCLUDED.phone,
+    avatar_url = EXCLUDED.avatar_url,
+    auth_provider = EXCLUDED.auth_provider,
+    last_login_at = EXCLUDED.last_login_at;
   RETURN new;
 END;
 $$ LANGUAGE plpgsql SECURITY DEFINER;
@@ -162,6 +176,7 @@ BEGIN
   SET 
     full_name = new.raw_user_meta_data->>'full_name',
     phone = new.phone,
+    email = new.email,
     updated_at = now()
   WHERE id = new.id;
   RETURN new;
@@ -173,6 +188,27 @@ DROP TRIGGER IF EXISTS on_auth_user_updated ON auth.users;
 CREATE TRIGGER on_auth_user_updated
   AFTER UPDATE ON auth.users
   FOR EACH ROW EXECUTE PROCEDURE public.handle_update_user();
+
+-- Trigger function for login tracking
+CREATE OR REPLACE FUNCTION public.handle_user_login()
+RETURNS trigger AS $$
+BEGIN
+  -- Only update profiles if last_sign_in_at actually changed (meaning a new login)
+  IF OLD.last_sign_in_at IS DISTINCT FROM NEW.last_sign_in_at THEN
+    UPDATE public.profiles
+    SET last_login_at = NEW.last_sign_in_at
+    WHERE id = NEW.id;
+  END IF;
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
+
+-- Trigger execution for login tracking
+DROP TRIGGER IF EXISTS on_auth_user_login ON auth.users;
+CREATE TRIGGER on_auth_user_login
+  AFTER UPDATE OF last_sign_in_at ON auth.users
+  FOR EACH ROW EXECUTE PROCEDURE public.handle_user_login();
+
 
 -- 7. Chat System
 create table if not exists public.chat_rooms (
