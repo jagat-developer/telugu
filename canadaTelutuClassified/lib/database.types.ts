@@ -1,1 +1,908 @@
-{"types":"export type Json =\n  | string\n  | number\n  | boolean\n  | null\n  | { [key: string]: Json | undefined }\n  | Json[]\n\nexport type Database = {\n  // Allows to automatically instantiate createClient with right options\n  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)\n  __InternalSupabase: {\n    PostgrestVersion: \"14.1\"\n  }\n  public: {\n    Tables: {\n      admin_users: {\n        Row: {\n          created_at: string | null\n          id: string\n        }\n        Insert: {\n          created_at?: string | null\n          id: string\n        }\n        Update: {\n          created_at?: string | null\n          id?: string\n        }\n        Relationships: []\n      }\n      categories: {\n        Row: {\n          free_limit: number | null\n          icon: string | null\n          id: string\n          label: string\n          listing_price: number | null\n          monetization_plan_id: string | null\n          package_price: number | null\n          package_size: number | null\n        }\n        Insert: {\n          free_limit?: number | null\n          icon?: string | null\n          id: string\n          label: string\n          listing_price?: number | null\n          monetization_plan_id?: string | null\n          package_price?: number | null\n          package_size?: number | null\n        }\n        Update: {\n          free_limit?: number | null\n          icon?: string | null\n          id?: string\n          label?: string\n          listing_price?: number | null\n          monetization_plan_id?: string | null\n          package_price?: number | null\n          package_size?: number | null\n        }\n        Relationships: [\n          {\n            foreignKeyName: \"categories_monetization_plan_id_fkey\"\n            columns: [\"monetization_plan_id\"]\n            isOneToOne: false\n            referencedRelation: \"monetization_plans\"\n            referencedColumns: [\"id\"]\n          },\n        ]\n      }\n      chat_messages: {\n        Row: {\n          content: string\n          created_at: string | null\n          file_name: string | null\n          file_size: number | null\n          file_url: string | null\n          id: string\n          is_read: boolean | null\n          message_type: string | null\n          room_id: string\n          sender_id: string\n        }\n        Insert: {\n          content: string\n          created_at?: string | null\n          file_name?: string | null\n          file_size?: number | null\n          file_url?: string | null\n          id?: string\n          is_read?: boolean | null\n          message_type?: string | null\n          room_id: string\n          sender_id: string\n        }\n        Update: {\n          content?: string\n          created_at?: string | null\n          file_name?: string | null\n          file_size?: number | null\n          file_url?: string | null\n          id?: string\n          is_read?: boolean | null\n          message_type?: string | null\n          room_id?: string\n          sender_id?: string\n        }\n        Relationships: [\n          {\n            foreignKeyName: \"chat_messages_room_id_fkey\"\n            columns: [\"room_id\"]\n            isOneToOne: false\n            referencedRelation: \"chat_rooms\"\n            referencedColumns: [\"id\"]\n          },\n        ]\n      }\n      chat_rooms: {\n        Row: {\n          buyer_id: string\n          created_at: string | null\n          id: string\n          last_message: string | null\n          last_message_at: string | null\n          listing_id: string | null\n          seller_id: string\n        }\n        Insert: {\n          buyer_id: string\n          created_at?: string | null\n          id?: string\n          last_message?: string | null\n          last_message_at?: string | null\n          listing_id?: string | null\n          seller_id: string\n        }\n        Update: {\n          buyer_id?: string\n          created_at?: string | null\n          id?: string\n          last_message?: string | null\n          last_message_at?: string | null\n          listing_id?: string | null\n          seller_id?: string\n        }\n        Relationships: [\n          {\n            foreignKeyName: \"chat_rooms_buyer_id_fkey\"\n            columns: [\"buyer_id\"]\n            isOneToOne: false\n            referencedRelation: \"profiles\"\n            referencedColumns: [\"id\"]\n          },\n          {\n            foreignKeyName: \"chat_rooms_listing_id_fkey\"\n            columns: [\"listing_id\"]\n            isOneToOne: false\n            referencedRelation: \"listings\"\n            referencedColumns: [\"id\"]\n          },\n          {\n            foreignKeyName: \"chat_rooms_seller_id_fkey\"\n            columns: [\"seller_id\"]\n            isOneToOne: false\n            referencedRelation: \"profiles\"\n            referencedColumns: [\"id\"]\n          },\n        ]\n      }\n      cms_pages: {\n        Row: {\n          content: string\n          id: string\n          slug: string\n          title: string\n          updated_at: string | null\n        }\n        Insert: {\n          content: string\n          id?: string\n          slug: string\n          title: string\n          updated_at?: string | null\n        }\n        Update: {\n          content?: string\n          id?: string\n          slug?: string\n          title?: string\n          updated_at?: string | null\n        }\n        Relationships: []\n      }\n      favorites: {\n        Row: {\n          created_at: string | null\n          listing_id: string\n          user_id: string\n        }\n        Insert: {\n          created_at?: string | null\n          listing_id: string\n          user_id: string\n        }\n        Update: {\n          created_at?: string | null\n          listing_id?: string\n          user_id?: string\n        }\n        Relationships: [\n          {\n            foreignKeyName: \"favorites_listing_id_fkey\"\n            columns: [\"listing_id\"]\n            isOneToOne: false\n            referencedRelation: \"listings\"\n            referencedColumns: [\"id\"]\n          },\n        ]\n      }\n      listing_types: {\n        Row: {\n          id: number\n          label: string\n          sub_category_id: number\n        }\n        Insert: {\n          id?: number\n          label: string\n          sub_category_id: number\n        }\n        Update: {\n          id?: number\n          label?: string\n          sub_category_id?: number\n        }\n        Relationships: [\n          {\n            foreignKeyName: \"listing_types_sub_category_id_fkey\"\n            columns: [\"sub_category_id\"]\n            isOneToOne: false\n            referencedRelation: \"sub_categories\"\n            referencedColumns: [\"id\"]\n          },\n        ]\n      }\n      listings: {\n        Row: {\n          ad_type: string | null\n          address: string | null\n          attributes: Json | null\n          boost_expires_at: string | null\n          boost_plan: string | null\n          category_id: string | null\n          chats_count: number | null\n          city: string | null\n          contact_email: string | null\n          contact_name: string | null\n          contact_phone: string | null\n          created_at: string | null\n          currency: string | null\n          description: string | null\n          for_sale_by: string | null\n          hide_phone_on_ad: boolean | null\n          id: string\n          images: string[] | null\n          impressions_count: number | null\n          item_condition: string | null\n          latitude: number | null\n          listing_type_id: number | null\n          longitude: number | null\n          postal_code: string | null\n          price: number | null\n          price_type: string | null\n          province_code: string | null\n          status: string | null\n          sub_category_id: number | null\n          sub_category_label: string | null\n          sub_item_label: string | null\n          tags: string[] | null\n          title: string\n          user_id: string | null\n          views_count: number | null\n          website_url: string | null\n          youtube_video_url: string | null\n        }\n        Insert: {\n          ad_type?: string | null\n          address?: string | null\n          attributes?: Json | null\n          boost_expires_at?: string | null\n          boost_plan?: string | null\n          category_id?: string | null\n          chats_count?: number | null\n          city?: string | null\n          contact_email?: string | null\n          contact_name?: string | null\n          contact_phone?: string | null\n          created_at?: string | null\n          currency?: string | null\n          description?: string | null\n          for_sale_by?: string | null\n          hide_phone_on_ad?: boolean | null\n          id?: string\n          images?: string[] | null\n          impressions_count?: number | null\n          item_condition?: string | null\n          latitude?: number | null\n          listing_type_id?: number | null\n          longitude?: number | null\n          postal_code?: string | null\n          price?: number | null\n          price_type?: string | null\n          province_code?: string | null\n          status?: string | null\n          sub_category_id?: number | null\n          sub_category_label?: string | null\n          sub_item_label?: string | null\n          tags?: string[] | null\n          title: string\n          user_id?: string | null\n          views_count?: number | null\n          website_url?: string | null\n          youtube_video_url?: string | null\n        }\n        Update: {\n          ad_type?: string | null\n          address?: string | null\n          attributes?: Json | null\n          boost_expires_at?: string | null\n          boost_plan?: string | null\n          category_id?: string | null\n          chats_count?: number | null\n          city?: string | null\n          contact_email?: string | null\n          contact_name?: string | null\n          contact_phone?: string | null\n          created_at?: string | null\n          currency?: string | null\n          description?: string | null\n          for_sale_by?: string | null\n          hide_phone_on_ad?: boolean | null\n          id?: string\n          images?: string[] | null\n          impressions_count?: number | null\n          item_condition?: string | null\n          latitude?: number | null\n          listing_type_id?: number | null\n          longitude?: number | null\n          postal_code?: string | null\n          price?: number | null\n          price_type?: string | null\n          province_code?: string | null\n          status?: string | null\n          sub_category_id?: number | null\n          sub_category_label?: string | null\n          sub_item_label?: string | null\n          tags?: string[] | null\n          title?: string\n          user_id?: string | null\n          views_count?: number | null\n          website_url?: string | null\n          youtube_video_url?: string | null\n        }\n        Relationships: [\n          {\n            foreignKeyName: \"fk_listings_user\"\n            columns: [\"user_id\"]\n            isOneToOne: false\n            referencedRelation: \"profiles\"\n            referencedColumns: [\"id\"]\n          },\n          {\n            foreignKeyName: \"listings_category_id_fkey\"\n            columns: [\"category_id\"]\n            isOneToOne: false\n            referencedRelation: \"categories\"\n            referencedColumns: [\"id\"]\n          },\n          {\n            foreignKeyName: \"listings_listing_type_id_fkey\"\n            columns: [\"listing_type_id\"]\n            isOneToOne: false\n            referencedRelation: \"listing_types\"\n            referencedColumns: [\"id\"]\n          },\n          {\n            foreignKeyName: \"listings_sub_category_id_fkey\"\n            columns: [\"sub_category_id\"]\n            isOneToOne: false\n            referencedRelation: \"sub_categories\"\n            referencedColumns: [\"id\"]\n          },\n        ]\n      }\n      locations: {\n        Row: {\n          code: string\n          created_at: string | null\n          id: string\n          is_active: boolean | null\n          name: string\n          parent_id: string | null\n          type: string | null\n        }\n        Insert: {\n          code: string\n          created_at?: string | null\n          id?: string\n          is_active?: boolean | null\n          name: string\n          parent_id?: string | null\n          type?: string | null\n        }\n        Update: {\n          code?: string\n          created_at?: string | null\n          id?: string\n          is_active?: boolean | null\n          name?: string\n          parent_id?: string | null\n          type?: string | null\n        }\n        Relationships: [\n          {\n            foreignKeyName: \"locations_parent_id_fkey\"\n            columns: [\"parent_id\"]\n            isOneToOne: false\n            referencedRelation: \"locations\"\n            referencedColumns: [\"id\"]\n          },\n        ]\n      }\n      monetization_plans: {\n        Row: {\n          created_at: string | null\n          free_image_limit: number | null\n          free_limit: number | null\n          id: string\n          listing_price: number | null\n          name: string\n          package_price: number | null\n          package_size: number | null\n          paid_image_limit: number | null\n        }\n        Insert: {\n          created_at?: string | null\n          free_image_limit?: number | null\n          free_limit?: number | null\n          id?: string\n          listing_price?: number | null\n          name: string\n          package_price?: number | null\n          package_size?: number | null\n          paid_image_limit?: number | null\n        }\n        Update: {\n          created_at?: string | null\n          free_image_limit?: number | null\n          free_limit?: number | null\n          id?: string\n          listing_price?: number | null\n          name?: string\n          package_price?: number | null\n          package_size?: number | null\n          paid_image_limit?: number | null\n        }\n        Relationships: []\n      }\n      payments: {\n        Row: {\n          amount: number\n          created_at: string | null\n          currency: string | null\n          id: string\n          listing_id: string | null\n          plan_type: string | null\n          status: string | null\n          stripe_session_id: string\n          updated_at: string | null\n          user_id: string | null\n        }\n        Insert: {\n          amount: number\n          created_at?: string | null\n          currency?: string | null\n          id?: string\n          listing_id?: string | null\n          plan_type?: string | null\n          status?: string | null\n          stripe_session_id: string\n          updated_at?: string | null\n          user_id?: string | null\n        }\n        Update: {\n          amount?: number\n          created_at?: string | null\n          currency?: string | null\n          id?: string\n          listing_id?: string | null\n          plan_type?: string | null\n          status?: string | null\n          stripe_session_id?: string\n          updated_at?: string | null\n          user_id?: string | null\n        }\n        Relationships: [\n          {\n            foreignKeyName: \"payments_listing_id_fkey\"\n            columns: [\"listing_id\"]\n            isOneToOne: false\n            referencedRelation: \"listings\"\n            referencedColumns: [\"id\"]\n          },\n          {\n            foreignKeyName: \"payments_user_id_fkey\"\n            columns: [\"user_id\"]\n            isOneToOne: false\n            referencedRelation: \"profiles\"\n            referencedColumns: [\"id\"]\n          },\n        ]\n      }\n      premium_plans: {\n        Row: {\n          created_at: string | null\n          description: string | null\n          duration_days: number\n          id: string\n          is_active: boolean | null\n          is_recommended: boolean | null\n          label: string\n          price: number\n        }\n        Insert: {\n          created_at?: string | null\n          description?: string | null\n          duration_days: number\n          id: string\n          is_active?: boolean | null\n          is_recommended?: boolean | null\n          label: string\n          price: number\n        }\n        Update: {\n          created_at?: string | null\n          description?: string | null\n          duration_days?: number\n          id?: string\n          is_active?: boolean | null\n          is_recommended?: boolean | null\n          label?: string\n          price?: number\n        }\n        Relationships: []\n      }\n      profiles: {\n        Row: {\n          auth_provider: string | null\n          avatar_url: string | null\n          created_at: string | null\n          email: string | null\n          full_name: string | null\n          id: string\n          is_admin: boolean | null\n          is_blocked: boolean | null\n          is_verified: boolean | null\n          last_login_at: string | null\n          phone: string | null\n          updated_at: string | null\n        }\n        Insert: {\n          auth_provider?: string | null\n          avatar_url?: string | null\n          created_at?: string | null\n          email?: string | null\n          full_name?: string | null\n          id: string\n          is_admin?: boolean | null\n          is_blocked?: boolean | null\n          is_verified?: boolean | null\n          last_login_at?: string | null\n          phone?: string | null\n          updated_at?: string | null\n        }\n        Update: {\n          auth_provider?: string | null\n          avatar_url?: string | null\n          created_at?: string | null\n          email?: string | null\n          full_name?: string | null\n          id?: string\n          is_admin?: boolean | null\n          is_blocked?: boolean | null\n          is_verified?: boolean | null\n          last_login_at?: string | null\n          phone?: string | null\n          updated_at?: string | null\n        }\n        Relationships: []\n      }\n      site_settings: {\n        Row: {\n          about_us: string | null\n          contact_email: string | null\n          contact_phone: string | null\n          hero_description: string | null\n          home_banner_url: string | null\n          id: number\n          is_pricing_enabled: boolean | null\n          social_links: Json | null\n          updated_at: string | null\n          website_fee: number | null\n        }\n        Insert: {\n          about_us?: string | null\n          contact_email?: string | null\n          contact_phone?: string | null\n          hero_description?: string | null\n          home_banner_url?: string | null\n          id: number\n          is_pricing_enabled?: boolean | null\n          social_links?: Json | null\n          updated_at?: string | null\n          website_fee?: number | null\n        }\n        Update: {\n          about_us?: string | null\n          contact_email?: string | null\n          contact_phone?: string | null\n          hero_description?: string | null\n          home_banner_url?: string | null\n          id?: number\n          is_pricing_enabled?: boolean | null\n          social_links?: Json | null\n          updated_at?: string | null\n          website_fee?: number | null\n        }\n        Relationships: []\n      }\n      site_stats: {\n        Row: {\n          id: number\n          total_listings: number | null\n          total_revenue: number | null\n          total_transactions: number | null\n          total_users: number | null\n          updated_at: string | null\n        }\n        Insert: {\n          id?: number\n          total_listings?: number | null\n          total_revenue?: number | null\n          total_transactions?: number | null\n          total_users?: number | null\n          updated_at?: string | null\n        }\n        Update: {\n          id?: number\n          total_listings?: number | null\n          total_revenue?: number | null\n          total_transactions?: number | null\n          total_users?: number | null\n          updated_at?: string | null\n        }\n        Relationships: []\n      }\n      sub_categories: {\n        Row: {\n          category_id: string\n          free_limit: number | null\n          id: number\n          label: string\n          listing_price: number | null\n          monetization_plan_id: string | null\n          package_price: number | null\n          package_size: number | null\n        }\n        Insert: {\n          category_id: string\n          free_limit?: number | null\n          id?: number\n          label: string\n          listing_price?: number | null\n          monetization_plan_id?: string | null\n          package_price?: number | null\n          package_size?: number | null\n        }\n        Update: {\n          category_id?: string\n          free_limit?: number | null\n          id?: number\n          label?: string\n          listing_price?: number | null\n          monetization_plan_id?: string | null\n          package_price?: number | null\n          package_size?: number | null\n        }\n        Relationships: [\n          {\n            foreignKeyName: \"sub_categories_category_id_fkey\"\n            columns: [\"category_id\"]\n            isOneToOne: false\n            referencedRelation: \"categories\"\n            referencedColumns: [\"id\"]\n          },\n          {\n            foreignKeyName: \"sub_categories_monetization_plan_id_fkey\"\n            columns: [\"monetization_plan_id\"]\n            isOneToOne: false\n            referencedRelation: \"monetization_plans\"\n            referencedColumns: [\"id\"]\n          },\n        ]\n      }\n      team_members: {\n        Row: {\n          created_at: string | null\n          permissions: Json | null\n          updated_at: string | null\n          user_id: string\n        }\n        Insert: {\n          created_at?: string | null\n          permissions?: Json | null\n          updated_at?: string | null\n          user_id: string\n        }\n        Update: {\n          created_at?: string | null\n          permissions?: Json | null\n          updated_at?: string | null\n          user_id?: string\n        }\n        Relationships: [\n          {\n            foreignKeyName: \"team_members_user_id_fkey\"\n            columns: [\"user_id\"]\n            isOneToOne: true\n            referencedRelation: \"profiles\"\n            referencedColumns: [\"id\"]\n          },\n        ]\n      }\n    }\n    Views: {\n      [_ in never]: never\n    }\n    Functions: {\n      increment_chats: { Args: { listing_id: string }; Returns: undefined }\n      increment_impressions: {\n        Args: { listing_ids: string[] }\n        Returns: undefined\n      }\n      increment_views: { Args: { listing_id: string }; Returns: undefined }\n      search_users: {\n        Args: {\n          filter_status?: string\n          filter_type?: string\n          items_per_page?: number\n          page_number?: number\n          search_term?: string\n        }\n        Returns: {\n          avatar_url: string\n          created_at: string\n          email: string\n          full_name: string\n          id: string\n          is_blocked: boolean\n          is_paid: boolean\n          last_sign_in_at: string\n          phone: string\n        }[]\n      }\n    }\n    Enums: {\n      [_ in never]: never\n    }\n    CompositeTypes: {\n      [_ in never]: never\n    }\n  }\n}\n\ntype DatabaseWithoutInternals = Omit<Database, \"__InternalSupabase\">\n\ntype DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, \"public\">]\n\nexport type Tables<\n  DefaultSchemaTableNameOrOptions extends\n    | keyof (DefaultSchema[\"Tables\"] & DefaultSchema[\"Views\"])\n    | { schema: keyof DatabaseWithoutInternals },\n  TableName extends DefaultSchemaTableNameOrOptions extends {\n    schema: keyof DatabaseWithoutInternals\n  }\n    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions[\"schema\"]][\"Tables\"] &\n        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions[\"schema\"]][\"Views\"])\n    : never = never,\n> = DefaultSchemaTableNameOrOptions extends {\n  schema: keyof DatabaseWithoutInternals\n}\n  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions[\"schema\"]][\"Tables\"] &\n      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions[\"schema\"]][\"Views\"])[TableName] extends {\n      Row: infer R\n    }\n    ? R\n    : never\n  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema[\"Tables\"] &\n        DefaultSchema[\"Views\"])\n    ? (DefaultSchema[\"Tables\"] &\n        DefaultSchema[\"Views\"])[DefaultSchemaTableNameOrOptions] extends {\n        Row: infer R\n      }\n      ? R\n      : never\n    : never\n\nexport type TablesInsert<\n  DefaultSchemaTableNameOrOptions extends\n    | keyof DefaultSchema[\"Tables\"]\n    | { schema: keyof DatabaseWithoutInternals },\n  TableName extends DefaultSchemaTableNameOrOptions extends {\n    schema: keyof DatabaseWithoutInternals\n  }\n    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions[\"schema\"]][\"Tables\"]\n    : never = never,\n> = DefaultSchemaTableNameOrOptions extends {\n  schema: keyof DatabaseWithoutInternals\n}\n  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions[\"schema\"]][\"Tables\"][TableName] extends {\n      Insert: infer I\n    }\n    ? I\n    : never\n  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema[\"Tables\"]\n    ? DefaultSchema[\"Tables\"][DefaultSchemaTableNameOrOptions] extends {\n        Insert: infer I\n      }\n      ? I\n      : never\n    : never\n\nexport type TablesUpdate<\n  DefaultSchemaTableNameOrOptions extends\n    | keyof DefaultSchema[\"Tables\"]\n    | { schema: keyof DatabaseWithoutInternals },\n  TableName extends DefaultSchemaTableNameOrOptions extends {\n    schema: keyof DatabaseWithoutInternals\n  }\n    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions[\"schema\"]][\"Tables\"]\n    : never = never,\n> = DefaultSchemaTableNameOrOptions extends {\n  schema: keyof DatabaseWithoutInternals\n}\n  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions[\"schema\"]][\"Tables\"][TableName] extends {\n      Update: infer U\n    }\n    ? U\n    : never\n  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema[\"Tables\"]\n    ? DefaultSchema[\"Tables\"][DefaultSchemaTableNameOrOptions] extends {\n        Update: infer U\n      }\n      ? U\n      : never\n    : never\n\nexport type Enums<\n  DefaultSchemaEnumNameOrOptions extends\n    | keyof DefaultSchema[\"Enums\"]\n    | { schema: keyof DatabaseWithoutInternals },\n  EnumName extends DefaultSchemaEnumNameOrOptions extends {\n    schema: keyof DatabaseWithoutInternals\n  }\n    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions[\"schema\"]][\"Enums\"]\n    : never = never,\n> = DefaultSchemaEnumNameOrOptions extends {\n  schema: keyof DatabaseWithoutInternals\n}\n  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions[\"schema\"]][\"Enums\"][EnumName]\n  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema[\"Enums\"]\n    ? DefaultSchema[\"Enums\"][DefaultSchemaEnumNameOrOptions]\n    : never\n\nexport type CompositeTypes<\n  PublicCompositeTypeNameOrOptions extends\n    | keyof DefaultSchema[\"CompositeTypes\"]\n    | { schema: keyof DatabaseWithoutInternals },\n  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {\n    schema: keyof DatabaseWithoutInternals\n  }\n    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions[\"schema\"]][\"CompositeTypes\"]\n    : never = never,\n> = PublicCompositeTypeNameOrOptions extends {\n  schema: keyof DatabaseWithoutInternals\n}\n  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions[\"schema\"]][\"CompositeTypes\"][CompositeTypeName]\n  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema[\"CompositeTypes\"]\n    ? DefaultSchema[\"CompositeTypes\"][PublicCompositeTypeNameOrOptions]\n    : never\n\nexport const Constants = {\n  public: {\n    Enums: {},\n  },\n} as const\n"}
+export type Json =
+  | string
+  | number
+  | boolean
+  | null
+  | { [key: string]: Json | undefined }
+  | Json[]
+
+export type Database = {
+  // Allows to automatically instantiate createClient with right options
+  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
+  __InternalSupabase: {
+    PostgrestVersion: "14.1"
+  }
+  public: {
+    Tables: {
+      admin_users: {
+        Row: {
+          created_at: string | null
+          id: string
+        }
+        Insert: {
+          created_at?: string | null
+          id: string
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+        }
+        Relationships: []
+      }
+      categories: {
+        Row: {
+          free_limit: number | null
+          icon: string | null
+          id: string
+          label: string
+          listing_price: number | null
+          monetization_plan_id: string | null
+          package_price: number | null
+          package_size: number | null
+        }
+        Insert: {
+          free_limit?: number | null
+          icon?: string | null
+          id: string
+          label: string
+          listing_price?: number | null
+          monetization_plan_id?: string | null
+          package_price?: number | null
+          package_size?: number | null
+        }
+        Update: {
+          free_limit?: number | null
+          icon?: string | null
+          id?: string
+          label?: string
+          listing_price?: number | null
+          monetization_plan_id?: string | null
+          package_price?: number | null
+          package_size?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "categories_monetization_plan_id_fkey"
+            columns: ["monetization_plan_id"]
+            isOneToOne: false
+            referencedRelation: "monetization_plans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      chat_messages: {
+        Row: {
+          content: string
+          created_at: string | null
+          file_name: string | null
+          file_size: number | null
+          file_url: string | null
+          id: string
+          is_read: boolean | null
+          message_type: string | null
+          room_id: string
+          sender_id: string
+        }
+        Insert: {
+          content: string
+          created_at?: string | null
+          file_name?: string | null
+          file_size?: number | null
+          file_url?: string | null
+          id?: string
+          is_read?: boolean | null
+          message_type?: string | null
+          room_id: string
+          sender_id: string
+        }
+        Update: {
+          content?: string
+          created_at?: string | null
+          file_name?: string | null
+          file_size?: number | null
+          file_url?: string | null
+          id?: string
+          is_read?: boolean | null
+          message_type?: string | null
+          room_id?: string
+          sender_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chat_messages_room_id_fkey"
+            columns: ["room_id"]
+            isOneToOne: false
+            referencedRelation: "chat_rooms"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      chat_rooms: {
+        Row: {
+          buyer_id: string
+          created_at: string | null
+          id: string
+          last_message: string | null
+          last_message_at: string | null
+          listing_id: string | null
+          seller_id: string
+        }
+        Insert: {
+          buyer_id: string
+          created_at?: string | null
+          id?: string
+          last_message?: string | null
+          last_message_at?: string | null
+          listing_id?: string | null
+          seller_id: string
+        }
+        Update: {
+          buyer_id?: string
+          created_at?: string | null
+          id?: string
+          last_message?: string | null
+          last_message_at?: string | null
+          listing_id?: string | null
+          seller_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chat_rooms_buyer_id_fkey"
+            columns: ["buyer_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chat_rooms_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "listings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chat_rooms_seller_id_fkey"
+            columns: ["seller_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      cms_pages: {
+        Row: {
+          content: string
+          id: string
+          slug: string
+          title: string
+          updated_at: string | null
+        }
+        Insert: {
+          content: string
+          id?: string
+          slug: string
+          title: string
+          updated_at?: string | null
+        }
+        Update: {
+          content?: string
+          id?: string
+          slug?: string
+          title?: string
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      favorites: {
+        Row: {
+          created_at: string | null
+          listing_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          listing_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string | null
+          listing_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "favorites_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "listings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      listing_types: {
+        Row: {
+          id: number
+          label: string
+          sub_category_id: number
+        }
+        Insert: {
+          id?: number
+          label: string
+          sub_category_id: number
+        }
+        Update: {
+          id?: number
+          label?: string
+          sub_category_id?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "listing_types_sub_category_id_fkey"
+            columns: ["sub_category_id"]
+            isOneToOne: false
+            referencedRelation: "sub_categories"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      listings: {
+        Row: {
+          ad_type: string | null
+          address: string | null
+          attributes: Json | null
+          boost_expires_at: string | null
+          boost_plan: string | null
+          category_id: string | null
+          chats_count: number | null
+          city: string | null
+          contact_email: string | null
+          contact_name: string | null
+          contact_phone: string | null
+          created_at: string | null
+          currency: string | null
+          description: string | null
+          for_sale_by: string | null
+          hide_phone_on_ad: boolean | null
+          id: string
+          images: string[] | null
+          impressions_count: number | null
+          item_condition: string | null
+          latitude: number | null
+          listing_type_id: number | null
+          longitude: number | null
+          postal_code: string | null
+          price: number | null
+          price_type: string | null
+          province_code: string | null
+          status: string | null
+          sub_category_id: number | null
+          sub_category_label: string | null
+          sub_item_label: string | null
+          tags: string[] | null
+          title: string
+          user_id: string | null
+          views_count: number | null
+          website_url: string | null
+          youtube_video_url: string | null
+        }
+        Insert: {
+          ad_type?: string | null
+          address?: string | null
+          attributes?: Json | null
+          boost_expires_at?: string | null
+          boost_plan?: string | null
+          category_id?: string | null
+          chats_count?: number | null
+          city?: string | null
+          contact_email?: string | null
+          contact_name?: string | null
+          contact_phone?: string | null
+          created_at?: string | null
+          currency?: string | null
+          description?: string | null
+          for_sale_by?: string | null
+          hide_phone_on_ad?: boolean | null
+          id?: string
+          images?: string[] | null
+          impressions_count?: number | null
+          item_condition?: string | null
+          latitude?: number | null
+          listing_type_id?: number | null
+          longitude?: number | null
+          postal_code?: string | null
+          price?: number | null
+          price_type?: string | null
+          province_code?: string | null
+          status?: string | null
+          sub_category_id?: number | null
+          sub_category_label?: string | null
+          sub_item_label?: string | null
+          tags?: string[] | null
+          title: string
+          user_id?: string | null
+          views_count?: number | null
+          website_url?: string | null
+          youtube_video_url?: string | null
+        }
+        Update: {
+          ad_type?: string | null
+          address?: string | null
+          attributes?: Json | null
+          boost_expires_at?: string | null
+          boost_plan?: string | null
+          category_id?: string | null
+          chats_count?: number | null
+          city?: string | null
+          contact_email?: string | null
+          contact_name?: string | null
+          contact_phone?: string | null
+          created_at?: string | null
+          currency?: string | null
+          description?: string | null
+          for_sale_by?: string | null
+          hide_phone_on_ad?: boolean | null
+          id?: string
+          images?: string[] | null
+          impressions_count?: number | null
+          item_condition?: string | null
+          latitude?: number | null
+          listing_type_id?: number | null
+          longitude?: number | null
+          postal_code?: string | null
+          price?: number | null
+          price_type?: string | null
+          province_code?: string | null
+          status?: string | null
+          sub_category_id?: number | null
+          sub_category_label?: string | null
+          sub_item_label?: string | null
+          tags?: string[] | null
+          title?: string
+          user_id?: string | null
+          views_count?: number | null
+          website_url?: string | null
+          youtube_video_url?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fk_listings_user"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "listings_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "categories"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "listings_listing_type_id_fkey"
+            columns: ["listing_type_id"]
+            isOneToOne: false
+            referencedRelation: "listing_types"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "listings_sub_category_id_fkey"
+            columns: ["sub_category_id"]
+            isOneToOne: false
+            referencedRelation: "sub_categories"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      locations: {
+        Row: {
+          code: string
+          created_at: string | null
+          id: string
+          is_active: boolean | null
+          name: string
+          parent_id: string | null
+          type: string | null
+        }
+        Insert: {
+          code: string
+          created_at?: string | null
+          id?: string
+          is_active?: boolean | null
+          name: string
+          parent_id?: string | null
+          type?: string | null
+        }
+        Update: {
+          code?: string
+          created_at?: string | null
+          id?: string
+          is_active?: boolean | null
+          name?: string
+          parent_id?: string | null
+          type?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "locations_parent_id_fkey"
+            columns: ["parent_id"]
+            isOneToOne: false
+            referencedRelation: "locations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      monetization_plans: {
+        Row: {
+          created_at: string | null
+          free_image_limit: number | null
+          free_limit: number | null
+          id: string
+          listing_price: number | null
+          name: string
+          package_price: number | null
+          package_size: number | null
+          paid_image_limit: number | null
+        }
+        Insert: {
+          created_at?: string | null
+          free_image_limit?: number | null
+          free_limit?: number | null
+          id?: string
+          listing_price?: number | null
+          name: string
+          package_price?: number | null
+          package_size?: number | null
+          paid_image_limit?: number | null
+        }
+        Update: {
+          created_at?: string | null
+          free_image_limit?: number | null
+          free_limit?: number | null
+          id?: string
+          listing_price?: number | null
+          name?: string
+          package_price?: number | null
+          package_size?: number | null
+          paid_image_limit?: number | null
+        }
+        Relationships: []
+      }
+      payments: {
+        Row: {
+          amount: number
+          created_at: string | null
+          currency: string | null
+          id: string
+          listing_id: string | null
+          plan_type: string | null
+          status: string | null
+          stripe_session_id: string
+          updated_at: string | null
+          user_id: string | null
+        }
+        Insert: {
+          amount: number
+          created_at?: string | null
+          currency?: string | null
+          id?: string
+          listing_id?: string | null
+          plan_type?: string | null
+          status?: string | null
+          stripe_session_id: string
+          updated_at?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          amount?: number
+          created_at?: string | null
+          currency?: string | null
+          id?: string
+          listing_id?: string | null
+          plan_type?: string | null
+          status?: string | null
+          stripe_session_id?: string
+          updated_at?: string | null
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payments_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "listings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payments_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      premium_plans: {
+        Row: {
+          created_at: string | null
+          description: string | null
+          duration_days: number
+          id: string
+          is_active: boolean | null
+          is_recommended: boolean | null
+          label: string
+          price: number
+        }
+        Insert: {
+          created_at?: string | null
+          description?: string | null
+          duration_days: number
+          id: string
+          is_active?: boolean | null
+          is_recommended?: boolean | null
+          label: string
+          price: number
+        }
+        Update: {
+          created_at?: string | null
+          description?: string | null
+          duration_days?: number
+          id?: string
+          is_active?: boolean | null
+          is_recommended?: boolean | null
+          label?: string
+          price?: number
+        }
+        Relationships: []
+      }
+      profiles: {
+        Row: {
+          auth_provider: string | null
+          avatar_url: string | null
+          created_at: string | null
+          email: string | null
+          full_name: string | null
+          id: string
+          is_admin: boolean | null
+          is_blocked: boolean | null
+          is_verified: boolean | null
+          last_login_at: string | null
+          phone: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          auth_provider?: string | null
+          avatar_url?: string | null
+          created_at?: string | null
+          email?: string | null
+          full_name?: string | null
+          id: string
+          is_admin?: boolean | null
+          is_blocked?: boolean | null
+          is_verified?: boolean | null
+          last_login_at?: string | null
+          phone?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          auth_provider?: string | null
+          avatar_url?: string | null
+          created_at?: string | null
+          email?: string | null
+          full_name?: string | null
+          id?: string
+          is_admin?: boolean | null
+          is_blocked?: boolean | null
+          is_verified?: boolean | null
+          last_login_at?: string | null
+          phone?: string | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      site_settings: {
+        Row: {
+          about_us: string | null
+          contact_email: string | null
+          contact_phone: string | null
+          hero_description: string | null
+          home_banner_url: string | null
+          id: number
+          is_pricing_enabled: boolean | null
+          social_links: Json | null
+          updated_at: string | null
+          website_fee: number | null
+        }
+        Insert: {
+          about_us?: string | null
+          contact_email?: string | null
+          contact_phone?: string | null
+          hero_description?: string | null
+          home_banner_url?: string | null
+          id: number
+          is_pricing_enabled?: boolean | null
+          social_links?: Json | null
+          updated_at?: string | null
+          website_fee?: number | null
+        }
+        Update: {
+          about_us?: string | null
+          contact_email?: string | null
+          contact_phone?: string | null
+          hero_description?: string | null
+          home_banner_url?: string | null
+          id?: number
+          is_pricing_enabled?: boolean | null
+          social_links?: Json | null
+          updated_at?: string | null
+          website_fee?: number | null
+        }
+        Relationships: []
+      }
+      site_stats: {
+        Row: {
+          id: number
+          total_listings: number | null
+          total_revenue: number | null
+          total_transactions: number | null
+          total_users: number | null
+          updated_at: string | null
+        }
+        Insert: {
+          id?: number
+          total_listings?: number | null
+          total_revenue?: number | null
+          total_transactions?: number | null
+          total_users?: number | null
+          updated_at?: string | null
+        }
+        Update: {
+          id?: number
+          total_listings?: number | null
+          total_revenue?: number | null
+          total_transactions?: number | null
+          total_users?: number | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      sub_categories: {
+        Row: {
+          category_id: string
+          free_limit: number | null
+          id: number
+          label: string
+          listing_price: number | null
+          monetization_plan_id: string | null
+          package_price: number | null
+          package_size: number | null
+        }
+        Insert: {
+          category_id: string
+          free_limit?: number | null
+          id?: number
+          label: string
+          listing_price?: number | null
+          monetization_plan_id?: string | null
+          package_price?: number | null
+          package_size?: number | null
+        }
+        Update: {
+          category_id?: string
+          free_limit?: number | null
+          id?: number
+          label?: string
+          listing_price?: number | null
+          monetization_plan_id?: string | null
+          package_price?: number | null
+          package_size?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sub_categories_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "categories"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sub_categories_monetization_plan_id_fkey"
+            columns: ["monetization_plan_id"]
+            isOneToOne: false
+            referencedRelation: "monetization_plans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      team_members: {
+        Row: {
+          created_at: string | null
+          permissions: Json | null
+          updated_at: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          permissions?: Json | null
+          updated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string | null
+          permissions?: Json | null
+          updated_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "team_members_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+    }
+    Views: {
+      [_ in never]: never
+    }
+    Functions: {
+      increment_chats: { Args: { listing_id: string }; Returns: undefined }
+      increment_impressions: {
+        Args: { listing_ids: string[] }
+        Returns: undefined
+      }
+      increment_views: { Args: { listing_id: string }; Returns: undefined }
+      search_users: {
+        Args: {
+          filter_status?: string
+          filter_type?: string
+          items_per_page?: number
+          page_number?: number
+          search_term?: string
+        }
+        Returns: {
+          avatar_url: string
+          created_at: string
+          email: string
+          full_name: string
+          id: string
+          is_blocked: boolean
+          is_paid: boolean
+          last_sign_in_at: string
+          phone: string
+        }[]
+      }
+    }
+    Enums: {
+      [_ in never]: never
+    }
+    CompositeTypes: {
+      [_ in never]: never
+    }
+  }
+}
+
+type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    : never = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])
+    ? (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+        Row: infer R
+      }
+      ? R
+      : never
+    : never
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Insert: infer I
+      }
+      ? I
+      : never
+    : never
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Update: infer U
+      }
+      ? U
+      : never
+    : never
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    | keyof DefaultSchema["Enums"]
+    | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never = never,
+> = DefaultSchemaEnumNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+    ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+    : never
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    | keyof DefaultSchema["CompositeTypes"]
+    | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never = never,
+> = PublicCompositeTypeNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+    ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+    : never
+
+export const Constants = {
+  public: {
+    Enums: {},
+  },
+} as const
