@@ -44,55 +44,114 @@ export async function POST(req: Request) {
 
         console.log('Metadata:', JSON.stringify(metadata, null, 2));
 
-        if (metadata?.listingId && metadata?.planType) {
-            const listingId = metadata.listingId;
-            const planType = metadata.planType;
-            const durationDays = metadata.durationDays ? parseInt(metadata.durationDays) : 7;
+        if (metadata) {
+            const listingId = metadata.listingId !== 'none' ? metadata.listingId : null;
+            const userId = metadata.userId;
+            const purchaseType = metadata.purchaseType;
 
-            console.log(`Processing Boost: Listing=${listingId}, Plan=${planType}, Days=${durationDays}`);
+            // 1. Handle Bundle Purchase (Credits)
+            if (purchaseType === 'bundle' && metadata.monetizationPlanId) {
+                const planId = metadata.monetizationPlanId;
+                const packageSize = parseInt(metadata.packageSize || '0');
 
-            const expiresAt = new Date();
-            if (durationDays === -1) {
-                expiresAt.setFullYear(9999, 11, 31); // Dec 31, 9999
-            } else {
-                expiresAt.setDate(expiresAt.getDate() + durationDays);
+                console.log(`Processing Bundle: User=${userId}, Plan=${planId}, Size=${packageSize}`);
+
+                // Fetch current category/subcategory from planar metadata if stored, 
+                // but usually bundles are for specific categories.
+                // We need to know which category this credit is for.
+                const { data: mPlan } = await supabase
+                    .from('monetization_plans')
+                    .select('category_id, sub_category_id')
+                    .eq('id', planId)
+                    .single();
+
+                // UPSERT into user_credits
+                const { error: creditError } = await supabase
+                    .from('user_credits')
+                    .insert({
+                        user_id: userId,
+                        category_id: mPlan?.category_id,
+                        sub_category_id: mPlan?.sub_category_id,
+                        remaining_credits: packageSize,
+                        total_purchased: packageSize,
+                        expires_at: null // For now, bundles don't expire unless specified
+                    });
+
+                if (creditError) {
+                    console.error('Database Error (Inserting Credits):', creditError);
+                }
             }
 
-            // 1. Update listing boost_plan and expiration date
-            const { data: updateListing, error: listingError } = await supabase
-                .from('listings')
-                .update({
-                    boost_plan: planType,
-                    boost_expires_at: expiresAt.toISOString()
-                })
-                .eq('id', listingId)
-                .select();
+            // 2. Handle Listing Activation (if fee paid or bundle auto-used)
+            if (listingId && listingId !== 'none' && (metadata.listingFee || purchaseType === 'bundle' || metadata.planType)) {
+                const planType = metadata.planType;
+                const durationDays = metadata.durationDays ? parseInt(metadata.durationDays) : 0;
 
-            if (listingError) {
-                console.error('Database Error (Updating Listing):', listingError);
-            } else {
-                console.log('Listing Boost Updated Successfully:', JSON.stringify(updateListing, null, 2));
+                console.log(`Processing Activation: Listing=${listingId}, Plan=${planType}, FeePaid=${!!metadata.listingFee}`);
+
+                const updateData: any = { status: 'active' };
+                
+                // If there's a boost plan, set the expiry
+                if (planType && planType !== 'none' && planType !== 'basic_listing') {
+                    const expiresAt = new Date();
+                    if (durationDays === -1) {
+                        expiresAt.setFullYear(9999, 11, 31);
+                    } else {
+                        expiresAt.setDate(expiresAt.getDate() + (durationDays || 7));
+                    }
+                    updateData.boost_plan = planType;
+                    updateData.boost_expires_at = expiresAt.toISOString();
+                    console.log(`Boosting Listing: ${listingId} until ${updateData.boost_expires_at}`);
+                }
+
+                const { error: listingError } = await supabase
+                    .from('listings')
+                    .update(updateData)
+                    .eq('id', listingId);
+
+                if (listingError) {
+                    console.error('Database Error (Updating Listing):', listingError);
+                } else {
+                    console.log(`Listing ${listingId} successfully activated.`);
+                }
+
+                // Record in ledger for audit
+                if (purchaseType === 'bundle' || metadata.listingFee) {
+                    const { error: ledgerError } = await supabase.from('listing_ledger').insert({
+                        user_id: userId,
+                        listing_id: listingId,
+                        consumption_type: metadata.listingFee ? 'paid' : 'credit',
+                        amount_deducted: metadata.listingFee ? parseFloat(metadata.listingFee) : 1
+                    });
+                    if (ledgerError) console.error('Ledger Error:', ledgerError);
+                }
             }
 
-            // 2. Update payment record
+            // 3. Update payment record
             const { error: paymentError } = await supabase
                 .from('payments')
-                .update({ status: 'completed' })
+                .update({ 
+                    status: 'completed',
+                    updated_at: new Date().toISOString()
+                })
                 .eq('stripe_session_id', session.id);
 
             if (paymentError) {
                 console.error('Database Error (Updating Payment):', paymentError);
             } else {
-                console.log('Payment Status Marked as Completed');
+                console.log(`Payment record for session ${session.id} marked as completed.`);
             }
         } else {
-            console.warn('Webhook warning: Missing metadata (listingId or planType)');
+            console.warn('Webhook warning: Missing metadata');
         }
     } else if (event.type === 'checkout.session.expired') {
         const session = event.data.object as Stripe.Checkout.Session;
         await supabase
             .from('payments')
-            .update({ status: 'failed' })
+            .update({ 
+                status: 'failed',
+                updated_at: new Date().toISOString()
+            })
             .eq('stripe_session_id', session.id);
         console.log(`Payment session expired: ${session.id}`);
     }

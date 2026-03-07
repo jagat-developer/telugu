@@ -35,7 +35,7 @@ export default function PostAdPage() {
 function PostAdContent() {
     const supabase = createClient();
     const router = useRouter();
-    const { user, addListing, categories, locations, isLoadingCategories, showAlert, showToast, premiumPlans, monetizationPlans, isBlocked, siteSettings } = useAppContext();
+    const { user, addListing, categories, locations, isLoadingCategories, showAlert, showToast, premiumPlans, monetizationPlans, isBlocked, blockFeatures, siteSettings } = useAppContext();
 
     const [isPublishing, setIsPublishing] = useState(false);
     const [isFetchingListing, setIsFetchingListing] = useState(false);
@@ -149,6 +149,8 @@ function PostAdContent() {
 
 
     const [initialBoostPlan, setInitialBoostPlan] = useState<string | null>(null);
+    const [initialStatus, setInitialStatus] = useState<string | null>(null);
+    const [initialListingFee, setInitialListingFee] = useState(0);
     const [boostPlan, setBoostPlan] = useState("");
 
     const boostPlans = [
@@ -204,11 +206,16 @@ function PostAdContent() {
     const [selectedImages, setSelectedImages] = useState<File[]>([]);
     const [imagePreviews, setImagePreviews] = useState<string[]>([]);
     const [existingImageUrls, setExistingImageUrls] = useState<string[]>([]);
+    const [initialImageUrls, setInitialImageUrls] = useState<string[]>([]);
     const [listingFee, setListingFee] = useState(0);
     const [imageLimit, setImageLimit] = useState(10);
 
     const searchParams = useSearchParams();
-    const listingId = searchParams.get("id");
+    const listingId = searchParams.get("id") || searchParams.get("edit");
+
+    // Monetization Info
+    const [monetizationMessage, setMonetizationMessage] = useState("");
+    const [monetizationType, setMonetizationType] = useState<"info" | "warning" | "success">("info");
 
     // Fetch listing for edit mode
     useEffect(() => {
@@ -240,6 +247,11 @@ function PostAdContent() {
                         setAdType(data.ad_type || "offering");
                         setForSaleBy(data.for_sale_by || "owner");
                         setItemCondition(data.item_condition || "");
+                        setInitialBoostPlan(data.boost_plan || 'basic_listing');
+                        setInitialStatus(data.status || null);
+                        setInitialListingFee((data as any).listing_fee || 0);
+                        setListingFee((data as any).listing_fee || 0);
+                        setBoostPlan(data.boost_plan || 'basic_listing');
                         setAdTitle(data.title || "");
                         setDescription(data.description || "");
                         setTags(data.tags || []);
@@ -255,6 +267,7 @@ function PostAdContent() {
                         setPostalCode(data.postal_code || "");
                         setCoords(data.latitude && data.longitude ? { lat: data.latitude, lng: data.longitude } : null);
                         setExistingImageUrls(data.images || []);
+                        setInitialImageUrls(data.images || []);
                         setImagePreviews(data.images || []);
                         setYoutubeVideo(data.youtube_video_url || "");
                         setWebsiteUrlEnabled(!!data.website_url);
@@ -428,6 +441,59 @@ function PostAdContent() {
         }
     }, [user]);
 
+    // Reactively check monetization plan whenever selection changes
+    useEffect(() => {
+        const checkMonetization = async () => {
+            if (!selectedCatId || !selectedSubCatLabel || !user) return;
+            // If already active, we don't need to check limits again (ad is already published)
+            if (listingId && initialStatus === 'active') return;
+
+            setIsCheckingLimit(true);
+            try {
+                const cat = categories.find(c => c.id === selectedCatId);
+                const subCat = cat?.subCategories?.find(s => s.label === selectedSubCatLabel);
+                const isSubCatPricing = !!subCat?.monetization_plan_id || (subCat?.free_limit !== undefined && subCat?.free_limit !== null);
+                const planId = subCat?.monetization_plan_id || cat?.monetization_plan_id;
+                const plan = monetizationPlans.find(p => p.id === planId);
+
+                const freeLimit = plan ? (plan.free_limit ?? 0) : (subCat?.free_limit ?? cat?.free_limit ?? 0);
+                const listingPrice = plan ? (plan.listing_price ?? 0) : (subCat?.listing_price ?? cat?.listing_price ?? 0);
+
+                if (freeLimit > 0 || listingPrice > 0) {
+                    const count = await getUserListingCount(user.id, {
+                        categoryId: selectedCatId,
+                        subCategoryId: isSubCatPricing ? subCat?.id : undefined
+                    });
+
+                    if (count < freeLimit) {
+                        setListingFee(0);
+                        const remaining = freeLimit - count;
+                        const freeImgLimit = plan?.free_image_limit ?? 5;
+                        setImageLimit(freeImgLimit);
+                        setMonetizationMessage(`You have <strong>${remaining} free listing${remaining !== 1 ? 's' : ''}</strong> remaining in this category. (Max ${freeImgLimit} image${freeImgLimit !== 1 ? 's' : ''})`);
+                        setMonetizationType("info");
+                    } else if (listingPrice > 0) {
+                        setListingFee(listingPrice);
+                        setImageLimit(plan?.paid_image_limit ?? 10);
+                        const isEdit = !!listingId;
+                        setMonetizationMessage(`${isEdit ? '<strong>Reminder:</strong> ' : 'You have used your <strong>' + freeLimit + ' free listings</strong> in this category. '}A fee of <strong>$${listingPrice.toFixed(2)}</strong> applies for this ad.`);
+                        setMonetizationType("warning");
+                    }
+                } else {
+                    setListingFee(0);
+                    setImageLimit(plan ? (plan.free_image_limit ?? 5) : 5);
+                    setMonetizationMessage("");
+                }
+            } catch (err) {
+                console.error("Error checking monetization:", err);
+            } finally {
+                setIsCheckingLimit(false);
+            }
+        };
+
+        checkMonetization();
+    }, [selectedCatId, selectedSubCatLabel, selectedSubItemLabel, user, categories, monetizationPlans, listingId]);
+
     const handleAddTag = () => {
         if (!tagInput.trim()) return;
 
@@ -448,7 +514,7 @@ function PostAdContent() {
             const totalImagesCount = selectedImages.length + files.length;
 
             if (totalImagesCount > imageLimit) {
-                showAlert("Image Limit Reached", `This plan allows a maximum of ${imageLimit} images. Please remove some images or upgrade.`);
+                showAlert("Image Limit Reached", `Your current plan for this category allows a maximum of ${imageLimit} image${imageLimit !== 1 ? 's' : ''}. ${listingFee > 0 ? "You are on a paid listing." : "This is a free listing."}`);
                 return;
             }
 
@@ -511,7 +577,7 @@ function PostAdContent() {
             showAlert("Notice", "Please log in to post an ad.");
             return;
         }
-        if (isBlocked) {
+        if (blockFeatures?.posting || (isBlocked && Object.keys(blockFeatures || {}).length === 0)) {
             showAlert("Account Restricted", "Your account has been blocked. You cannot post new ads. Please contact support for assistance.");
             return;
         }
@@ -606,9 +672,9 @@ function PostAdContent() {
                 // Secure First: 
                 // 1. If editing, preserve existing plan UNLESS switching to a free plan
                 // 2. If new, only set plan if it's free. Paid plans are set via webhook.
-                boost_plan: (boostPlan === 'free') ? null : (premiumPlans.find(p => p.id === boostPlan) ? boostPlan : (listingId ? initialBoostPlan : null)),
+                boost_plan: (boostPlan === 'free' || boostPlan === 'basic_listing') ? null : (premiumPlans.find(p => p.id === boostPlan) ? boostPlan : (listingId ? initialBoostPlan : null)),
                 boost_expires_at: (() => {
-                    if (boostPlan === 'free') return null;
+                    if (boostPlan === 'free' || boostPlan === 'basic_listing') return null;
                     const selectedPlan = premiumPlans.find(p => p.id === boostPlan && p.price === 0);
                     if (selectedPlan) {
                         if (selectedPlan.duration_days === -1) {
@@ -621,7 +687,12 @@ function PostAdContent() {
                     return undefined; // Don't change if not setting a new free plan
                 })(),
                 attributes: attributes,
-                status: (listingFee > 0 || (boostPlan && boostPlan !== "" && boostPlan !== initialBoostPlan)) ? 'payment_pending' : 'active'
+                listing_fee: (listingFee > 0 || initialListingFee > 0) ? (listingFee || initialListingFee) : 0,
+                status: (
+                    (listingFee > 0 || initialListingFee > 0) || 
+                    (boostPlan && boostPlan !== "basic_listing" && boostPlan !== "free" && boostPlan !== initialBoostPlan && (premiumPlans.find(p => p.id === boostPlan)?.price || 0) > 0) ||
+                    (initialStatus === 'payment_pending' && boostPlan !== "basic_listing" && boostPlan !== "free")
+                ) ? 'payment_pending' : 'active'
             };
 
             let result;
@@ -633,6 +704,29 @@ function PostAdContent() {
                     .eq('id', listingId)
                     .select()
                     .single();
+
+                // Delete orphaned images that were removed during this edit
+                if (initialImageUrls.length > 0) {
+                    const imagesToDelete = initialImageUrls.filter(url => !finalImageUrls.includes(url));
+                    if (imagesToDelete.length > 0) {
+                        const imagePaths = imagesToDelete
+                            .filter((url: string) => url.includes('supabase.co') && url.includes('/public/listings/'))
+                            .map((url: string) => {
+                                const parts = url.split('/public/listings/');
+                                return parts.length > 1 ? parts[1] : null;
+                            })
+                            .filter((path: string | null): path is string => path !== null);
+
+                        if (imagePaths.length > 0) {
+                            const { error: storageError } = await supabase.storage
+                                .from('listings')
+                                .remove(imagePaths);
+                            if (storageError) {
+                                console.error("Error deleting removed images from storage:", storageError);
+                            }
+                        }
+                    }
+                }
             } else {
                 // Insert new
                 result = await supabase
@@ -661,12 +755,16 @@ function PostAdContent() {
             } as any);
 
             // Secure First: Check if payment is needed
-            const isNewBoost = boostPlan && boostPlan !== "" && boostPlan !== initialBoostPlan;
-            const needsPayment = listingFee > 0 || (isNewBoost && premiumPlans.find(p => p.id === boostPlan)?.price! > 0);
+            const isNewBoost = boostPlan && boostPlan !== "basic_listing" && boostPlan !== "free" && boostPlan !== initialBoostPlan;
+            const needsPayment = listingFee > 0 || (isNewBoost && (premiumPlans.find(p => p.id === boostPlan)?.price || 0) > 0);
 
             if (needsPayment) {
                 console.log("Payment required, automatically preparing checkout for listing:", data.id);
                 showToast("Ad saved! Redirecting to secure payment checkout...", "info");
+
+                const purchaseType = (listingFee > 0 && isNewBoost) ? 'listing_and_boost' :
+                                     (listingFee > 0) ? 'listing_fee' :
+                                     (isNewBoost) ? 'boost' : undefined;
 
                 try {
                     const response = await fetch('/api/stripe/checkout', {
@@ -675,7 +773,8 @@ function PostAdContent() {
                         body: JSON.stringify({
                             listingId: data.id,
                             planType: isNewBoost ? boostPlan : 'basic_listing',
-                            listingFee: listingFee > 0 ? listingFee : undefined
+                            listingFee: listingFee > 0 ? listingFee : undefined,
+                            purchaseType
                         }),
                     });
 
@@ -691,11 +790,9 @@ function PostAdContent() {
                     showAlert("Notice", "Ad saved, but we couldn't start the payment process: " + paymentErr.message);
                 }
             } else {
-                // Free plan - already saved in listingData
-                showAlert("Success", listingId ? "Ad updated successfully!" : "Ad published successfully!");
+                showToast(listingId ? "Ad updated successfully!" : "Ad published successfully!", "success");
+                router.push('/my-ads');
             }
-
-            router.push("/dashboard?tab=my-ads");
         } catch (error: any) {
             console.error("Error publishing ad:", error);
             let userMessage = error.message;
@@ -733,6 +830,7 @@ function PostAdContent() {
 
                 // Find the applicable plan
                 // Subcategory plan takes precedence over category plan
+                const isSubCatPricing = !!subCat?.monetization_plan_id || (subCat?.free_limit !== undefined && subCat?.free_limit !== null);
                 const planId = subCat?.monetization_plan_id || cat?.monetization_plan_id;
                 const plan = monetizationPlans.find(p => p.id === planId);
 
@@ -744,21 +842,19 @@ function PostAdContent() {
                 if (freeLimit > 0 || listingPrice > 0) {
                     const count = await getUserListingCount(user.id, {
                         categoryId: selectedCatId,
-                        subCategoryId: subCat?.id
+                        subCategoryId: isSubCatPricing ? subCat?.id : undefined
                     });
 
-                    if (count >= freeLimit && listingPrice > 0) {
-                        setListingFee(listingPrice);
-                        setImageLimit(plan?.paid_image_limit ?? 10);
-                        showAlert(
-                            "Listing Limit Reached",
-                            `You have reached the free limit of ${freeLimit} listings for this category. To post another listing, a fee of $${listingPrice.toFixed(2)} applies.`
-                        );
-                        setPhase("details");
-                        return;
-                    } else {
+                    if (count < freeLimit) {
                         setListingFee(0);
                         setImageLimit(plan?.free_image_limit ?? 5);
+                        setPhase("details");
+                        return;
+                    } else if (listingPrice > 0) {
+                        setListingFee(listingPrice);
+                        setImageLimit(plan?.paid_image_limit ?? 10);
+                        setPhase("details");
+                        return;
                     }
                 } else {
                     // No limits set, use defaults
@@ -773,6 +869,22 @@ function PostAdContent() {
         }
 
         setPhase("details");
+    };
+
+
+    const renderMonetizationBanner = () => {
+        if (!monetizationMessage) return null;
+
+        return (
+            <div className={`${styles.monetizationBanner} ${monetizationType === 'warning' ? styles.monetizationWarning : monetizationType === 'success' ? styles.monetizationSuccess : styles.monetizationInfo}`}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flex: 1 }}>
+                    <span className={styles.monetizationIcon}>
+                        {monetizationType === 'warning' ? '⚠️' : monetizationType === 'success' ? '✅' : 'ℹ️'}
+                    </span>
+                    <p className={styles.monetizationText} dangerouslySetInnerHTML={{ __html: monetizationMessage }} />
+                </div>
+            </div>
+        );
     };
 
     const renderPhase1 = () => (
@@ -809,6 +921,7 @@ function PostAdContent() {
                                 setSelectedCatId(cat.id);
                                 setSelectedSubCatLabel("");
                                 setSelectedSubItemLabel("");
+                                setSelectedSubCatId(null);
                                 setModalLevel("subCategory");
                                 setIsModalOpen(true);
                             }}
@@ -840,6 +953,7 @@ function PostAdContent() {
                                 <>
                                     <div className={styles.modalActionItem} onClick={() => {
                                         setSelectedSubCatLabel("All in " + (currentCategory?.label || ""));
+                                        setSelectedSubCatId(null);
                                         setIsModalOpen(false);
                                     }}>
                                         <span style={{ color: '#2563eb' }}>See all in {currentCategory?.label}</span>
@@ -851,6 +965,7 @@ function PostAdContent() {
                                                 className={styles.modalItem}
                                                 onClick={() => {
                                                     setSelectedSubCatLabel(sub.label);
+                                                    setSelectedSubCatId(sub.id);
                                                     if (sub.subItems && sub.subItems.length > 0) {
                                                         setModalLevel("subItem");
                                                     } else {
@@ -1820,8 +1935,8 @@ function PostAdContent() {
 
                                             {/* Static Free Plan */}
                                             <div
-                                                className={`${styles.planCard} ${(boostPlan === 'free' || (!boostPlan && !listingId)) ? styles.selected : ''}`}
-                                                onClick={() => setBoostPlan('free')}
+                                                className={`${styles.planCard} ${(boostPlan === 'basic_listing' || (!boostPlan && !listingId)) ? styles.selected : ''}`}
+                                                onClick={() => setBoostPlan('basic_listing')}
                                                 style={{ position: 'relative' }}
                                             >
                                                 <div className={styles.planInfo}>
@@ -2053,7 +2168,12 @@ function PostAdContent() {
                 {boostPlan && (
                     <div className={styles.previewSection}>
                         <h3>Boost Plan</h3>
-                        <p>{premiumPlans.find(p => p.id === boostPlan)?.label || boostPlan}</p>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                            <p>{premiumPlans.find(p => p.id === boostPlan)?.label || boostPlan}</p>
+                            <p style={{ fontSize: '1.2rem', fontWeight: 'bold' }}>
+                                ${((boostPlan && boostPlan !== initialBoostPlan) ? (premiumPlans.find(p => p.id === boostPlan)?.price || 0) : 0).toFixed(2)}
+                            </p>
+                        </div>
                     </div>
                 )}
 
@@ -2094,6 +2214,7 @@ function PostAdContent() {
                     </h1>
                 </div>
                 <div className={styles.formContainer}>
+                    {renderMonetizationBanner()}
                     {isFetchingListing ? (
                         <div className={styles.loadingContainer} style={{ minHeight: '300px' }}>
                             <div className={styles.loader}></div>

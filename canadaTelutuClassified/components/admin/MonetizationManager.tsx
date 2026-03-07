@@ -100,14 +100,6 @@ export default function MonetizationManager() {
                                     <span className={styles.statValue}>${plan.listing_price.toFixed(2)}</span>
                                 </div>
                                 <div className={styles.statItem}>
-                                    <span className={styles.statLabel}>Pkg Size</span>
-                                    <span className={styles.statValue}>{plan.package_size} Ads</span>
-                                </div>
-                                <div className={styles.statItem}>
-                                    <span className={styles.statLabel}>Pkg Price</span>
-                                    <span className={styles.statValue}>${plan.package_price.toFixed(2)}</span>
-                                </div>
-                                <div className={styles.statItem}>
                                     <span className={styles.statLabel}>Free Img</span>
                                     <span className={styles.statValue}>{plan.free_image_limit}</span>
                                 </div>

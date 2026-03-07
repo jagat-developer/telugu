@@ -1,7 +1,7 @@
 import { createClient } from "@/lib/supabase/client";
 
 /**
- * Gets the number of active listings for a user in a specific category or subcategory
+ * Gets the number of active, inactive, or closed listings for a user in a specific category or subcategory
  */
 export async function getUserListingCount(userId: string, options: { categoryId?: string, subCategoryId?: number }) {
     const supabase = createClient();
@@ -9,7 +9,7 @@ export async function getUserListingCount(userId: string, options: { categoryId?
         .from('listings')
         .select('*', { count: 'exact', head: true })
         .eq('user_id', userId)
-        .eq('status', 'active');
+        .in('status', ['active', 'inactive', 'closed']);
 
     if (options.categoryId) {
         query = query.eq('category_id', options.categoryId);

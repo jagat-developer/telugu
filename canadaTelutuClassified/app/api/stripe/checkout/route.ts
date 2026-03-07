@@ -13,34 +13,74 @@ const supabase = createClient(
 
 export async function POST(req: Request) {
     try {
-        const { listingId, planType, listingFee } = await req.json();
+        const { listingId, planType, listingFee, purchaseType, monetizationPlanId } = await req.json();
 
-        if (!listingId) {
+        if (!listingId && purchaseType !== 'bundle') {
             return NextResponse.json({ error: 'Missing listingId' }, { status: 400 });
         }
 
-        // Get listing details to ensure it exists and get title
-        const { data: listing, error: listingError } = await supabase
-            .from('listings')
-            .select('title, user_id')
-            .eq('id', listingId)
-            .single();
+        let listing = null;
+        if (listingId) {
+            // Get listing details to ensure it exists and get title
+            const { data, error: listingError } = await supabase
+                .from('listings')
+                .select('title, user_id, listing_fee')
+                .eq('id', listingId)
+                .single();
 
-        if (listingError || !listing) {
-            console.error(`Checkout Error: Listing ${listingId} not found. Error:`, listingError);
-            return NextResponse.json({
-                error: 'Listing not found',
-                details: listingError?.message,
-                receivedId: listingId
-            }, { status: 404 });
+            if (listingError || !data) {
+                console.error(`Checkout Error: Listing ${listingId} not found. Error:`, listingError);
+                return NextResponse.json({
+                    error: 'Listing not found',
+                    details: listingError?.message,
+                    receivedId: listingId
+                }, { status: 404 });
+            }
+            listing = data;
         }
 
         const lineItems = [];
         let totalAmount = 0;
         let planDetails = null;
+        let metadata: any = {
+            listingId: listingId || 'none',
+            userId: listing?.user_id || '', // We might need to get userId from session if listingId is missing
+            purchaseType: purchaseType || 'listing_and_boost'
+        };
 
-        // 1. Handle Listing Fee if present
-        if (listingFee && listingFee > 0) {
+        // 1. Handle Bundle Purchase
+        if (purchaseType === 'bundle' && monetizationPlanId) {
+            const { data: mPlan, error: mPlanError } = await supabase
+                .from('monetization_plans')
+                .select('*')
+                .eq('id', monetizationPlanId)
+                .single();
+
+            if (mPlanError || !mPlan) {
+                return NextResponse.json({ error: 'Invalid monetization plan' }, { status: 400 });
+            }
+
+            lineItems.push({
+                price_data: {
+                    currency: 'cad',
+                    product_data: {
+                        name: `Listing Bundle: ${mPlan.name}`,
+                        description: `Bundle of ${mPlan.package_size} listings for ${mPlan.name}`,
+                    },
+                    unit_amount: Math.round(mPlan.package_price * 100),
+                },
+                quantity: 1,
+            });
+            totalAmount += mPlan.package_price;
+            metadata.monetizationPlanId = monetizationPlanId;
+            metadata.packageSize = mPlan.package_size.toString();
+            // If listingId is provided, we can auto-use one credit after purchase
+            metadata.listingId = listingId || 'none';
+        }
+
+        // 2. Handle Listing Fee if present (and NOT buying a bundle)
+        const effectiveListingFee = listingFee || listing?.listing_fee || 0;
+        if (purchaseType !== 'bundle' && effectiveListingFee > 0 && listing) {
             lineItems.push({
                 price_data: {
                     currency: 'cad',
@@ -48,15 +88,16 @@ export async function POST(req: Request) {
                         name: `Listing Fee: ${listing.title}`,
                         description: `Fee for Posting in Category/Subcategory (Limit Exceeded)`,
                     },
-                    unit_amount: Math.round(listingFee * 100),
+                    unit_amount: Math.round(effectiveListingFee * 100),
                 },
                 quantity: 1,
             });
-            totalAmount += listingFee;
+            totalAmount += effectiveListingFee;
+            metadata.listingFee = effectiveListingFee.toString();
         }
 
-        // 2. Handle Boost Plan if present and not 'basic_listing'
-        if (planType && planType !== 'basic_listing') {
+        // 3. Handle Boost Plan if present and not 'basic_listing'
+        if (planType && planType !== 'basic_listing' && listing) {
             const { data: plan, error: planError } = await supabase
                 .from('premium_plans')
                 .select('*')
@@ -80,40 +121,49 @@ export async function POST(req: Request) {
                 quantity: 1,
             });
             totalAmount += plan.price;
+            metadata.planType = planType;
+            metadata.durationDays = planDetails?.duration_days?.toString() || '0';
         }
 
         if (lineItems.length === 0) {
             return NextResponse.json({ error: 'No items to purchase' }, { status: 400 });
         }
 
+        // Ensure we have a userId
+        if (!metadata.userId) {
+            // If not from listing, try to get from user session (we should pass it or get it)
+            // For now, let's assume it's passed if listingId is missing
+            const { userId } = await (req.clone()).json();
+            metadata.userId = userId;
+        }
+
         const session = await stripe.checkout.sessions.create({
             payment_method_types: ['card'],
             line_items: lineItems,
             mode: 'payment',
-            success_url: `${process.env.NEXT_PUBLIC_SITE_URL}/my-ads?payment=success&listingId=${listingId}`,
-            cancel_url: `${process.env.NEXT_PUBLIC_SITE_URL}/my-ads?payment=cancelled`,
-            metadata: {
-                listingId,
-                planType: planType || 'none',
-                listingFee: (listingFee || 0).toString(),
-                userId: listing.user_id,
-                durationDays: planDetails?.duration_days?.toString() || '0',
-            },
+            success_url: `${process.env.NEXT_PUBLIC_SITE_URL}/my-ads?payment=success&type=${purchaseType}&session_id={CHECKOUT_SESSION_ID}`,
+            cancel_url: `${process.env.NEXT_PUBLIC_SITE_URL}/my-ads?payment=cancelled&type=${purchaseType}&id=${listingId || 'none'}`,
+            metadata: metadata,
         });
 
         // Create a pending payment record
-        await supabase.from('payments').insert({
-            listing_id: listingId,
-            user_id: listing.user_id,
+        const { error: paymentError } = await supabase.from('payments').insert({
+            listing_id: listingId || null,
+            user_id: metadata.userId,
             stripe_session_id: session.id,
             amount: totalAmount,
-            plan_type: planType === 'basic_listing' ? null : planType,
+            plan_type: purchaseType === 'bundle' ? 'bundle' : (planType === 'basic_listing' ? null : planType),
             status: 'pending',
-            metadata: {
-                listing_fee: listingFee || 0,
-                boost_plan: planType === 'basic_listing' ? null : planType
-            }
+            metadata: metadata
         });
+
+        if (paymentError) {
+            console.error('Database Error (Inserting Payment):', paymentError);
+            // We don't necessarily want to block the user if they've already started checkout,
+            // but for reliability we should at least log it.
+            // If the insert fails, the webhook might have trouble, but it can still work 
+            // from the Stripe metadata alone.
+        }
 
         return NextResponse.json({ url: session.url });
     } catch (err: any) {

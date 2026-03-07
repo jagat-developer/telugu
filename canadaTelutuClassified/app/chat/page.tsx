@@ -10,7 +10,7 @@ import VerificationBadge from "@/components/VerificationBadge";
 
 function ChatContent() {
     const supabase = createClient();
-    const { listings, sendMessage, user } = useAppContext();
+    const { listings, sendMessage, user, blockFeatures } = useAppContext();
     const searchParams = useSearchParams();
     const router = useRouter();
     const listingId = searchParams.get("id");
@@ -160,6 +160,10 @@ function ChatContent() {
     const fileInputRef = useRef<HTMLInputElement>(null);
 
     const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
+        if (blockFeatures?.chat) {
+            alert("Account Restricted: You are blocked from sending messages.");
+            return;
+        }
         const file = e.target.files?.[0];
         if (!file || !room?.id || !user) return;
 
@@ -235,6 +239,10 @@ function ChatContent() {
 
     const handleSend = async (e: React.FormEvent) => {
         e.preventDefault();
+        if (blockFeatures?.chat) {
+            alert("Account Restricted: You are blocked from sending messages.");
+            return;
+        }
         if (inputValue.trim() && room?.id && user) {
             const content = inputValue.trim();
             setInputValue("");
@@ -436,13 +444,14 @@ function ChatContent() {
                             <input
                                 type="text"
                                 className={styles.input}
-                                placeholder="Type your message here..."
+                                placeholder={blockFeatures?.chat ? "You are blocked from sending messages" : "Type your message here..."}
                                 value={inputValue}
                                 onChange={(e) => setInputValue(e.target.value)}
+                                disabled={blockFeatures?.chat}
                                 autoFocus
                             />
                         </div>
-                        <button type="submit" className={styles.sendBtn} disabled={!inputValue.trim() && !uploading}>
+                        <button type="submit" className={styles.sendBtn} disabled={(!inputValue.trim() && !uploading) || blockFeatures?.chat}>
                             {uploading ? (
                                 <div className="spinner-small"></div>
                             ) : (

@@ -120,6 +120,7 @@ CREATE TABLE IF NOT EXISTS public.profiles (
   avatar_url text,
   auth_provider text,
   last_login_at timestamptz,
+  block_features jsonb default '{}'::jsonb,
   updated_at timestamptz DEFAULT now(),
   created_at timestamptz DEFAULT now()
 );

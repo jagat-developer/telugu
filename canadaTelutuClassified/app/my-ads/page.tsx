@@ -10,7 +10,9 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, Suspense } from "react";
 
 import { useState } from "react";
-import { FaArrowTrendUp } from "react-icons/fa6";
+import { FaArrowTrendUp, FaTrashCan, FaPause, FaCheck, FaPen, FaClock } from "react-icons/fa6";
+import { IoClose } from "react-icons/io5";
+import { HiDotsVertical } from "react-icons/hi";
 
 export default function MyAdsPage() {
     return (
@@ -21,13 +23,15 @@ export default function MyAdsPage() {
 }
 
 function MyAdsContent() {
-    const { user, isLoadingUser, showAlert, showConfirm, toggleListingStatus, deleteListing, premiumPlans } = useAppContext();
+    const { user, isLoadingUser, showAlert, showConfirm, toggleListingStatus, deleteListing, updateListingStatus, showToast, premiumPlans } = useAppContext();
     const router = useRouter();
     const searchParams = useSearchParams();
     const paymentStatus = searchParams.get("payment");
     const [selectedListing, setSelectedListing] = useState<any>(null);
-    const [loading, setLoading] = useState(false);
+    const [loadingId, setLoadingId] = useState<string | null>(null);
     const [selectedPlan, setSelectedPlan] = useState<string>('');
+    const [listingToAction, setListingToAction] = useState<any>(null);
+    const [showDeleteModal, setShowDeleteModal] = useState(false);
     const [myListings, setMyListings] = useState<any[]>([]);
     const [isLoadingListings, setIsLoadingListings] = useState(true);
 
@@ -88,21 +92,56 @@ function MyAdsContent() {
     // Handle payment return
     useEffect(() => {
         if (paymentStatus === "success") {
-            showAlert("Payment Successful!", "Your ad boost has been activated. It may take a few moments to appear in search results.");
+            const type = searchParams.get("type");
+            const sessionId = searchParams.get("session_id");
+
+            if (type === 'listing_fee') {
+                showAlert("Payment Successful!", "Your listing fee has been paid and your ad is now active.");
+            } else if (type === 'bundle') {
+                showAlert("Payment Successful!", "Your listing bundle has been purchased successfully.");
+            } else if (type === 'listing_and_boost') {
+                showAlert("Payment Successful!", "Your listing fee has been paid and your ad boost has been activated.");
+            } else {
+                showAlert("Payment Successful!", "Your ad boost has been activated. It may take a few moments to appear in search results.");
+            }
+
+            // PROACTIVE Fallback: If webhook is slow or failing, verify manually
+            if (sessionId) {
+                fetch('/api/stripe/verify-session', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ sessionId })
+                })
+                .then(res => res.json())
+                .then(data => {
+                    console.log("Session verification result:", data);
+                    fetchMyListings(); // Refresh immediately after verification
+                })
+                .catch(err => console.error("Verification error:", err));
+            }
+
             fetchMyListings();
+            // Re-fetch after a short delay to ensure webhook has processed (as absolute fallback)
+            setTimeout(() => fetchMyListings(), 2000);
+            setTimeout(() => fetchMyListings(), 5000);
             // Clear the param
             router.replace("/my-ads");
         } else if (paymentStatus === "cancelled") {
-            showAlert("Notice", "Payment was cancelled. Your ad is still active but was not boosted.");
+            const type = searchParams.get("type");
+            if (type === 'listing_fee' || type === 'listing_and_boost') {
+                showAlert("Notice", "Payment was cancelled. Your ad has been saved as a draft (Pending Payment) and is not yet public.");
+            } else {
+                showAlert("Notice", "Payment was cancelled. Your ad is still active but was not boosted.");
+            }
             router.replace("/my-ads");
         }
-    }, [paymentStatus, showAlert, router]);
+    }, [paymentStatus, searchParams, showAlert, router]);
 
     const refreshListings = fetchMyListings; // Override context refresh logic locally
 
     const handleBoost = async () => {
         if (!selectedListing) return;
-        setLoading(true);
+        setLoadingId(selectedListing.id);
         try {
             const res = await fetch('/api/stripe/checkout', {
                 method: 'POST',
@@ -122,7 +161,7 @@ function MyAdsContent() {
             console.error(err);
             alert('Failed to initiate payment');
         } finally {
-            setLoading(false);
+            setLoadingId(null);
         }
     };
 
@@ -151,11 +190,15 @@ function MyAdsContent() {
                         <div key={listing.id} className={styles.cardWrapper}>
                             <div className={styles.imageContainer}>
                                 <ListingCard {...listing} href={`/my-ads/${listing.id}`} />
-                                {listing.boost_expires_at && new Date(listing.boost_expires_at) > new Date() && listing.boost_plan && (
+                                {listing.status === 'payment_pending' ? (
+                                    <div className={styles.pendingBadge}>
+                                        <FaClock className="text-sm" /> Pending Payment
+                                    </div>
+                                ) : (listing.boost_expires_at && new Date(listing.boost_expires_at) > new Date() && listing.boost_plan && (
                                     <div className={styles.boostBadge}>
                                         <FaArrowTrendUp /> Boost Active
                                     </div>
-                                )}
+                                ))}
                             </div>
                             <div className={styles.statsRow}>
                                 <div className={styles.statItem}>
@@ -173,14 +216,57 @@ function MyAdsContent() {
                             </div>
                             <div className={styles.actions}>
                                 <div className={styles.statusToggle}>
-                                    <span className={styles.toggleLabel}>
-                                        {listing.status === 'blocked' ? 'Blocked by Admin' :
-                                            listing.status === 'active' ? 'Active' : 'Inactive'}
-                                    </span>
+                                    {listing.status !== 'payment_pending' && (
+                                        <span className={styles.toggleLabel}>
+                                            {listing.status === 'blocked' ? 'Blocked by Admin' :
+                                                listing.status === 'active' ? 'Active' : 
+                                                listing.status === 'sold' ? 'Sold' : 'Inactive'}
+                                        </span>
+                                    )}
+                                    
                                     {listing.status === 'blocked' ? (
                                         <div className="px-2 py-1 bg-red-100 text-red-700 text-xs rounded-full font-medium">
                                             Contact Support
                                         </div>
+                                    ) : listing.status === 'payment_pending' ? (
+                                        <button 
+                                            className={styles.premiumPayBtn}
+                                            onClick={async () => {
+                                                setLoadingId(listing.id);
+                                                try {
+                                                    const res = await fetch('/api/stripe/checkout', {
+                                                        method: 'POST',
+                                                        headers: { 'Content-Type': 'application/json' },
+                                                        body: JSON.stringify({
+                                                            listingId: listing.id,
+                                                            planType: listing.boost_plan || undefined,
+                                                            purchaseType: (listing.boost_plan && listing.boost_plan !== 'free') ? 'listing_and_boost' : 'listing_fee'
+                                                        })
+                                                    });
+                                                    const data = await res.json();
+                                                    if (data.url) {
+                                                        window.location.href = data.url;
+                                                    } else {
+                                                        showAlert('Error', data.error || 'Failed to create checkout session');
+                                                    }
+                                                } catch (err) {
+                                                    console.error(err);
+                                                    showAlert('Error', 'Failed to initiate payment');
+                                                } finally {
+                                                    setLoadingId(null);
+                                                }
+                                            }}
+                                            disabled={loadingId === listing.id}
+                                        >
+                                            {loadingId === listing.id ? (
+                                                <div className={styles.loader} />
+                                            ) : (
+                                                <>
+                                                    <FaClock className="text-xl" />
+                                                    COMPLETE PAYMENT
+                                                </>
+                                            )}
+                                        </button>
                                     ) : (
                                         <button
                                             className={listing.status === 'active' ? styles.toggleOn : styles.toggleOff}
@@ -212,8 +298,15 @@ function MyAdsContent() {
                                         </button>
                                     )}
                                 </div>
-                                <Link href={`/post-ad?id=${listing.id}`} className={styles.editBtn}>Edit</Link>
-                                {(!(listing.boost_expires_at && new Date(listing.boost_expires_at) > new Date()) || !listing.boost_plan) && listing.status !== 'blocked' && (
+                                <button className={styles.moreBtn} onClick={(e) => {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                    setListingToAction(listing);
+                                    setShowDeleteModal(true);
+                                }}>
+                                    <HiDotsVertical />
+                                </button>
+                                {(!(listing.boost_expires_at && new Date(listing.boost_expires_at) > new Date()) || !listing.boost_plan) && listing.status !== 'blocked' && listing.status !== 'payment_pending' && (
                                     <button
                                         className={styles.boostBtn}
                                         onClick={() => setSelectedListing(listing)}
@@ -221,22 +314,6 @@ function MyAdsContent() {
                                         <FaArrowTrendUp /> Boost
                                     </button>
                                 )}
-                                <button className={styles.deleteBtn} onClick={(e) => {
-                                    e.preventDefault();
-                                    e.stopPropagation();
-                                    showConfirm(
-                                        "Delete Listing",
-                                        "Are you sure you want to delete this listing? This action cannot be undone.",
-                                        async () => {
-                                            try {
-                                                await deleteListing(listing.id);
-                                                fetchMyListings();
-                                            } catch (err) {
-                                                showAlert("Error", "Failed to delete listing. Please try again.");
-                                            }
-                                        }
-                                    );
-                                }}>Delete</button>
                             </div>
                         </div>
                     ))}
@@ -287,11 +364,120 @@ function MyAdsContent() {
                             <button
                                 className={styles.checkoutBtn}
                                 onClick={handleBoost}
-                                disabled={loading}
+                                disabled={!!loadingId}
                             >
-                                {loading ? 'Redirecting...' : 'Continue to Payment'}
+                                {loadingId ? 'Redirecting...' : 'Continue to Payment'}
                             </button>
                         </div>
+                    </div>
+                </div>
+            )}
+
+            {showDeleteModal && listingToAction && (
+                <div className={styles.modalOverlay} onClick={() => setShowDeleteModal(false)}>
+                    <div className={`${styles.modal} ${styles.deleteModal}`} onClick={e => e.stopPropagation()}>
+                        <div className="flex justify-between items-start mb-2">
+                            <div>
+                                <h2 className="mb-1 text-2xl font-bold">Manage Listing</h2>
+                                <p className="text-gray-500 text-sm">What would you like to do with "{listingToAction.title}"?</p>
+                            </div>
+                            <button onClick={() => setShowDeleteModal(false)} className="text-gray-400 hover:text-gray-600 transition-colors">
+                                <IoClose size={24} />
+                            </button>
+                        </div>
+
+                        <div className={styles.optionList}>
+                            <button className={styles.optionBtn} onClick={() => {
+                                router.push(`/post-ad?edit=${listingToAction.id}`);
+                            }}>
+                                <div className={`${styles.optionIcon} ${styles.editIcon}`}>
+                                    <FaPen />
+                                </div>
+                                <div className={styles.optionText}>
+                                    <h4>Edit Listing</h4>
+                                    <p>Update photos, price, or description of your ad.</p>
+                                </div>
+                            </button>
+
+                            <button 
+                                className={styles.optionBtn} 
+                                disabled={listingToAction?.status === 'payment_pending'}
+                                style={listingToAction?.status === 'payment_pending' ? { opacity: 0.5, cursor: 'not-allowed' } : {}}
+                                onClick={async () => {
+                                if (listingToAction?.status === 'payment_pending') return;
+                                try {
+                                    await updateListingStatus(listingToAction.id, 'sold');
+                                    fetchMyListings();
+                                    setShowDeleteModal(false);
+                                    showToast("Listing marked as sold!", "success");
+                                } catch (err) {
+                                    showAlert("Error", "Failed to update listing status.");
+                                }
+                            }}>
+                                <div className={`${styles.optionIcon} ${styles.soldIcon}`}>
+                                    <FaCheck />
+                                </div>
+                                <div className={styles.optionText}>
+                                    <h4>Mark as Sold</h4>
+                                    <p>Safe to keep your performance data while hiding it from buyers.</p>
+                                    {listingToAction?.status === 'payment_pending' && <p className="text-red-500 text-xs mt-1">Payment pending. Cannot mark as sold.</p>}
+                                </div>
+                            </button>
+
+                            <button 
+                                className={styles.optionBtn} 
+                                disabled={listingToAction?.status === 'payment_pending'}
+                                style={listingToAction?.status === 'payment_pending' ? { opacity: 0.5, cursor: 'not-allowed' } : {}}
+                                onClick={async () => {
+                                if (listingToAction?.status === 'payment_pending') return;
+                                try {
+                                    await updateListingStatus(listingToAction.id, 'inactive');
+                                    fetchMyListings();
+                                    setShowDeleteModal(false);
+                                    showToast("Listing paused successfully", "success");
+                                } catch (err) {
+                                    showAlert("Error", "Failed to pause listing.");
+                                }
+                            }}>
+                                <div className={`${styles.optionIcon} ${styles.pauseIcon}`}>
+                                    <FaPause />
+                                </div>
+                                <div className={styles.optionText}>
+                                    <h4>Pause Listing</h4>
+                                    <p>Temporarily hide your ad if the item is not currently available.</p>
+                                    {listingToAction?.status === 'payment_pending' && <p className="text-red-500 text-xs mt-1">Payment pending. Cannot pause listing.</p>}
+                                </div>
+                            </button>
+
+                            <button className={styles.optionBtn} onClick={() => {
+                                setShowDeleteModal(false);
+                                showConfirm(
+                                    "Delete Permanently",
+                                    "Are you sure? This will permanently delete the ad and all its performance stats. This cannot be undone.",
+                                    async () => {
+                                        try {
+                                            await deleteListing(listingToAction.id);
+                                            fetchMyListings();
+                                            showToast("Listing deleted permanently", "info");
+                                        } catch (err) {
+                                            showAlert("Error", "Failed to delete listing.");
+                                        }
+                                    }
+                                );
+                            }}>
+                                <div className={`${styles.optionIcon} ${styles.deleteIcon}`}>
+                                    <FaTrashCan />
+                                </div>
+                                <div className={styles.optionText}>
+                                    <h4 className="text-red-600">Delete Permanently</h4>
+                                    <p>Completely remove the ad and all its data from the system.</p>
+                                </div>
+                            </button>
+                        </div>
+
+                        <button className={styles.closeModalBtn} onClick={() => setShowDeleteModal(false)}>
+                            Cancel
+                        </button>
                     </div>
                 </div>
             )}

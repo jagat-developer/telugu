@@ -37,6 +37,30 @@ export async function performUserCleanup(userId: string) {
         // 4. Delete Favorites
         await supabase.from('favorites').delete().eq('user_id', userId);
 
+        // 4.5. Delete Storage Files (Avatars and Listings)
+        const bucketsToClean = ['avatars', 'listings'];
+        for (const bucket of bucketsToClean) {
+            try {
+                const { data: files, error: listError } = await supabase.storage.from(bucket).list(userId);
+                
+                if (!listError && files && files.length > 0) {
+                    // Filter out the 'emptyFolderPlaceholder' object which might be returned
+                    const filePaths = files
+                        .filter(f => f.name !== '.emptyFolderPlaceholder')
+                        .map(f => `${userId}/${f.name}`);
+                        
+                    if (filePaths.length > 0) {
+                        const { error: removeError } = await supabase.storage.from(bucket).remove(filePaths);
+                        if (removeError) {
+                            console.warn(`[Cleanup] Failed to remove some files from ${bucket} for ${userId}:`, removeError.message);
+                        }
+                    }
+                }
+            } catch (storageErr: any) {
+                console.warn(`[Cleanup] Storage cleanup error for ${bucket} - ${userId}:`, storageErr.message);
+            }
+        }
+
         // 5. Delete Listings
         await supabase.from('listings').delete().eq('user_id', userId);
 

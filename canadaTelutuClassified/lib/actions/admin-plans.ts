@@ -8,8 +8,6 @@ export interface MonetizationPlan {
     name: string;
     free_limit: number;
     listing_price: number;
-    package_size: number;
-    package_price: number;
     free_image_limit: number;
     paid_image_limit: number;
     created_at?: string;
@@ -55,8 +53,6 @@ export async function createOrUpdatePlan(plan: Partial<MonetizationPlan>, catego
                 name: plan.name,
                 free_limit: plan.free_limit,
                 listing_price: plan.listing_price,
-                package_size: plan.package_size,
-                package_price: plan.package_price,
                 free_image_limit: plan.free_image_limit,
                 paid_image_limit: plan.paid_image_limit
             })
@@ -69,8 +65,6 @@ export async function createOrUpdatePlan(plan: Partial<MonetizationPlan>, catego
                 name: plan.name,
                 free_limit: plan.free_limit,
                 listing_price: plan.listing_price,
-                package_size: plan.package_size,
-                package_price: plan.package_price,
                 free_image_limit: plan.free_image_limit,
                 paid_image_limit: plan.paid_image_limit
             })

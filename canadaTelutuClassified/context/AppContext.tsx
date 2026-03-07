@@ -38,12 +38,17 @@ export interface MonetizationPlan {
     name: string;
     free_limit: number | null;
     listing_price: number | null;
-    package_size: number | null;
-    package_price: number | null;
     free_image_limit: number | null;
     paid_image_limit: number | null;
     created_at?: string | null;
 }
+
+export interface BlockFeatures {
+    login?: boolean;
+    posting?: boolean;
+    chat?: boolean;
+}
+
 
 interface AppContextType {
     user: User | null;
@@ -81,7 +86,9 @@ interface AppContextType {
     unreadCount: number;
     isAdmin: boolean;
     isBlocked: boolean;
+    blockFeatures?: BlockFeatures;
     toggleVerification: (userId: string, currentStatus: boolean) => Promise<void>;
+    updateListingStatus: (id: string, newStatus: string) => Promise<void>;
 }
 
 export interface SiteSettings {
@@ -117,6 +124,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     const [unreadCount, setUnreadCount] = useState(0);
     const [isAdmin, setIsAdmin] = useState(false);
     const [isBlocked, setIsBlocked] = useState(false);
+    const [blockFeatures, setBlockFeatures] = useState<BlockFeatures | undefined>(undefined);
 
     const [dialog, setDialog] = useState<DialogState>({
         isOpen: false,
@@ -177,11 +185,24 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         const checkAdmin = async (uid: string) => {
             const { data } = await supabase
                 .from('profiles')
-                .select('is_admin, is_blocked')
+                .select('is_admin, is_blocked, block_features')
                 .eq('id', uid)
                 .single();
+            
+            const blockedFeats = data?.block_features as BlockFeatures | undefined;
+            if (blockedFeats?.login) {
+                // If the user's login is blocked, sign them out immediately
+                await supabase.auth.signOut();
+                setIsAdmin(false);
+                setIsBlocked(true);
+                setBlockFeatures(blockedFeats);
+                alert("Account Restricted: Your account has been blocked from logging in. Please contact support.");
+                return;
+            }
+
             setIsAdmin(!!data?.is_admin);
             setIsBlocked(!!data?.is_blocked);
+            setBlockFeatures(blockedFeats);
         };
 
         supabase.auth.getSession().then(({ data: { session } }) => {
@@ -201,11 +222,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             } else {
                 setIsAdmin(false);
                 setIsBlocked(false);
+                setBlockFeatures(undefined);
             }
         });
 
         return () => subscription.unsubscribe();
     }, []);
+
 
     const toggleVerification = async (userId: string, currentStatus: boolean) => {
         if (!isAdmin) return;
@@ -531,8 +554,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         }
     };
 
-    const toggleListingStatus = async (id: string, currentStatus: string) => {
-        const newStatus = currentStatus === 'active' ? 'inactive' : 'active';
+    const updateListingStatus = async (id: string, newStatus: string) => {
         try {
             const { error } = await supabase
                 .from('listings')
@@ -542,9 +564,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             if (error) throw error;
             await fetchListings();
         } catch (err) {
-            console.error("Error toggling listing status:", err);
+            console.error("Error updating listing status:", err);
             throw err;
         }
+    };
+
+    const toggleListingStatus = async (id: string, currentStatus: string) => {
+        const newStatus = currentStatus === 'active' ? 'inactive' : 'active';
+        await updateListingStatus(id, newStatus);
     };
 
     const trackImpression = async (ids: string[]) => {
@@ -610,7 +637,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             unreadCount,
             isAdmin,
             isBlocked,
+            blockFeatures,
             toggleVerification,
+            updateListingStatus,
             siteSettings
         }}>
             {children}

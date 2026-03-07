@@ -20,6 +20,7 @@ interface User {
     is_admin?: boolean;
     created_at: string;
     last_sign_in_at: string | null;
+    block_features: any;
 }
 
 interface UsersTableProps {
@@ -167,7 +168,12 @@ export default function UsersTable({ initialUsers, currentFilterStatus, currentF
                                         </div>
                                     </td>
                                     <td style={{ textAlign: 'right' }}>
-                                        <UserActions userId={user.id} isBlocked={user.is_blocked} userName={user.full_name || "User"} />
+                                        <UserActions 
+                                            userId={user.id} 
+                                            isBlocked={user.is_blocked} 
+                                            userName={user.full_name || "User"} 
+                                            blockFeatures={user.block_features}
+                                        />
                                     </td>
                                 </tr>
                             ))

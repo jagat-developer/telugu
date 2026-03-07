@@ -57,6 +57,19 @@
     font-weight: 700;
     color: #1a1a1a;
     margin-bottom: 4px;
+    display: flex;
+    align-items: center;
+}
+
+.blockedBadge {
+    display: inline-block;
+    background: #fee2e2;
+    color: #ef4444;
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    margin-left: 16px;
 }
 
 .headerInfo p {

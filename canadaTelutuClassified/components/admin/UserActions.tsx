@@ -8,9 +8,11 @@ import { createClient } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
 import { useAppContext } from "@/context/AppContext";
 import { deleteUser } from "@/app/(admin)/admin/users/actions";
+import BlockUserModal from "./BlockUserModal";
 
-export default function UserActions({ userId, isBlocked, userName }: { userId: string, isBlocked: boolean, userName: string }) {
+export default function UserActions({ userId, isBlocked, userName, blockFeatures }: { userId: string, isBlocked: boolean, userName: string, blockFeatures?: any }) {
     const [isOpen, setIsOpen] = useState(false);
+    const [isBlockModalOpen, setIsBlockModalOpen] = useState(false);
     const [isLoading, setIsLoading] = useState(false);
     const dropdownRef = useRef<HTMLDivElement>(null);
     const supabase = createClient();
@@ -27,26 +29,9 @@ export default function UserActions({ userId, isBlocked, userName }: { userId: s
         return () => document.removeEventListener("mousedown", handleClickOutside);
     }, []);
 
-    const toggleBlockStatus = async () => {
-        if (!confirm(`Are you sure you want to ${isBlocked ? 'unblock' : 'block'} ${userName}?`)) return;
-
-        setIsLoading(true);
-        try {
-            const { error } = await supabase
-                .from('profiles')
-                .update({ is_blocked: !isBlocked })
-                .eq('id', userId);
-
-            if (error) throw error;
-
-            router.refresh();
-            setIsOpen(false);
-        } catch (error) {
-            console.error("Error toggling block status:", error);
-            alert("Failed to update user status");
-        } finally {
-            setIsLoading(false);
-        }
+    const handleOpenBlockModal = () => {
+        setIsOpen(false);
+        setIsBlockModalOpen(true);
     };
 
     const handleDeleteUser = () => {
@@ -110,18 +95,18 @@ export default function UserActions({ userId, isBlocked, userName }: { userId: s
                     <div className={styles.separator} />
                     <button
                         className={`${styles.item} ${isBlocked ? styles.success : styles.danger}`}
-                        onClick={toggleBlockStatus}
+                        onClick={handleOpenBlockModal}
                         disabled={isLoading}
                     >
                         {isBlocked ? (
                             <>
                                 <FaCheck className={styles.icon} />
-                                Unblock User
+                                Manage Restrictions
                             </>
                         ) : (
                             <>
                                 <FaBan className={styles.icon} />
-                                Block User
+                                Manage Restrictions
                             </>
                         )}
                     </button>
@@ -134,6 +119,16 @@ export default function UserActions({ userId, isBlocked, userName }: { userId: s
                         Delete User
                     </button>
                 </div>
+            )}
+
+            {isBlockModalOpen && (
+                <BlockUserModal 
+                    userId={userId}
+                    userName={userName}
+                    initialBlocked={isBlocked}
+                    initialFeatures={blockFeatures}
+                    onClose={() => setIsBlockModalOpen(false)}
+                />
             )}
         </div>
     );

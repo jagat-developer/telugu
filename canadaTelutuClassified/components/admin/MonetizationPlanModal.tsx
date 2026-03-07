@@ -16,8 +16,6 @@ export default function MonetizationPlanModal({ plan, onClose, onSuccess }: Prop
     const [name, setName] = useState(plan?.name || "");
     const [freeLimit, setFreeLimit] = useState(plan?.free_limit || 0);
     const [listingPrice, setListingPrice] = useState(plan?.listing_price || 0);
-    const [packageSize, setPackageSize] = useState(plan?.package_size || 0);
-    const [packagePrice, setPackagePrice] = useState(plan?.package_price || 0);
     const [freeImageLimit, setFreeImageLimit] = useState(plan?.free_image_limit || 5);
     const [paidImageLimit, setPaidImageLimit] = useState(plan?.paid_image_limit || 10);
 
@@ -106,8 +104,6 @@ export default function MonetizationPlanModal({ plan, onClose, onSuccess }: Prop
                     name,
                     free_limit: freeLimit,
                     listing_price: listingPrice,
-                    package_size: packageSize,
-                    package_price: packagePrice,
                     free_image_limit: freeImageLimit,
                     paid_image_limit: paidImageLimit
                 },
@@ -163,27 +159,6 @@ export default function MonetizationPlanModal({ plan, onClose, onSuccess }: Prop
                                     className={styles.input}
                                     value={listingPrice}
                                     onChange={e => setListingPrice(parseFloat(e.target.value) || 0)}
-                                    min="0"
-                                />
-                            </div>
-                            <div className={styles.formGroup}>
-                                <label className={styles.label}>Package Size (Ads)</label>
-                                <input
-                                    type="number"
-                                    className={styles.input}
-                                    value={packageSize}
-                                    onChange={e => setPackageSize(parseInt(e.target.value) || 0)}
-                                    min="0"
-                                />
-                            </div>
-                            <div className={styles.formGroup}>
-                                <label className={styles.label}>Package Price ($)</label>
-                                <input
-                                    type="number"
-                                    step="0.01"
-                                    className={styles.input}
-                                    value={packagePrice}
-                                    onChange={e => setPackagePrice(parseFloat(e.target.value) || 0)}
                                     min="0"
                                 />
                             </div>

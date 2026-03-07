@@ -468,6 +468,132 @@ export type Database = {
         }
         Relationships: []
       }
+      listing_ledger: {
+        Row: {
+          amount_paid: number | null
+          category_id: string | null
+          consumption_type: string
+          created_at: string | null
+          credits_used: number | null
+          description: string | null
+          id: string
+          listing_id: string | null
+          sub_category_id: number | null
+          user_id: string
+        }
+        Insert: {
+          amount_paid?: number | null
+          category_id?: string | null
+          consumption_type: string
+          created_at?: string | null
+          credits_used?: number | null
+          description?: string | null
+          id?: string
+          listing_id?: string | null
+          sub_category_id?: number | null
+          user_id: string
+        }
+        Update: {
+          amount_paid?: number | null
+          category_id?: string | null
+          consumption_type?: string
+          created_at?: string | null
+          credits_used?: number | null
+          description?: string | null
+          id?: string
+          listing_id?: string | null
+          sub_category_id?: number | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "listing_ledger_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "categories"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "listing_ledger_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "listings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "listing_ledger_sub_category_id_fkey"
+            columns: ["sub_category_id"]
+            isOneToOne: false
+            referencedRelation: "sub_categories"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "listing_ledger_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      user_credits: {
+        Row: {
+          category_id: string | null
+          created_at: string | null
+          expires_at: string | null
+          id: string
+          remaining_credits: number
+          sub_category_id: number | null
+          total_purchased: number
+          updated_at: string | null
+          user_id: string
+        }
+        Insert: {
+          category_id?: string | null
+          created_at?: string | null
+          expires_at?: string | null
+          id?: string
+          remaining_credits?: number
+          sub_category_id?: number | null
+          total_purchased?: number
+          updated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          category_id?: string | null
+          created_at?: string | null
+          expires_at?: string | null
+          id?: string
+          remaining_credits?: number
+          sub_category_id?: number | null
+          total_purchased?: number
+          updated_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_credits_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "categories"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "user_credits_sub_category_id_fkey"
+            columns: ["sub_category_id"]
+            isOneToOne: false
+            referencedRelation: "sub_categories"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "user_credits_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       payments: {
         Row: {
           amount: number
@@ -565,6 +691,7 @@ export type Database = {
           id: string
           is_admin: boolean | null
           is_blocked: boolean | null
+          block_features: Json | null
           is_verified: boolean | null
           last_login_at: string | null
           phone: string | null
@@ -579,6 +706,7 @@ export type Database = {
           id: string
           is_admin?: boolean | null
           is_blocked?: boolean | null
+          block_features?: Json | null
           is_verified?: boolean | null
           last_login_at?: string | null
           phone?: string | null
@@ -593,6 +721,7 @@ export type Database = {
           id?: string
           is_admin?: boolean | null
           is_blocked?: boolean | null
+          block_features?: Json | null
           is_verified?: boolean | null
           last_login_at?: string | null
           phone?: string | null
@@ -748,6 +877,15 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      check_and_consume_listing_slot: {
+        Args: {
+          p_user_id: string
+          p_category_id: string
+          p_sub_category_id: number | null
+          p_listing_id: string
+        }
+        Returns: Json
+      }
       increment_chats: { Args: { listing_id: string }; Returns: undefined }
       increment_impressions: {
         Args: { listing_ids: string[] }
@@ -769,6 +907,7 @@ export type Database = {
           full_name: string
           id: string
           is_blocked: boolean
+          block_features: Json | null
           is_paid: boolean
           last_sign_in_at: string
           phone: string

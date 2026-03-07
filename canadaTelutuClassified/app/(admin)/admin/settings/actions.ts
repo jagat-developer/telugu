@@ -42,7 +42,8 @@ export async function updateSettings(data: Partial<SiteSettings>) {
     // Ensure we are updating ID 1
     const { error } = await supabase
         .from('site_settings')
-        .upsert({ ...data, id: 1, updated_at: new Date().toISOString() });
+        .update({ ...data, updated_at: new Date().toISOString() })
+        .eq('id', 1);
 
     if (error) {
         console.error("Error updating settings:", error);

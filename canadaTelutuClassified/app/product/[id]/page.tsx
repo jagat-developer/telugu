@@ -13,7 +13,7 @@ import VerificationBadge from "@/components/VerificationBadge";
 export default function ProductDetail() {
     const params = useParams();
     const router = useRouter();
-    const { listings, user, trackView, refreshListings, favorites, toggleFavorite, isAdmin } = useAppContext();
+    const { listings, user, blockFeatures, trackView, refreshListings, favorites, toggleFavorite, isAdmin } = useAppContext();
     const [showPhone, setShowPhone] = useState(false);
     const viewTrackedRef = useRef(false);
     const [selectedImage, setSelectedImage] = useState<string | null>(null);
@@ -60,6 +60,17 @@ export default function ProductDetail() {
         e.preventDefault();
 
         if (!product) return;
+
+        if (blockFeatures?.chat) {
+            setDialogState({
+                isOpen: true,
+                title: "Account Restricted",
+                message: "You are blocked from sending messages.",
+                type: 'alert',
+                onConfirm: () => setDialogState(prev => ({ ...prev, isOpen: false }))
+            });
+            return;
+        }
 
         if (!user) {
             setDialogState({

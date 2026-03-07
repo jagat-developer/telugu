@@ -12,7 +12,7 @@ import { deleteMyAccount } from "./actions";
 
 export default function ProfilePage() {
     const supabase = createClient();
-    const { user, showAlert, showConfirm, showToast, signOut } = useAppContext();
+    const { user, showAlert, showConfirm, showToast, signOut, isBlocked } = useAppContext();
     const router = useRouter();
     const [editMode, setEditMode] = useState(false);
     const [loading, setLoading] = useState(false);
@@ -173,7 +173,12 @@ export default function ProfilePage() {
                     </button>
                 </div>
                 <div className={styles.headerInfo}>
-                    <h1>{name || user.email || "User"}</h1>
+                    <h1>
+                        {name || user.email || "User"}
+                        {isBlocked && (
+                            <span className={styles.blockedBadge}>Blocked by Admin</span>
+                        )}
+                    </h1>
                     <p>Member since {new Date(user.created_at).toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}</p>
                 </div>
             </div>
