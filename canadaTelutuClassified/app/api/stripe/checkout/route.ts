@@ -15,6 +15,12 @@ export async function POST(req: Request) {
     try {
         const { listingId, planType, listingFee, purchaseType, monetizationPlanId } = await req.json();
 
+        // Check global monetization flag
+        const { data: siteSettings } = await supabase.from('site_settings').select('is_pricing_enabled').single();
+        if (siteSettings && siteSettings.is_pricing_enabled === false) {
+            return NextResponse.json({ error: 'Global monetization is currently disabled. All listings are free.' }, { status: 400 });
+        }
+
         if (!listingId && purchaseType !== 'bundle') {
             return NextResponse.json({ error: 'Missing listingId' }, { status: 400 });
         }

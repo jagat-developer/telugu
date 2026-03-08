@@ -1,9 +1,7 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { cookies } from "next/headers";
-import AdminSidebar from "@/components/admin/AdminSidebar";
-import styles from "./admin.module.css";
-import { getProfile, checkHasAdminAccess, checkIsAdmin } from "@/lib/db/profile";
+import { checkHasAdminAccess, checkIsAdmin } from "@/lib/db/profile";
+import AdminLayoutClient from "@/components/admin/AdminLayoutClient";
 
 export default async function AdminLayout({
     children,
@@ -43,11 +41,8 @@ export default async function AdminLayout({
     const permissions = teamData?.permissions || (isAdmin ? ['*'] : []);
 
     return (
-        <div className={styles.container}>
-            <AdminSidebar isAdmin={isAdmin} permissions={permissions} />
-            <main className={styles.main}>
-                {children}
-            </main>
-        </div>
+        <AdminLayoutClient isAdmin={isAdmin} permissions={permissions}>
+            {children}
+        </AdminLayoutClient>
     );
 }

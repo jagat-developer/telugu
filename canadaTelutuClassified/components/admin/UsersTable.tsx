@@ -21,6 +21,7 @@ interface User {
     created_at: string;
     last_sign_in_at: string | null;
     block_features: any;
+    auth_provider: string | null;
 }
 
 interface UsersTableProps {
@@ -114,7 +115,9 @@ export default function UsersTable({ initialUsers, currentFilterStatus, currentF
                                             )}
                                             <div>
                                                 <span className={styles.userName}>{user.full_name || "Unknown Name"}</span>
-                                                <span className={styles.userId}>ID: {user.id.slice(0, 8)}...</span>
+                                                <span className={styles.userId}>
+                                                    Provider: {user.auth_provider ? user.auth_provider.charAt(0).toUpperCase() + user.auth_provider.slice(1) : "Unknown"}
+                                                </span>
                                             </div>
                                         </div>
                                     </td>

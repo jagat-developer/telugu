@@ -12,7 +12,7 @@
 
 @media (min-width: 1024px) {
     .grid {
-        grid-template-columns: repeat(4, 1fr);
+        grid-template-columns: repeat(3, 1fr);
     }
 }
 
@@ -75,4 +75,29 @@
 .revenueIcon {
     background-color: #fef2f2;
     color: #dc2626;
+}
+
+.soldAdsIcon {
+    background-color: #f3e8ff;
+    color: #9333ea;
+}
+
+.activeAdsIcon {
+    background-color: #f0fdf4;
+    color: #16a34a;
+}
+
+.inactiveAdsIcon {
+    background-color: #f3f4f6;
+    color: #4b5563;
+}
+
+.pendingAdsIcon {
+    background-color: #fef3c7;
+    color: #d97706;
+}
+
+.paidUsersIcon {
+    background-color: #e0e7ff;
+    color: #4f46e5;
 }

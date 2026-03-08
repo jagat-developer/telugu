@@ -19,7 +19,17 @@ import styles from "./AdminSidebar.module.css";
 import { createClient } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
 
-export default function AdminSidebar({ isAdmin, permissions }: { isAdmin: boolean, permissions: string[] }) {
+export default function AdminSidebar({
+    isAdmin,
+    permissions,
+    isOpen = true,
+    setIsOpen
+}: {
+    isAdmin: boolean;
+    permissions: string[];
+    isOpen?: boolean;
+    setIsOpen?: (isOpen: boolean) => void;
+}) {
     const pathname = usePathname();
     const router = useRouter();
     const supabase = createClient();
@@ -48,7 +58,7 @@ export default function AdminSidebar({ isAdmin, permissions }: { isAdmin: boolea
     });
 
     return (
-        <aside className={styles.sidebar}>
+        <aside className={`${styles.sidebar} ${!isOpen ? styles.sidebarHidden : ''}`}>
             <div className={styles.header}>
                 <div className={styles.logo}>Admin Panel</div>
             </div>

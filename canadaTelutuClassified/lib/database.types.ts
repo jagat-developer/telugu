@@ -911,6 +911,7 @@ export type Database = {
           is_paid: boolean
           last_sign_in_at: string
           phone: string
+          auth_provider: string | null
         }[]
       }
     }

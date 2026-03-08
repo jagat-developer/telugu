@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { getSiteStats, SiteStats } from '@/app/(admin)/admin/stats/actions';
 import styles from './StatsCards.module.css';
-import { FaUsers, FaListAlt, FaExchangeAlt, FaDollarSign } from 'react-icons/fa';
+import { FaUsers, FaListAlt, FaExchangeAlt, FaDollarSign, FaCheckCircle, FaTimesCircle, FaClock, FaUserPlus, FaShoppingCart } from 'react-icons/fa';
 
 export default function StatsCards() {
     const [stats, setStats] = useState<SiteStats | null>(null);
@@ -25,7 +25,7 @@ export default function StatsCards() {
 
     if (loading) {
         return <div className={styles.grid}>
-            {[1, 2, 3, 4].map(i => (
+            {[1, 2, 3, 4, 5, 6, 7, 8, 9].map(i => (
                 <div key={i} className={styles.card} style={{ height: '120px', animation: 'pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite', backgroundColor: '#f3f4f6' }}></div>
             ))}
         </div>;
@@ -35,16 +35,46 @@ export default function StatsCards() {
 
     const cards = [
         {
-            title: "Total Users",
-            value: stats.total_users.toLocaleString(),
-            icon: FaUsers,
-            iconClass: styles.usersIcon
+            title: "Total Paid Users",
+            value: stats.total_paid_users.toLocaleString(),
+            icon: FaUserPlus,
+            iconClass: styles.paidUsersIcon
+        },
+        {
+            title: "Total Sold Ads",
+            value: stats.total_sold_ads.toLocaleString(),
+            icon: FaShoppingCart,
+            iconClass: styles.soldAdsIcon
+        },
+        {
+            title: "Active Ads",
+            value: stats.total_active_ads.toLocaleString(),
+            icon: FaCheckCircle,
+            iconClass: styles.activeAdsIcon
+        },
+        {
+            title: "Pending Payment Ads",
+            value: stats.total_pending_ads.toLocaleString(),
+            icon: FaClock,
+            iconClass: styles.pendingAdsIcon
+        },
+        {
+            title: "Inactive Ads",
+            value: stats.total_inactive_ads.toLocaleString(),
+            icon: FaTimesCircle,
+            iconClass: styles.inactiveAdsIcon
         },
         {
             title: "Total Listings",
             value: stats.total_listings.toLocaleString(),
             icon: FaListAlt,
             iconClass: styles.listingsIcon
+        },
+        {
+            title: "Total Users",
+            value: stats.total_users.toLocaleString(),
+            icon: FaUsers,
+            iconClass: styles.usersIcon
         },
         {
             title: "Total Transactions",

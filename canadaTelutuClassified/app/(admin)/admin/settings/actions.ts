@@ -1,5 +1,6 @@
 'use server';
 
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
 
@@ -37,13 +38,12 @@ export async function getSettings(): Promise<SiteSettings | null> {
 }
 
 export async function updateSettings(data: Partial<SiteSettings>) {
-    const supabase = await createClient();
+    const supabaseAdmin = createAdminClient();
 
-    // Ensure we are updating ID 1
-    const { error } = await supabase
+    // Ensure we are updating ID 1, use upsert in case row doesn't exist yet
+    const { error } = await supabaseAdmin
         .from('site_settings')
-        .update({ ...data, updated_at: new Date().toISOString() })
-        .eq('id', 1);
+        .upsert({ id: 1, ...data, updated_at: new Date().toISOString() });
 
     if (error) {
         console.error("Error updating settings:", error);

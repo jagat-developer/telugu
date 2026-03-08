@@ -404,6 +404,8 @@ function PostAdContent() {
     ];
 
     const totalPrice = useMemo(() => {
+        if (siteSettings && siteSettings.is_pricing_enabled === false) return "0.00";
+
         const promosSum = selectedPromotions.reduce((sum, id) => {
             const feature = promoFeatures.find(f => f.id === id);
             return sum + (feature?.price || 0);
@@ -413,7 +415,7 @@ function PostAdContent() {
         const websitePrice = websiteUrlEnabled ? websiteFee : 0;
         const professionalJobFee = (selectedCatId === "jobs" && jobOfferedBy === "professional") ? 25.00 : 0;
         return (promosSum + boostPrice + websitePrice + professionalJobFee + listingFee).toFixed(2);
-    }, [selectedPromotions, boostPlan, initialBoostPlan, websiteUrlEnabled, selectedCatId, jobOfferedBy, premiumPlans, websiteFee, listingFee]);
+    }, [selectedPromotions, boostPlan, initialBoostPlan, websiteUrlEnabled, selectedCatId, jobOfferedBy, premiumPlans, websiteFee, listingFee, siteSettings]);
 
     const currentCategory = useMemo(() =>
         categories.find(c => c.id === selectedCatId),
@@ -450,6 +452,14 @@ function PostAdContent() {
 
             setIsCheckingLimit(true);
             try {
+                if (siteSettings && siteSettings.is_pricing_enabled === false) {
+                    setListingFee(0);
+                    setImageLimit(10);
+                    setMonetizationMessage("Create your new listing absolutely free for now");
+                    setMonetizationType("success");
+                    return;
+                }
+
                 const cat = categories.find(c => c.id === selectedCatId);
                 const subCat = cat?.subCategories?.find(s => s.label === selectedSubCatLabel);
                 const isSubCatPricing = !!subCat?.monetization_plan_id || (subCat?.free_limit !== undefined && subCat?.free_limit !== null);
@@ -492,7 +502,7 @@ function PostAdContent() {
         };
 
         checkMonetization();
-    }, [selectedCatId, selectedSubCatLabel, selectedSubItemLabel, user, categories, monetizationPlans, listingId]);
+    }, [selectedCatId, selectedSubCatLabel, selectedSubItemLabel, user, categories, monetizationPlans, listingId, siteSettings]);
 
     const handleAddTag = () => {
         if (!tagInput.trim()) return;
@@ -687,8 +697,8 @@ function PostAdContent() {
                     return undefined; // Don't change if not setting a new free plan
                 })(),
                 attributes: attributes,
-                listing_fee: (listingFee > 0 || initialListingFee > 0) ? (listingFee || initialListingFee) : 0,
-                status: (
+                listing_fee: (siteSettings && siteSettings.is_pricing_enabled === false) ? 0 : ((listingFee > 0 || initialListingFee > 0) ? (listingFee || initialListingFee) : 0),
+                status: (siteSettings && siteSettings.is_pricing_enabled === false) ? 'active' : (
                     (listingFee > 0 || initialListingFee > 0) || 
                     (boostPlan && boostPlan !== "basic_listing" && boostPlan !== "free" && boostPlan !== initialBoostPlan && (premiumPlans.find(p => p.id === boostPlan)?.price || 0) > 0) ||
                     (initialStatus === 'payment_pending' && boostPlan !== "basic_listing" && boostPlan !== "free")
@@ -756,7 +766,7 @@ function PostAdContent() {
 
             // Secure First: Check if payment is needed
             const isNewBoost = boostPlan && boostPlan !== "basic_listing" && boostPlan !== "free" && boostPlan !== initialBoostPlan;
-            const needsPayment = listingFee > 0 || (isNewBoost && (premiumPlans.find(p => p.id === boostPlan)?.price || 0) > 0);
+            const needsPayment = (siteSettings && siteSettings.is_pricing_enabled === false) ? false : (listingFee > 0 || (isNewBoost && (premiumPlans.find(p => p.id === boostPlan)?.price || 0) > 0));
 
             if (needsPayment) {
                 console.log("Payment required, automatically preparing checkout for listing:", data.id);
@@ -1916,7 +1926,7 @@ function PostAdContent() {
                     </section>
 
                     {
-                        !isStorageParking && (
+                        !isStorageParking && siteSettings?.is_pricing_enabled !== false && (
                             <section className={`${styles.card} ${styles.boostCard}`}>
                                 <div className={styles.stepHeader}>
                                     <div className={styles.stepNumber}>5</div>
@@ -2165,7 +2175,7 @@ function PostAdContent() {
                     </div>
                 )}
 
-                {boostPlan && (
+                {boostPlan && siteSettings?.is_pricing_enabled !== false && (
                     <div className={styles.previewSection}>
                         <h3>Boost Plan</h3>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>

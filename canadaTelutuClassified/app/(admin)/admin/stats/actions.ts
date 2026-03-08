@@ -7,6 +7,11 @@ export interface SiteStats {
     total_listings: number;
     total_transactions: number;
     total_revenue: number;
+    total_sold_ads: number;
+    total_active_ads: number;
+    total_inactive_ads: number;
+    total_pending_ads: number;
+    total_paid_users: number;
 }
 
 export async function getSiteStats(): Promise<SiteStats> {
@@ -25,14 +30,24 @@ export async function getSiteStats(): Promise<SiteStats> {
             total_users: 0,
             total_listings: 0,
             total_transactions: 0,
-            total_revenue: 0
+            total_revenue: 0,
+            total_sold_ads: 0,
+            total_active_ads: 0,
+            total_inactive_ads: 0,
+            total_pending_ads: 0,
+            total_paid_users: 0,
         };
     }
 
     return {
-        total_users: data.total_users,
-        total_listings: data.total_listings,
-        total_transactions: data.total_transactions,
-        total_revenue: data.total_revenue
+        total_users: data.total_users || 0,
+        total_listings: data.total_listings || 0,
+        total_transactions: data.total_transactions || 0,
+        total_revenue: data.total_revenue || 0,
+        total_sold_ads: data.total_sold_ads || 0,
+        total_active_ads: data.total_active_ads || 0,
+        total_inactive_ads: data.total_inactive_ads || 0,
+        total_pending_ads: data.total_pending_ads || 0,
+        total_paid_users: data.total_paid_users || 0,
     };
 }

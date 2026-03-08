@@ -23,7 +23,7 @@ export default function MyAdsPage() {
 }
 
 function MyAdsContent() {
-    const { user, isLoadingUser, showAlert, showConfirm, toggleListingStatus, deleteListing, updateListingStatus, showToast, premiumPlans } = useAppContext();
+    const { user, isLoadingUser, showAlert, showConfirm, toggleListingStatus, deleteListing, updateListingStatus, showToast, premiumPlans, siteSettings } = useAppContext();
     const router = useRouter();
     const searchParams = useSearchParams();
     const paymentStatus = searchParams.get("payment");
@@ -306,7 +306,7 @@ function MyAdsContent() {
                                 }}>
                                     <HiDotsVertical />
                                 </button>
-                                {(!(listing.boost_expires_at && new Date(listing.boost_expires_at) > new Date()) || !listing.boost_plan) && listing.status !== 'blocked' && listing.status !== 'payment_pending' && (
+                                {(!(listing.boost_expires_at && new Date(listing.boost_expires_at) > new Date()) || !listing.boost_plan) && listing.status !== 'blocked' && listing.status !== 'payment_pending' && siteSettings?.is_pricing_enabled !== false && (
                                     <button
                                         className={styles.boostBtn}
                                         onClick={() => setSelectedListing(listing)}
