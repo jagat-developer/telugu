@@ -21,7 +21,9 @@ export default function SettingsForm({ initialSettings }: SettingsFormProps) {
         hero_description: "",
         home_banner_url: "",
         website_fee: 4.95,
-        is_pricing_enabled: false
+        is_pricing_enabled: false,
+        global_free_limit: 0,
+        global_free_image_limit: 5
     });
     const [loading, setLoading] = useState(false);
     const [uploading, setUploading] = useState(false);
@@ -202,6 +204,32 @@ export default function SettingsForm({ initialSettings }: SettingsFormProps) {
                             className={styles.input}
                         />
                         <p className={styles.helperText}>Fee charged when users add a website URL to their listing.</p>
+                    </div>
+
+                    <div className={styles.formGroup}>
+                        <label className={styles.label}>Global Free Listings</label>
+                        <input
+                            type="number"
+                            name="global_free_limit"
+                            value={settings.global_free_limit ?? 0}
+                            onChange={handleChange}
+                            className={styles.input}
+                            min="0"
+                        />
+                        <p className={styles.helperText}>Number of free listings allowed per user across all categories.</p>
+                    </div>
+
+                    <div className={styles.formGroup}>
+                        <label className={styles.label}>Global Free Image Limit</label>
+                        <input
+                            type="number"
+                            name="global_free_image_limit"
+                            value={settings.global_free_image_limit ?? 5}
+                            onChange={handleChange}
+                            className={styles.input}
+                            min="0"
+                        />
+                        <p className={styles.helperText}>Max images allowed for free listings.</p>
                     </div>
                 </div>
             </div>
