@@ -76,6 +76,7 @@ export default function Footer() {
                     <div className={styles.column}>
                         <h4>SUPPORT</h4>
                         <div className={styles.links}>
+                            <Link href="/faq" className={styles.link}>FAQ</Link>
                             <Link href="/privacy-policy" className={styles.link}>Privacy Policy</Link>
                             <Link href="/terms" className={styles.link}>Terms & Conditions</Link>
                             <Link href="/refund-policy" className={styles.link}>Refund Policy</Link>

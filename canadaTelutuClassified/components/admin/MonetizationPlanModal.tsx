@@ -14,9 +14,7 @@ interface Props {
 
 export default function MonetizationPlanModal({ plan, onClose, onSuccess }: Props) {
     const [name, setName] = useState(plan?.name || "");
-    const [freeLimit, setFreeLimit] = useState(plan?.free_limit || 0);
     const [listingPrice, setListingPrice] = useState(plan?.listing_price || 0);
-    const [freeImageLimit, setFreeImageLimit] = useState(plan?.free_image_limit || 5);
     const [paidImageLimit, setPaidImageLimit] = useState(plan?.paid_image_limit || 10);
 
     const [categories, setCategories] = useState<CategoryDto[]>([]);
@@ -102,9 +100,9 @@ export default function MonetizationPlanModal({ plan, onClose, onSuccess }: Prop
                 {
                     id: plan?.id,
                     name,
-                    free_limit: freeLimit,
+                    free_limit: 0, // No longer per-plan
                     listing_price: listingPrice,
-                    free_image_limit: freeImageLimit,
+                    free_image_limit: 0, // No longer per-plan
                     paid_image_limit: paidImageLimit
                 },
                 selectedCatIds,
@@ -142,16 +140,6 @@ export default function MonetizationPlanModal({ plan, onClose, onSuccess }: Prop
                                 />
                             </div>
                             <div className={styles.formGroup}>
-                                <label className={styles.label}>Free Listings</label>
-                                <input
-                                    type="number"
-                                    className={styles.input}
-                                    value={freeLimit}
-                                    onChange={e => setFreeLimit(parseInt(e.target.value) || 0)}
-                                    min="0"
-                                />
-                            </div>
-                            <div className={styles.formGroup}>
                                 <label className={styles.label}>Price per Listing ($)</label>
                                 <input
                                     type="number"
@@ -161,19 +149,12 @@ export default function MonetizationPlanModal({ plan, onClose, onSuccess }: Prop
                                     onChange={e => setListingPrice(parseFloat(e.target.value) || 0)}
                                     min="0"
                                 />
+                                <p className={styles.helperText} style={{ fontSize: '0.75rem', color: '#6b7280', marginTop: '4px' }}>
+                                    Default price. Overridden by category-specific pricing if set.
+                                </p>
                             </div>
                             <div className={styles.formGroup}>
-                                <label className={styles.label}>Free Image Limit</label>
-                                <input
-                                    type="number"
-                                    className={styles.input}
-                                    value={freeImageLimit}
-                                    onChange={e => setFreeImageLimit(parseInt(e.target.value) || 0)}
-                                    min="0"
-                                />
-                            </div>
-                            <div className={styles.formGroup}>
-                                <label className={styles.label}>Paid Plan Image Limit</label>
+                                <label className={styles.label}>Max Image Limit</label>
                                 <input
                                     type="number"
                                     className={styles.input}
@@ -181,6 +162,9 @@ export default function MonetizationPlanModal({ plan, onClose, onSuccess }: Prop
                                     onChange={e => setPaidImageLimit(parseInt(e.target.value) || 0)}
                                     min="0"
                                 />
+                                <p className={styles.helperText} style={{ fontSize: '0.75rem', color: '#6b7280', marginTop: '4px' }}>
+                                    Max images allowed per listing for this plan.
+                                </p>
                             </div>
                         </div>
                     </div>

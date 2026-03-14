@@ -1,7 +1,7 @@
-"use server";
-
 import { createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
+
+const slugify = (text: string) => text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
 
 export async function createLocation(data: { name: string; code?: string; type: 'state' | 'city'; parent_id?: string }) {
     try {
@@ -22,9 +22,22 @@ export async function createLocation(data: { name: string; code?: string; type: 
         // 2. Auto-generate code if not provided
         let locationCode = data.code;
         if (!locationCode) {
-            // Simple logic: Take first 3 letters, uppercase them
-            // In a more complex app, we might want a proper slug or lookup table
-            locationCode = data.name.substring(0, 3).toUpperCase();
+            if (data.type === 'city' && data.parent_id) {
+                // Fetch parent state code
+                const { data: parent } = await supabase
+                    .from('locations')
+                    .select('code')
+                    .eq('id', data.parent_id)
+                    .single();
+
+                if (parent) {
+                    locationCode = `${parent.code.toLowerCase()}-${slugify(data.name)}`;
+                } else {
+                    locationCode = slugify(data.name);
+                }
+            } else {
+                locationCode = data.name.toUpperCase().replace(/[^A-Z0-9]/g, '').substring(0, 3);
+            }
         }
 
         const insertData: any = {
@@ -44,12 +57,15 @@ export async function createLocation(data: { name: string; code?: string; type: 
             .select()
             .single();
 
-        if (error) throw error;
+        if (error) {
+            console.error("Supabase insert error:", error);
+            throw error;
+        }
 
         revalidatePath('/admin/locations');
         return { success: true, count: 1 };
     } catch (error: any) {
-        console.error("Error creating location:", error);
+        console.error("Error creating location (caught):", error);
         return { success: false, error: error.message };
     }
 }
@@ -75,12 +91,27 @@ export async function updateLocation(id: string, data: { name: string; code?: st
         };
 
         // If code is not provided but name changed, we might want to update the code too
-        // For now, only update code if it's explicitly passed (usually not from UI for states anymore)
         if (data.code) {
             updateData.code = data.code;
         } else if (!data.code) {
-            // If name is changing, we update the code too
-            updateData.code = data.name.substring(0, 3).toUpperCase();
+            const { data: current } = await supabase.from('locations').select('name, type, parent_id').eq('id', id).single();
+            if (current && current.name !== data.name) {
+                if (current.type === 'city' && current.parent_id) {
+                    const { data: parent } = await supabase
+                        .from('locations')
+                        .select('code')
+                        .eq('id', current.parent_id)
+                        .single();
+
+                    if (parent) {
+                        updateData.code = `${parent.code.toLowerCase()}-${slugify(data.name)}`;
+                    } else {
+                        updateData.code = slugify(data.name);
+                    }
+                } else {
+                    updateData.code = data.name.toUpperCase().replace(/[^A-Z0-9]/g, '').substring(0, 3);
+                }
+            }
         }
 
         if (data.is_active !== undefined) {

@@ -741,6 +741,8 @@ export type Database = {
           social_links: Json | null
           updated_at: string | null
           website_fee: number | null
+          global_free_limit: number | null
+          global_free_image_limit: number | null
         }
         Insert: {
           about_us?: string | null

@@ -195,7 +195,7 @@ export default function Navbar() {
                     {!isAdmin && (
                         <NextLink href="/post-ad" className={`${styles.postButton} ${styles.mobilePostButton}`}>
                             <FaPlus className={styles.plus} />
-                            <span className={styles.postText}>Post Ad</span>
+                            <span className={styles.postText}>Post Free Ad</span>
                         </NextLink>
                     )}
 

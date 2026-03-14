@@ -101,6 +101,8 @@ export interface SiteSettings {
     hero_description: string | null;
     website_fee: number | null;
     is_pricing_enabled: boolean | null;
+    global_free_limit: number | null;
+    global_free_image_limit: number | null;
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined);

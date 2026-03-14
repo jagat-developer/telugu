@@ -4,13 +4,20 @@ import { useState, useEffect } from "react";
 import { FaPlus, FaTrophy, FaLayerGroup, FaEdit, FaTrash, FaCheckCircle, FaExclamationCircle } from "react-icons/fa";
 import styles from "./MonetizationManager.module.css";
 import { MonetizationPlan, getMonetizationPlans, deletePlan } from "@/lib/actions/admin-plans";
+import { getSettings, updateSettings, SiteSettings } from "@/app/(admin)/admin/settings/actions";
 import MonetizationPlanModal from "./MonetizationPlanModal";
 
 export default function MonetizationManager() {
     const [plans, setPlans] = useState<MonetizationPlan[]>([]);
+    const [settings, setSettings] = useState<SiteSettings | null>(null);
     const [loading, setLoading] = useState(true);
+    const [savingSettings, setSavingSettings] = useState(false);
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [editingPlan, setEditingPlan] = useState<MonetizationPlan | null>(null);
+
+    // Global settings state
+    const [globalFreeLimit, setGlobalFreeLimit] = useState(0);
+    const [globalFreeImgLimit, setGlobalFreeImgLimit] = useState(5);
 
     useEffect(() => {
         loadPlans();
@@ -19,12 +26,36 @@ export default function MonetizationManager() {
     const loadPlans = async () => {
         setLoading(true);
         try {
-            const data = await getMonetizationPlans();
-            setPlans(data);
+            const [plansData, settingsData] = await Promise.all([
+                getMonetizationPlans(),
+                getSettings()
+            ]);
+            setPlans(plansData);
+            setSettings(settingsData);
+            if (settingsData) {
+                setGlobalFreeLimit(settingsData.global_free_limit || 0);
+                setGlobalFreeImgLimit(settingsData.global_free_image_limit || 5);
+            }
         } catch (error) {
-            console.error("Error loading plans:", error);
+            console.error("Error loading monetization data:", error);
         } finally {
             setLoading(false);
+        }
+    };
+
+    const handleSaveGlobalSettings = async () => {
+        setSavingSettings(true);
+        try {
+            await updateSettings({
+                global_free_limit: globalFreeLimit,
+                global_free_image_limit: globalFreeImgLimit
+            });
+            alert("Global settings updated successfully");
+        } catch (error) {
+            console.error("Error updating global settings:", error);
+            alert("Failed to update global settings");
+        } finally {
+            setSavingSettings(false);
         }
     };
 
@@ -66,6 +97,39 @@ export default function MonetizationManager() {
                 </button>
             </header>
 
+            <section className={styles.globalSettings}>
+                <h3 className={styles.globalTitle}><FaCheckCircle color="#c5a059" /> Global Limits (Site-wide)</h3>
+                <div className={styles.globalGrid}>
+                    <div className={styles.inputGroup}>
+                        <label className={styles.statLabel}>Global Free Listings</label>
+                        <input
+                            type="number"
+                            className={styles.statValue}
+                            style={{ border: '1px solid #e5e7eb', padding: '0.5rem', borderRadius: '0.375rem', width: '100%' }}
+                            value={globalFreeLimit}
+                            onChange={(e) => setGlobalFreeLimit(parseInt(e.target.value) || 0)}
+                        />
+                    </div>
+                    <div className={styles.inputGroup}>
+                        <label className={styles.statLabel}>Global Free Image Limit</label>
+                        <input
+                            type="number"
+                            className={styles.statValue}
+                            style={{ border: '1px solid #e5e7eb', padding: '0.5rem', borderRadius: '0.375rem', width: '100%' }}
+                            value={globalFreeImgLimit}
+                            onChange={(e) => setGlobalFreeImgLimit(parseInt(e.target.value) || 0)}
+                        />
+                    </div>
+                    <button
+                        className={styles.saveBtn}
+                        onClick={handleSaveGlobalSettings}
+                        disabled={savingSettings}
+                    >
+                        {savingSettings ? "Saving..." : "Save Global Settings"}
+                    </button>
+                </div>
+            </section>
+
             <div className={styles.plansGrid}>
                 {plans.length === 0 ? (
                     <div className={styles.emptyState}>
@@ -92,19 +156,11 @@ export default function MonetizationManager() {
 
                             <div className={styles.planStats}>
                                 <div className={styles.statItem}>
-                                    <span className={styles.statLabel}>Free Listings</span>
-                                    <span className={styles.statValue}>{plan.free_limit}</span>
-                                </div>
-                                <div className={styles.statItem}>
                                     <span className={styles.statLabel}>Price per Listing</span>
                                     <span className={styles.statValue}>${plan.listing_price.toFixed(2)}</span>
                                 </div>
                                 <div className={styles.statItem}>
-                                    <span className={styles.statLabel}>Free Img</span>
-                                    <span className={styles.statValue}>{plan.free_image_limit}</span>
-                                </div>
-                                <div className={styles.statItem}>
-                                    <span className={styles.statLabel}>Paid Img</span>
+                                    <span className={styles.statLabel}>Max Image Limit</span>
                                     <span className={styles.statValue}>{plan.paid_image_limit}</span>
                                 </div>
                             </div>

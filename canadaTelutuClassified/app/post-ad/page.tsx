@@ -10,7 +10,7 @@ import { createClient } from "@/lib/supabase/client";
 
 import { useCallback } from "react";
 import { getActiveCitiesByStateCode, LocationDto } from "@/lib/db/locations";
-import { getUserListingCount } from "@/lib/db/listings";
+import { getUserListingCount, getUserPlanListingCount, getUserTotalListingCount } from "@/lib/db/listings";
 
 import dynamic from 'next/dynamic';
 
@@ -452,7 +452,9 @@ function PostAdContent() {
 
             setIsCheckingLimit(true);
             try {
-                if (siteSettings && siteSettings.is_pricing_enabled === false) {
+                if (!siteSettings) return;
+
+                if (siteSettings.is_pricing_enabled === false) {
                     setListingFee(0);
                     setImageLimit(10);
                     setMonetizationMessage("Create your new listing absolutely free for now");
@@ -462,37 +464,43 @@ function PostAdContent() {
 
                 const cat = categories.find(c => c.id === selectedCatId);
                 const subCat = cat?.subCategories?.find(s => s.label === selectedSubCatLabel);
-                const isSubCatPricing = !!subCat?.monetization_plan_id || (subCat?.free_limit !== undefined && subCat?.free_limit !== null);
+                
+                // Determine the effective plan
                 const planId = subCat?.monetization_plan_id || cat?.monetization_plan_id;
                 const plan = monetizationPlans.find(p => p.id === planId);
 
-                const freeLimit = plan ? (plan.free_limit ?? 0) : (subCat?.free_limit ?? cat?.free_limit ?? 0);
-                const listingPrice = plan ? (plan.listing_price ?? 0) : (subCat?.listing_price ?? cat?.listing_price ?? 0);
+                // 1. Check Global Free Limit first
+                const globalFreeLimit = siteSettings.global_free_limit ?? 0;
+                const totalListingCount = await getUserTotalListingCount(user.id);
 
-                if (freeLimit > 0 || listingPrice > 0) {
-                    const count = await getUserListingCount(user.id, {
-                        categoryId: selectedCatId,
-                        subCategoryId: isSubCatPricing ? subCat?.id : undefined
-                    });
-
-                    if (count < freeLimit) {
-                        setListingFee(0);
-                        const remaining = freeLimit - count;
-                        const freeImgLimit = plan?.free_image_limit ?? 5;
-                        setImageLimit(freeImgLimit);
-                        setMonetizationMessage(`You have <strong>${remaining} free listing${remaining !== 1 ? 's' : ''}</strong> remaining in this category. (Max ${freeImgLimit} image${freeImgLimit !== 1 ? 's' : ''})`);
-                        setMonetizationType("info");
-                    } else if (listingPrice > 0) {
-                        setListingFee(listingPrice);
-                        setImageLimit(plan?.paid_image_limit ?? 10);
-                        const isEdit = !!listingId;
-                        setMonetizationMessage(`${isEdit ? '<strong>Reminder:</strong> ' : 'You have used your <strong>' + freeLimit + ' free listings</strong> in this category. '}A fee of <strong>$${listingPrice.toFixed(2)}</strong> applies for this ad.`);
-                        setMonetizationType("warning");
-                    }
-                } else {
+                if (totalListingCount < globalFreeLimit) {
+                    // Still within global free quota
                     setListingFee(0);
-                    setImageLimit(plan ? (plan.free_image_limit ?? 5) : 5);
-                    setMonetizationMessage("");
+                    const remaining = globalFreeLimit - totalListingCount;
+                    const freeImgLimit = siteSettings.global_free_image_limit ?? 5;
+                    setImageLimit(freeImgLimit);
+                    setMonetizationMessage(`You have <strong>${remaining} free listing${remaining !== 1 ? 's' : ''}</strong> remaining. (Max ${freeImgLimit} image${freeImgLimit !== 1 ? 's' : ''} per free listing)`);
+                    setMonetizationType("success");
+                    return;
+                }
+
+                // 2. Global quota exhausted, apply category/subcategory pricing
+                // Note: Monetization plans no longer have free limits, they just provide pricing & image limits
+                let nodePrice = subCat?.listing_price ?? cat?.listing_price ?? 0;
+                if (nodePrice === 0 && plan?.listing_price) {
+                    nodePrice = plan.listing_price;
+                }
+
+                setListingFee(nodePrice);
+                const paidImgLimit = plan?.paid_image_limit ?? 10;
+                setImageLimit(paidImgLimit);
+
+                if (nodePrice > 0) {
+                    setMonetizationMessage(`Global free quota exhausted. This listing requires a one-time fee of <strong>$${nodePrice.toFixed(2)}</strong>. (Max ${paidImgLimit} images included)`);
+                    setMonetizationType("warning");
+                } else {
+                    setMonetizationMessage(`Unlimited free listings in this category. (Max ${paidImgLimit} images included)`);
+                    setMonetizationType("info");
                 }
             } catch (err) {
                 console.error("Error checking monetization:", err);
@@ -699,7 +707,7 @@ function PostAdContent() {
                 attributes: attributes,
                 listing_fee: (siteSettings && siteSettings.is_pricing_enabled === false) ? 0 : ((listingFee > 0 || initialListingFee > 0) ? (listingFee || initialListingFee) : 0),
                 status: (siteSettings && siteSettings.is_pricing_enabled === false) ? 'active' : (
-                    (listingFee > 0 || initialListingFee > 0) || 
+                    (listingFee > 0 || initialListingFee > 0) ||
                     (boostPlan && boostPlan !== "basic_listing" && boostPlan !== "free" && boostPlan !== initialBoostPlan && (premiumPlans.find(p => p.id === boostPlan)?.price || 0) > 0) ||
                     (initialStatus === 'payment_pending' && boostPlan !== "basic_listing" && boostPlan !== "free")
                 ) ? 'payment_pending' : 'active'
@@ -773,8 +781,8 @@ function PostAdContent() {
                 showToast("Ad saved! Redirecting to secure payment checkout...", "info");
 
                 const purchaseType = (listingFee > 0 && isNewBoost) ? 'listing_and_boost' :
-                                     (listingFee > 0) ? 'listing_fee' :
-                                     (isNewBoost) ? 'boost' : undefined;
+                    (listingFee > 0) ? 'listing_fee' :
+                        (isNewBoost) ? 'boost' : undefined;
 
                 try {
                     const response = await fetch('/api/stripe/checkout', {
@@ -1648,7 +1656,9 @@ function PostAdContent() {
                             {imagePreviews.map((url, idx) => (
                                 <div key={idx} className={styles.mediaSlot}>
                                     <img src={url} alt={`Preview ${idx}`} className={styles.previewImg} />
-                                    <button className={styles.removeImgBtn} onClick={() => removeImage(idx)}>×</button>
+                                    <button className={styles.removeImgBtn} onClick={() => removeImage(idx)}>
+                                        <img src="/remove-image-icon.png" alt="Remove" className={styles.removeIcon} />
+                                    </button>
                                 </div>
                             ))}
                             {imagePreviews.length < imageLimit && (
@@ -1951,7 +1961,7 @@ function PostAdContent() {
                                             >
                                                 <div className={styles.planInfo}>
                                                     <h3 className={styles.planName}>Free Plan</h3>
-                                                    <p className={styles.planDesc}>Standard visibility. No extra promotion.</p>
+                                                    <p className={styles.planDesc}>Standard visibility</p>
                                                     <span className={styles.planDuration}>
                                                         Always Free
                                                     </span>

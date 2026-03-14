@@ -20,6 +20,8 @@ export interface SiteSettings {
     home_banner_url: string;
     website_fee: number;
     is_pricing_enabled: boolean;
+    global_free_limit: number;
+    global_free_image_limit: number;
 }
 
 export async function getSettings(): Promise<SiteSettings | null> {
