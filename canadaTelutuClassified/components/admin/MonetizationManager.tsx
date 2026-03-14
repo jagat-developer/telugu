@@ -98,91 +98,95 @@ export default function MonetizationManager() {
             </header>
 
             <section className={styles.globalSettings}>
-                <h3 className={styles.globalTitle}><FaCheckCircle color="#c5a059" /> Global Limits (Site-wide)</h3>
-                <div className={styles.globalGrid}>
-                    <div className={styles.inputGroup}>
-                        <label className={styles.statLabel}>Global Free Listings</label>
-                        <input
-                            type="number"
-                            className={styles.statValue}
-                            style={{ border: '1px solid #e5e7eb', padding: '0.5rem', borderRadius: '0.375rem', width: '100%' }}
-                            value={globalFreeLimit}
-                            onChange={(e) => setGlobalFreeLimit(parseInt(e.target.value) || 0)}
-                        />
+                <div className={styles.globalHeader}>
+                    <h3 className={styles.globalTitle}><FaCheckCircle color="#c5a059" /> Global Limits (Site-wide)</h3>
+                    <p className={styles.globalSubtitle}>Set default limits that apply to all users before they purchase a plan.</p>
+                </div>
+                
+                <div className={styles.globalContent}>
+                    <div className={styles.globalInputs}>
+                        <div className={styles.inputGroup}>
+                            <label className={styles.label}>Global Free Listings</label>
+                            <input
+                                type="number"
+                                className={styles.input}
+                                value={globalFreeLimit}
+                                onChange={(e) => setGlobalFreeLimit(parseInt(e.target.value) || 0)}
+                                min="0"
+                            />
+                        </div>
+                        <div className={styles.inputGroup}>
+                            <label className={styles.label}>Global Free Image Limit</label>
+                            <input
+                                type="number"
+                                className={styles.input}
+                                value={globalFreeImgLimit}
+                                onChange={(e) => setGlobalFreeImgLimit(parseInt(e.target.value) || 0)}
+                                min="0"
+                            />
+                        </div>
                     </div>
-                    <div className={styles.inputGroup}>
-                        <label className={styles.statLabel}>Global Free Image Limit</label>
-                        <input
-                            type="number"
-                            className={styles.statValue}
-                            style={{ border: '1px solid #e5e7eb', padding: '0.5rem', borderRadius: '0.375rem', width: '100%' }}
-                            value={globalFreeImgLimit}
-                            onChange={(e) => setGlobalFreeImgLimit(parseInt(e.target.value) || 0)}
-                        />
-                    </div>
+                    
                     <button
-                        className={styles.saveBtn}
+                        className={styles.globalSaveBtn}
                         onClick={handleSaveGlobalSettings}
                         disabled={savingSettings}
                     >
-                        {savingSettings ? "Saving..." : "Save Global Settings"}
+                        {savingSettings ? "Saving Settings..." : "Save Global Limits"}
                     </button>
                 </div>
             </section>
 
-            <div className={styles.plansGrid}>
+            <div className={styles.listContainer}>
                 {plans.length === 0 ? (
                     <div className={styles.emptyState}>
                         <FaTrophy className={styles.emptyIcon} />
                         <p className={styles.emptyText}>No monetization plans created yet.</p>
-                        <button className={styles.addBtn} onClick={handleAdd} style={{ margin: '1rem auto' }}>
-                            Create Your First Plan
-                        </button>
                     </div>
                 ) : (
-                    plans.map(plan => (
-                        <div key={plan.id} className={styles.planCard}>
-                            <div className={styles.planHeader}>
-                                <div className={styles.planName}>{plan.name}</div>
-                                <div className={styles.planActions}>
-                                    <button className={`${styles.iconBtn} ${styles.editBtn}`} onClick={() => handleEdit(plan)}>
-                                        <FaEdit />
-                                    </button>
-                                    <button className={`${styles.iconBtn} ${styles.deleteBtn}`} onClick={() => handleDelete(plan.id, plan.name)}>
-                                        <FaTrash />
-                                    </button>
-                                </div>
-                            </div>
-
-                            <div className={styles.planStats}>
-                                <div className={styles.statItem}>
-                                    <span className={styles.statLabel}>Price per Listing</span>
-                                    <span className={styles.statValue}>${plan.listing_price.toFixed(2)}</span>
-                                </div>
-                                <div className={styles.statItem}>
-                                    <span className={styles.statLabel}>Max Image Limit</span>
-                                    <span className={styles.statValue}>{plan.paid_image_limit}</span>
-                                </div>
-                            </div>
-
-                            <div className={styles.planCoverage}>
-                                <div className={styles.coverageTitle}>
-                                    <FaLayerGroup size={14} /> Coverage
-                                </div>
-                                <div className={styles.catBadges}>
-                                    {(plan.category_ids?.length || 0) > 0 ? (
-                                        <span className={styles.catBadge}>{plan.category_ids?.length} Categories</span>
-                                    ) : null}
-                                    {(plan.sub_category_ids?.length || 0) > 0 ? (
-                                        <span className={styles.catBadge}>{plan.sub_category_ids?.length} Subcategories</span>
-                                    ) : null}
-                                    {(!plan.category_ids?.length && !plan.sub_category_ids?.length) && (
-                                        <span className={styles.catBadge} style={{ color: '#ef4444' }}>Not assigned</span>
-                                    )}
-                                </div>
-                            </div>
-                        </div>
-                    ))
+                    <table className={styles.plansTable}>
+                        <thead>
+                            <tr>
+                                <th>Plan Name</th>
+                                <th>Listing Price</th>
+                                <th>Images</th>
+                                <th>Coverage</th>
+                                <th style={{ textAlign: 'right' }}>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {plans.map(plan => (
+                                <tr key={plan.id}>
+                                    <td className={styles.nameCell}>{plan.name}</td>
+                                    <td>${plan.listing_price.toFixed(2)}</td>
+                                    <td>{plan.paid_image_limit} Max</td>
+                                    <td>
+                                        <div className={styles.coverageCell}>
+                                            {(plan.category_ids?.length || 0) > 0 && (
+                                                <span className={styles.listBadge}>{plan.category_ids?.length} Cats</span>
+                                            )}
+                                            {(plan.sub_category_ids?.length || 0) > 0 && (
+                                                <span className={styles.listBadge}>{plan.sub_category_ids?.length} Sub-cats</span>
+                                            )}
+                                            {(!plan.category_ids?.length && !plan.sub_category_ids?.length) && (
+                                                <span className={styles.unassigned}>None</span>
+                                            )}
+                                        </div>
+                                    </td>
+                                    <td style={{ textAlign: 'right' }}>
+                                        <div className={styles.listActions}>
+                                            <button className={styles.listEditBtn} onClick={() => handleEdit(plan)}>
+                                                <FaEdit /> Edit
+                                            </button>
+                                            <button className={styles.listDeleteBtn} onClick={() => handleDelete(plan.id, plan.name)}>
+                                                <FaTrash />
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
                 )}
             </div>
 
