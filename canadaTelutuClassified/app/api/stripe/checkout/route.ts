@@ -13,7 +13,17 @@ const supabase = createClient(
 
 export async function POST(req: Request) {
     try {
-        const { listingId, planType, listingFee, purchaseType, monetizationPlanId } = await req.json();
+        const body = await req.json();
+        const { listingId, planType, listingFee, purchaseType, monetizationPlanId, includeWebsite, websiteFee, professionalJobFee } = body;
+
+        console.log('--- Checkout API Request ---');
+        console.log('Listing ID:', listingId);
+        console.log('Purchase Type:', purchaseType);
+        console.log('Include Website:', includeWebsite, 'Fee:', websiteFee);
+        console.log('Professional Job Fee:', professionalJobFee);
+        console.log('Listing Fee:', listingFee);
+        console.log('Plan Type:', planType);
+        console.log('----------------------------');
 
         // Check global monetization flag
         const { data: siteSettings } = await supabase.from('site_settings').select('is_pricing_enabled').single();
@@ -129,6 +139,42 @@ export async function POST(req: Request) {
             totalAmount += plan.price;
             metadata.planType = planType;
             metadata.durationDays = planDetails?.duration_days?.toString() || '0';
+        }
+        
+        // 4. Handle Website Fee if present
+        if (includeWebsite && websiteFee > 0 && listing) {
+            lineItems.push({
+                price_data: {
+                    currency: 'cad',
+                    product_data: {
+                        name: `Website Link: ${listing.title}`,
+                        description: `Show your website link on your ad listing`,
+                    },
+                    unit_amount: Math.round(websiteFee * 100),
+                },
+                quantity: 1,
+            });
+            totalAmount += Number(websiteFee);
+            metadata.includeWebsite = 'true';
+            metadata.websiteFee = websiteFee.toString();
+        }
+
+
+        // 6. Handle Professional Job Fee
+        if (professionalJobFee > 0 && listing) {
+            lineItems.push({
+                price_data: {
+                    currency: 'cad',
+                    product_data: {
+                        name: `Professional Job Listing: ${listing.title}`,
+                        description: `Fee for professional recruiters/companies`,
+                    },
+                    unit_amount: Math.round(professionalJobFee * 100),
+                },
+                quantity: 1,
+            });
+            totalAmount += Number(professionalJobFee);
+            metadata.professionalJobFee = professionalJobFee.toString();
         }
 
         if (lineItems.length === 0) {

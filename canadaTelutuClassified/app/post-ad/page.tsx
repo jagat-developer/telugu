@@ -369,7 +369,6 @@ function PostAdContent() {
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [modalLevel, setModalLevel] = useState<"subCategory" | "subItem">("subCategory");
 
-    const [selectedPromotions, setSelectedPromotions] = useState<string[]>([]);
 
     // Sync city when province changes
     useEffect(() => {
@@ -393,29 +392,22 @@ function PostAdContent() {
         return () => { isMounted = false; };
     }, [selectedProvinceCode]);
 
+    const isMonetizationActive = useMemo(() => {
+        return siteSettings?.is_pricing_enabled !== false;
+    }, [siteSettings]);
+
     const websiteFee = siteSettings?.website_fee || 4.95;
 
-    const promoFeatures = [
-        { id: "top", label: "Top Ad", price: 15.95, duration: "7 days" },
-        { id: "highlight", label: "Highlight Ad", price: 3.95, duration: "7 days" },
-        { id: "urgent", label: "Urgent Ad", price: 9.95, duration: "7 days" },
-        { id: "gallery", label: "Homepage Gallery", price: 27.95, duration: "7 days" },
-        { id: "website", label: "Website URL", price: websiteFee, duration: "60 days" },
-    ];
 
     const totalPrice = useMemo(() => {
-        if (siteSettings && siteSettings.is_pricing_enabled === false) return "0.00";
+        if (!isMonetizationActive) return "0.00";
 
-        const promosSum = selectedPromotions.reduce((sum, id) => {
-            const feature = promoFeatures.find(f => f.id === id);
-            return sum + (feature?.price || 0);
-        }, 0);
         const isNewBoost = boostPlan && boostPlan !== "" && boostPlan !== initialBoostPlan;
         const boostPrice = isNewBoost ? (premiumPlans.find(p => p.id === boostPlan)?.price || 0) : 0;
         const websitePrice = websiteUrlEnabled ? websiteFee : 0;
         const professionalJobFee = (selectedCatId === "jobs" && jobOfferedBy === "professional") ? 25.00 : 0;
-        return (promosSum + boostPrice + websitePrice + professionalJobFee + listingFee).toFixed(2);
-    }, [selectedPromotions, boostPlan, initialBoostPlan, websiteUrlEnabled, selectedCatId, jobOfferedBy, premiumPlans, websiteFee, listingFee, siteSettings]);
+        return (boostPrice + websitePrice + professionalJobFee + listingFee).toFixed(2);
+    }, [isMonetizationActive, boostPlan, initialBoostPlan, websiteUrlEnabled, selectedCatId, jobOfferedBy, premiumPlans, websiteFee, listingFee]);
 
     const currentCategory = useMemo(() =>
         categories.find(c => c.id === selectedCatId),
@@ -774,15 +766,26 @@ function PostAdContent() {
 
             // Secure First: Check if payment is needed
             const isNewBoost = boostPlan && boostPlan !== "basic_listing" && boostPlan !== "free" && boostPlan !== initialBoostPlan;
-            const needsPayment = (siteSettings && siteSettings.is_pricing_enabled === false) ? false : (listingFee > 0 || (isNewBoost && (premiumPlans.find(p => p.id === boostPlan)?.price || 0) > 0));
+            const boostPrice = isNewBoost ? (premiumPlans.find(p => p.id === boostPlan)?.price || 0) : 0;
+            const hasWebsiteFee = websiteUrlEnabled && websiteFee > 0;
+            
+            const needsPayment = (siteSettings && siteSettings.is_pricing_enabled === false) 
+                ? false 
+                : (listingFee > 0 || boostPrice > 0 || hasWebsiteFee);
 
             if (needsPayment) {
                 console.log("Payment required, automatically preparing checkout for listing:", data.id);
                 showToast("Ad saved! Redirecting to secure payment checkout...", "info");
 
-                const purchaseType = (listingFee > 0 && isNewBoost) ? 'listing_and_boost' :
-                    (listingFee > 0) ? 'listing_fee' :
-                        (isNewBoost) ? 'boost' : undefined;
+                // Determine more descriptive purchase type
+                let purchaseType = 'listing_and_boost'; // default
+                if (listingFee > 0 && boostPrice > 0 && hasWebsiteFee) purchaseType = 'listing_boost_website';
+                else if (listingFee > 0 && boostPrice > 0) purchaseType = 'listing_and_boost';
+                else if (listingFee > 0 && hasWebsiteFee) purchaseType = 'listing_and_website';
+                else if (boostPrice > 0 && hasWebsiteFee) purchaseType = 'boost_and_website';
+                else if (listingFee > 0) purchaseType = 'listing_fee';
+                else if (boostPrice > 0) purchaseType = 'boost';
+                else if (hasWebsiteFee) purchaseType = 'website_fee';
 
                 try {
                     const response = await fetch('/api/stripe/checkout', {
@@ -792,6 +795,9 @@ function PostAdContent() {
                             listingId: data.id,
                             planType: isNewBoost ? boostPlan : 'basic_listing',
                             listingFee: listingFee > 0 ? listingFee : undefined,
+                            includeWebsite: websiteUrlEnabled,
+                            websiteFee: hasWebsiteFee ? websiteFee : undefined,
+                            professionalJobFee: (selectedCatId === "jobs" && jobOfferedBy === "professional") ? 25.0 : undefined,
                             purchaseType
                         }),
                     });
@@ -842,43 +848,32 @@ function PostAdContent() {
         if (siteSettings?.is_pricing_enabled) {
             setIsCheckingLimit(true);
             try {
-                // Find pricing info for category/subcategory
+                // Determine the applicable pricing (Match useEffect logic)
                 const cat = categories.find(c => c.id === selectedCatId);
                 const subCat = cat?.subCategories?.find(s => s.label === selectedSubCatLabel);
-
-                // Find the applicable plan
-                // Subcategory plan takes precedence over category plan
-                const isSubCatPricing = !!subCat?.monetization_plan_id || (subCat?.free_limit !== undefined && subCat?.free_limit !== null);
                 const planId = subCat?.monetization_plan_id || cat?.monetization_plan_id;
                 const plan = monetizationPlans.find(p => p.id === planId);
 
-                // If no plan, use legacy/direct fields (backward compatibility) or 0
-                const freeLimit = plan ? (plan.free_limit ?? 0) : (subCat?.free_limit ?? cat?.free_limit ?? 0);
-                const listingPrice = plan ? (plan.listing_price ?? 0) : (subCat?.listing_price ?? cat?.listing_price ?? 0);
+                // 1. Check Global Free Limit first
+                const globalFreeLimit = siteSettings.global_free_limit ?? 0;
+                const totalListingCount = await getUserTotalListingCount(user.id);
 
-                // Only check if there's a limit or a price
-                if (freeLimit > 0 || listingPrice > 0) {
-                    const count = await getUserListingCount(user.id, {
-                        categoryId: selectedCatId,
-                        subCategoryId: isSubCatPricing ? subCat?.id : undefined
-                    });
-
-                    if (count < freeLimit) {
-                        setListingFee(0);
-                        setImageLimit(plan?.free_image_limit ?? 5);
-                        setPhase("details");
-                        return;
-                    } else if (listingPrice > 0) {
-                        setListingFee(listingPrice);
-                        setImageLimit(plan?.paid_image_limit ?? 10);
-                        setPhase("details");
-                        return;
-                    }
-                } else {
-                    // No limits set, use defaults
+                if (totalListingCount < globalFreeLimit) {
                     setListingFee(0);
-                    setImageLimit(plan ? (plan.free_image_limit ?? 5) : 5);
+                    setImageLimit(siteSettings.global_free_image_limit ?? 5);
+                } else {
+                    // 2. Global quota exhausted, apply category/subcategory pricing
+                    let nodePrice = subCat?.listing_price ?? cat?.listing_price ?? 0;
+                    if (nodePrice === 0 && plan?.listing_price) {
+                        nodePrice = plan.listing_price;
+                    }
+
+                    setListingFee(nodePrice);
+                    setImageLimit(plan?.paid_image_limit ?? 10);
                 }
+                
+                setPhase("details");
+                return;
             } catch (err) {
                 console.error("Error checking listing limit:", err);
             } finally {
@@ -1693,7 +1688,9 @@ function PostAdContent() {
                                     onChange={(e) => setYoutubeVideo(e.target.value)}
                                 />
                             </div>
-                            <div className={styles.formGroup}>
+
+
+                            <div className={styles.formGroup} style={{ marginTop: '1.5rem' }}>
                                 <label className={styles.checkboxOption}>
                                     <input
                                         type="checkbox"
@@ -1701,7 +1698,7 @@ function PostAdContent() {
                                         checked={websiteUrlEnabled}
                                         onChange={(e) => setWebsiteUrlEnabled(e.target.checked)}
                                     />
-                                    <span>Link to your website (${websiteFee})</span>
+                                    <span>Link to your website ${isMonetizationActive ? `($${websiteFee.toFixed(2)})` : "(FREE)"}</span>
                                 </label>
                                 {websiteUrlEnabled && (
                                     <input
@@ -2175,24 +2172,51 @@ function PostAdContent() {
                     </div>
                 </div>
 
-                {listingFee > 0 && (
-                    <div className={styles.previewSection} style={{ borderTop: '1px solid #e2e8f0', paddingTop: '1rem', marginTop: '1rem' }}>
-                        <h3 style={{ color: '#e11d48' }}>Monetization</h3>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                            <p><strong>Listing Fee:</strong></p>
-                            <p style={{ fontSize: '1.2rem', fontWeight: 'bold' }}>${listingFee.toFixed(2)}</p>
-                        </div>
-                    </div>
-                )}
+                {/* Cost Summary Section */}
+                {isMonetizationActive && (
+                    <div className={styles.previewSection} style={{ borderTop: '2px solid #3b82f6', paddingTop: '1.5rem' }}>
+                        <h3 style={{ color: '#1e40af', marginBottom: '1.5rem', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                            <span>💳</span> Payment Summary
+                        </h3>
+                        
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                <p style={{ margin: 0 }}><strong>Listing Fee</strong></p>
+                                <p style={{ margin: 0, fontWeight: 'bold', color: listingFee > 0 ? '#1e293b' : '#10b981' }}>
+                                    {listingFee > 0 ? `$${listingFee.toFixed(2)}` : "FREE"}
+                                </p>
+                            </div>
 
-                {boostPlan && siteSettings?.is_pricing_enabled !== false && (
-                    <div className={styles.previewSection}>
-                        <h3>Boost Plan</h3>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                            <p>{premiumPlans.find(p => p.id === boostPlan)?.label || boostPlan}</p>
-                            <p style={{ fontSize: '1.2rem', fontWeight: 'bold' }}>
-                                ${((boostPlan && boostPlan !== initialBoostPlan) ? (premiumPlans.find(p => p.id === boostPlan)?.price || 0) : 0).toFixed(2)}
-                            </p>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                <div>
+                                    <p style={{ margin: 0 }}><strong>Boost Plan</strong></p>
+                                    <p style={{ margin: 0, fontSize: '0.85rem', color: '#64748b' }}>
+                                        {premiumPlans.find(p => p.id === boostPlan)?.label || "Basic Listing"}
+                                    </p>
+                                </div>
+                                <p style={{ margin: 0, fontWeight: 'bold', color: (premiumPlans.find(p => p.id === boostPlan)?.price || 0) > 0 ? '#1e293b' : '#10b981' }}>
+                                    {(premiumPlans.find(p => p.id === boostPlan)?.price || 0) > 0 
+                                        ? `$${(premiumPlans.find(p => p.id === boostPlan)?.price || 0).toFixed(2)}` 
+                                        : "FREE"}
+                                </p>
+                            </div>
+
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                <p style={{ margin: 0 }}><strong>Website Addon</strong></p>
+                                <p style={{ margin: 0, fontWeight: 'bold', color: websiteUrlEnabled ? '#1e293b' : '#64748b' }}>
+                                    {websiteUrlEnabled ? `$${websiteFee.toFixed(2)}` : "OFF"}
+                                </p>
+                            </div>
+
+
+                            {selectedCatId === "jobs" && (
+                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                    <p style={{ margin: 0 }}><strong>Professional Job Fee</strong></p>
+                                    <p style={{ margin: 0, fontWeight: 'bold', color: jobOfferedBy === "professional" ? '#1e293b' : '#10b981' }}>
+                                        {jobOfferedBy === "professional" ? "$25.00" : "FREE"}
+                                    </p>
+                                </div>
+                            )}
                         </div>
                     </div>
                 )}

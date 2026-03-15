@@ -234,13 +234,36 @@ function MyAdsContent() {
                                             onClick={async () => {
                                                 setLoadingId(listing.id);
                                                 try {
+                                                    const hasWebsite = !!listing.website_url;
+                                                    const wFee = siteSettings?.website_fee || 4.95;
+                                                    const isProfessionalJob = listing.category_id === 'jobs' && listing.attributes?.job_offered_by === 'professional';
+                                                    const pJobFee = 25.00;
+                                                    const lFee = listing.listing_fee || 0;
+                                                    const bPlan = listing.boost_plan;
+                                                    const isBoost = bPlan && bPlan !== 'free' && bPlan !== 'basic_listing';
+                                                    const bPrice = isBoost ? (premiumPlans.find(p => p.id === bPlan)?.price || 0) : 0;
+
+                                                    // Calculate purchase type
+                                                    let purchaseType = 'listing_fee';
+                                                    if (lFee > 0 && bPrice > 0 && hasWebsite) purchaseType = 'listing_boost_website';
+                                                    else if (lFee > 0 && bPrice > 0) purchaseType = 'listing_and_boost';
+                                                    else if (lFee > 0 && hasWebsite) purchaseType = 'listing_and_website';
+                                                    else if (bPrice > 0 && hasWebsite) purchaseType = 'boost_and_website';
+                                                    else if (lFee > 0) purchaseType = 'listing_fee';
+                                                    else if (bPrice > 0) purchaseType = 'boost';
+                                                    else if (hasWebsite) purchaseType = 'website_fee';
+
                                                     const res = await fetch('/api/stripe/checkout', {
                                                         method: 'POST',
                                                         headers: { 'Content-Type': 'application/json' },
                                                         body: JSON.stringify({
                                                             listingId: listing.id,
-                                                            planType: listing.boost_plan || undefined,
-                                                            purchaseType: (listing.boost_plan && listing.boost_plan !== 'free') ? 'listing_and_boost' : 'listing_fee'
+                                                            planType: bPlan || 'basic_listing',
+                                                            listingFee: lFee > 0 ? lFee : undefined,
+                                                            includeWebsite: hasWebsite,
+                                                            websiteFee: hasWebsite ? wFee : undefined,
+                                                            professionalJobFee: isProfessionalJob ? pJobFee : undefined,
+                                                            purchaseType: purchaseType
                                                         })
                                                     });
                                                     const data = await res.json();
