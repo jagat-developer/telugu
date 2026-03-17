@@ -738,6 +738,7 @@ export type Database = {
           home_banner_url: string | null
           id: number
           is_pricing_enabled: boolean | null
+          is_hst_enabled: boolean | null
           social_links: Json | null
           updated_at: string | null
           website_fee: number | null
@@ -752,9 +753,12 @@ export type Database = {
           home_banner_url?: string | null
           id: number
           is_pricing_enabled?: boolean | null
+          is_hst_enabled?: boolean | null
           social_links?: Json | null
           updated_at?: string | null
           website_fee?: number | null
+          global_free_limit?: number | null
+          global_free_image_limit?: number | null
         }
         Update: {
           about_us?: string | null
@@ -764,9 +768,12 @@ export type Database = {
           home_banner_url?: string | null
           id?: number
           is_pricing_enabled?: boolean | null
+          is_hst_enabled?: boolean | null
           social_links?: Json | null
           updated_at?: string | null
           website_fee?: number | null
+          global_free_limit?: number | null
+          global_free_image_limit?: number | null
         }
         Relationships: []
       }
