@@ -468,7 +468,7 @@ function PostAdContent() {
 
                 const cat = categories.find(c => c.id === selectedCatId);
                 const subCat = cat?.subCategories?.find(s => s.label === selectedSubCatLabel);
-                
+
                 // Determine the effective plan
                 const planId = subCat?.monetization_plan_id || cat?.monetization_plan_id;
                 const plan = monetizationPlans.find(p => p.id === planId);
@@ -500,7 +500,7 @@ function PostAdContent() {
                 setImageLimit(paidImgLimit);
 
                 if (nodePrice > 0) {
-                    setMonetizationMessage(`Global free quota exhausted. This listing requires a one-time fee of <strong>$${nodePrice.toFixed(2)}</strong>. (Max ${paidImgLimit} images included)`);
+                    setMonetizationMessage(`Your Free quota exhausted. This listing requires a one-time fee of <strong>$${nodePrice.toFixed(2)}</strong>. (Max ${paidImgLimit} images included)`);
                     setMonetizationType("warning");
                 } else {
                     setMonetizationMessage(`Unlimited free listings in this category. (Max ${paidImgLimit} images included)`);
@@ -780,9 +780,9 @@ function PostAdContent() {
             const isNewBoost = boostPlan && boostPlan !== "basic_listing" && boostPlan !== "free" && boostPlan !== initialBoostPlan;
             const boostPrice = isNewBoost ? (premiumPlans.find(p => p.id === boostPlan)?.price || 0) : 0;
             const hasWebsiteFee = websiteUrlEnabled && websiteFee > 0;
-            
-            const needsPayment = (siteSettings && siteSettings.is_pricing_enabled === false) 
-                ? false 
+
+            const needsPayment = (siteSettings && siteSettings.is_pricing_enabled === false)
+                ? false
                 : (listingFee > 0 || boostPrice > 0 || hasWebsiteFee);
 
             if (needsPayment) {
@@ -883,7 +883,7 @@ function PostAdContent() {
                     setListingFee(nodePrice);
                     setImageLimit(plan?.paid_image_limit ?? 10);
                 }
-                
+
                 setPhase("details");
                 return;
             } catch (err) {
@@ -2190,7 +2190,7 @@ function PostAdContent() {
                         <h3 style={{ color: '#1e40af', marginBottom: '1.5rem', display: 'flex', alignItems: 'center', gap: '8px' }}>
                             <span>💳</span> Payment Summary
                         </h3>
-                        
+
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
                             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                                 <p style={{ margin: 0 }}><strong>Listing Fee</strong></p>
@@ -2207,8 +2207,8 @@ function PostAdContent() {
                                     </p>
                                 </div>
                                 <p style={{ margin: 0, fontWeight: 'bold', color: (premiumPlans.find(p => p.id === boostPlan)?.price || 0) > 0 ? '#1e293b' : '#10b981' }}>
-                                    {(premiumPlans.find(p => p.id === boostPlan)?.price || 0) > 0 
-                                        ? `$${(premiumPlans.find(p => p.id === boostPlan)?.price || 0).toFixed(2)}` 
+                                    {(premiumPlans.find(p => p.id === boostPlan)?.price || 0) > 0
+                                        ? `$${(premiumPlans.find(p => p.id === boostPlan)?.price || 0).toFixed(2)}`
                                         : "FREE"}
                                 </p>
                             </div>

@@ -32,7 +32,14 @@ export default function SettingsForm({ initialSettings }: SettingsFormProps) {
     const supabase = createClient();
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-        const { name, value } = e.target;
+        const { name, value, type } = e.target;
+        
+        // Handle numeric inputs
+        if (type === 'number') {
+            setSettings(prev => ({ ...prev, [name]: parseFloat(value) || 0 }));
+            return;
+        }
+        
         setSettings(prev => ({ ...prev, [name]: value }));
     };
 
