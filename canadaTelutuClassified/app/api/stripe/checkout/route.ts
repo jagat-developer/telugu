@@ -26,10 +26,12 @@ export async function POST(req: Request) {
         console.log('----------------------------');
 
         // Check global monetization flag
-        const { data: siteSettings } = await supabase.from('site_settings').select('is_pricing_enabled').single();
+        const { data: siteSettings } = await supabase.from('site_settings').select('is_pricing_enabled, is_hst_enabled').single();
         if (siteSettings && siteSettings.is_pricing_enabled === false) {
             return NextResponse.json({ error: 'Global monetization is currently disabled. All listings are free.' }, { status: 400 });
         }
+
+        const isHstEnabled = siteSettings?.is_hst_enabled || false;
 
         if (!listingId && purchaseType !== 'bundle') {
             return NextResponse.json({ error: 'Missing listingId' }, { status: 400 });
@@ -179,6 +181,24 @@ export async function POST(req: Request) {
 
         if (lineItems.length === 0) {
             return NextResponse.json({ error: 'No items to purchase' }, { status: 400 });
+        }
+
+        // 7. Apply 13% HST if enabled
+        if (isHstEnabled && totalAmount > 0) {
+            const hstAmount = totalAmount * 0.13;
+            lineItems.push({
+                price_data: {
+                    currency: 'cad',
+                    product_data: {
+                        name: 'HST (13%)',
+                        description: 'Harmonized Sales Tax',
+                    },
+                    unit_amount: Math.round(hstAmount * 100),
+                },
+                quantity: 1,
+            });
+            metadata.hstAmount = hstAmount.toFixed(2);
+            totalAmount += hstAmount;
         }
 
         // Ensure we have a userId

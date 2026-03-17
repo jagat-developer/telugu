@@ -399,15 +399,27 @@ function PostAdContent() {
     const websiteFee = siteSettings?.website_fee || 4.95;
 
 
-    const totalPrice = useMemo(() => {
-        if (!isMonetizationActive) return "0.00";
+    const hstCalculation = useMemo(() => {
+        if (!isMonetizationActive) return { subtotal: "0.00", hst: "0.00", total: "0.00" };
 
         const isNewBoost = boostPlan && boostPlan !== "" && boostPlan !== initialBoostPlan;
         const boostPrice = isNewBoost ? (premiumPlans.find(p => p.id === boostPlan)?.price || 0) : 0;
         const websitePrice = websiteUrlEnabled ? websiteFee : 0;
         const professionalJobFee = (selectedCatId === "jobs" && jobOfferedBy === "professional") ? 25.00 : 0;
-        return (boostPrice + websitePrice + professionalJobFee + listingFee).toFixed(2);
-    }, [isMonetizationActive, boostPlan, initialBoostPlan, websiteUrlEnabled, selectedCatId, jobOfferedBy, premiumPlans, websiteFee, listingFee]);
+
+        const subtotalValue = boostPrice + websitePrice + professionalJobFee + listingFee;
+        const isHstEnabled = siteSettings?.is_hst_enabled || false;
+        const hstValue = (isHstEnabled && subtotalValue > 0) ? subtotalValue * 0.13 : 0;
+        const totalValue = subtotalValue + hstValue;
+
+        return {
+            subtotal: subtotalValue.toFixed(2),
+            hst: hstValue.toFixed(2),
+            total: totalValue.toFixed(2)
+        };
+    }, [isMonetizationActive, boostPlan, initialBoostPlan, websiteUrlEnabled, selectedCatId, jobOfferedBy, premiumPlans, websiteFee, listingFee, siteSettings?.is_hst_enabled]);
+
+    const totalPrice = hstCalculation.total;
 
     const currentCategory = useMemo(() =>
         categories.find(c => c.id === selectedCatId),
@@ -2223,9 +2235,24 @@ function PostAdContent() {
 
                 {Number(totalPrice) > 0 && (
                     <div className={styles.previewSection} style={{ backgroundColor: '#f8fafc', padding: '1rem', borderRadius: '8px', marginTop: '1rem' }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                            <h3 style={{ margin: 0 }}>Total Amount Due</h3>
-                            <p style={{ fontSize: '1.5rem', fontWeight: 'bold', color: '#1e293b' }}>${totalPrice}</p>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+                            {siteSettings?.is_hst_enabled && Number(hstCalculation.hst) > 0 && (
+                                <>
+                                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                        <p style={{ margin: 0, color: '#64748b' }}>Subtotal</p>
+                                        <p style={{ margin: 0, fontWeight: '600' }}>${hstCalculation.subtotal}</p>
+                                    </div>
+                                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                        <p style={{ margin: 0, color: '#64748b' }}>HST (13%)</p>
+                                        <p style={{ margin: 0, fontWeight: '600' }}>${hstCalculation.hst}</p>
+                                    </div>
+                                    <div style={{ height: '1px', backgroundColor: '#e2e8f0', margin: '0.25rem 0' }}></div>
+                                </>
+                            )}
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                <h3 style={{ margin: 0 }}>Total Amount Due</h3>
+                                <p style={{ fontSize: '1.5rem', fontWeight: 'bold', color: '#1e293b' }}>${totalPrice}</p>
+                            </div>
                         </div>
                     </div>
                 )}

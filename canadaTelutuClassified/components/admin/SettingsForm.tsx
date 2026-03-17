@@ -22,6 +22,7 @@ export default function SettingsForm({ initialSettings }: SettingsFormProps) {
         home_banner_url: "",
         website_fee: 4.95,
         is_pricing_enabled: false,
+        is_hst_enabled: false,
         global_free_limit: 0,
         global_free_image_limit: 5
     });
@@ -186,6 +187,22 @@ export default function SettingsForm({ initialSettings }: SettingsFormProps) {
                                 name="is_pricing_enabled"
                                 checked={settings.is_pricing_enabled || false}
                                 onChange={(e) => setSettings(prev => ({ ...prev, is_pricing_enabled: e.target.checked }))}
+                            />
+                            <span className={styles.slider}></span>
+                        </label>
+                    </div>
+
+                    <div className={`${styles.formGroupRow} ${styles.fullWidth}`}>
+                        <div>
+                            <label className={styles.label} style={{ fontSize: '1rem', fontWeight: '600' }}>Enable 13% HST Tax</label>
+                            <p className={styles.helperText}>When enabled, an additional 13% HST will be applied to all paid listings and boosts.</p>
+                        </div>
+                        <label className={styles.switch}>
+                            <input
+                                type="checkbox"
+                                name="is_hst_enabled"
+                                checked={settings.is_hst_enabled || false}
+                                onChange={(e) => setSettings(prev => ({ ...prev, is_hst_enabled: e.target.checked }))}
                             />
                             <span className={styles.slider}></span>
                         </label>
