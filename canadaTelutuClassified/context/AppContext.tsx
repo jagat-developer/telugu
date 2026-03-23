@@ -14,6 +14,7 @@ interface DialogState {
     title: string;
     message: string;
     type: 'alert' | 'confirm';
+    confirmText?: string;
     onConfirm: () => void;
     onCancel: () => void;
 }
@@ -75,7 +76,7 @@ interface AppContextType {
     dialog: DialogState;
     toast: ToastState;
     showAlert: (title: string, message: string) => void;
-    showConfirm: (title: string, message: string, onConfirm: () => void, onCancel?: () => void) => void;
+    showConfirm: (title: string, message: string, onConfirm: () => void, onCancel?: () => void, confirmText?: string) => void;
     showToast: (message: string, type?: 'success' | 'error' | 'info') => void;
     closeDialog: () => void;
     closeToast: () => void;
@@ -166,12 +167,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         });
     }, [closeDialog]);
 
-    const showConfirm = React.useCallback((title: string, message: string, onConfirm: () => void, onCancel?: () => void) => {
+    const showConfirm = React.useCallback((title: string, message: string, onConfirm: () => void, onCancel?: () => void, confirmText?: string) => {
         setDialog({
             isOpen: true,
             title,
             message,
             type: 'confirm',
+            confirmText,
             onConfirm: () => {
                 onConfirm();
                 closeDialog();

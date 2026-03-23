@@ -27,12 +27,11 @@ export default function BlockUserModal({ userId, userName, initialBlocked, initi
     
     // Add fullBlock as an overarching state if they just want a complete block
     const [isLoading, setIsLoading] = useState(false);
+    const { showConfirm, showToast } = useAppContext();
     const supabase = createClient();
     const router = useRouter();
-    const { showToast } = useAppContext();
 
     const handleSave = async () => {
-        setIsLoading(true);
         const features = {
             login: loginBlocked,
             posting: postingBlocked,
@@ -40,26 +39,33 @@ export default function BlockUserModal({ userId, userName, initialBlocked, initi
         };
         const isBlockedAny = loginBlocked || postingBlocked || chatBlocked;
 
-        try {
-            const { error } = await supabase
-                .from('profiles')
-                .update({ 
-                    is_blocked: isBlockedAny,
-                    block_features: features
-                })
-                .eq('id', userId);
+        showConfirm(
+            "Save Restrictions?",
+            `Are you sure you want to update restrictions for ${userName}?`,
+            async () => {
+                setIsLoading(true);
+                try {
+                    const { error } = await supabase
+                        .from('profiles')
+                        .update({ 
+                            is_blocked: isBlockedAny,
+                            block_features: features
+                        })
+                        .eq('id', userId);
 
-            if (error) throw error;
+                    if (error) throw error;
 
-            showToast(`Updated restrictions for ${userName}`, "success");
-            router.refresh();
-            onClose();
-        } catch (error) {
-            console.error("Error saving block features:", error);
-            alert("Failed to update user restrictions.");
-        } finally {
-            setIsLoading(false);
-        }
+                    showToast(`Updated restrictions for ${userName}`, "success");
+                    router.refresh();
+                    onClose();
+                } catch (error) {
+                    console.error("Error saving block features:", error);
+                    alert("Failed to update user restrictions.");
+                } finally {
+                    setIsLoading(false);
+                }
+            }
+        );
     };
 
     return (

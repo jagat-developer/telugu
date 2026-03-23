@@ -8,23 +8,28 @@ interface DialogProps {
     title: string;
     message?: string;
     type?: 'alert' | 'confirm';
+    confirmText?: string;
     onConfirm?: () => void;
     onCancel?: () => void;
     onClose?: () => void;
     children?: React.ReactNode;
 }
 
-const Dialog: React.FC<DialogProps> = ({ isOpen, title, message, type, onConfirm, onCancel, onClose, children }) => {
+const Dialog: React.FC<DialogProps> = ({ isOpen, title, message, type, confirmText, onConfirm, onCancel, onClose, children }) => {
     const [isVisible, setIsVisible] = useState(false);
+    const [inputValue, setInputValue] = useState("");
+    const isMatched = !confirmText || inputValue === confirmText;
 
     useEffect(() => {
         if (isOpen) {
             setIsVisible(true);
+            setInputValue("");
         } else {
             const timer = setTimeout(() => setIsVisible(false), 300);
             return () => clearTimeout(timer);
         }
     }, [isOpen]);
+
 
     if (!isVisible && !isOpen) return null;
 
@@ -41,6 +46,19 @@ const Dialog: React.FC<DialogProps> = ({ isOpen, title, message, type, onConfirm
                 </div>
                 <div className={styles.body}>
                     {message && <p className={styles.message}>{message}</p>}
+                    {confirmText && (
+                        <div className={styles.confirmSection}>
+                            <p className={styles.confirmPrompt}>Please type <strong>{confirmText}</strong> to confirm:</p>
+                            <input
+                                type="text"
+                                className={styles.confirmInput}
+                                value={inputValue}
+                                onChange={(e) => setInputValue(e.target.value)}
+                                placeholder={confirmText}
+                                autoFocus
+                            />
+                        </div>
+                    )}
                     {children}
                 </div>
                 {(type || onConfirm || onCancel) && (
@@ -51,7 +69,11 @@ const Dialog: React.FC<DialogProps> = ({ isOpen, title, message, type, onConfirm
                             </button>
                         )}
                         {onConfirm && (
-                            <button className={styles.confirmBtn} onClick={onConfirm}>
+                            <button 
+                                className={styles.confirmBtn} 
+                                onClick={onConfirm}
+                                disabled={!isMatched}
+                            >
                                 {type === 'confirm' ? 'Confirm' : 'OK'}
                             </button>
                         )}

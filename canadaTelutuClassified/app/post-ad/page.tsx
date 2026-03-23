@@ -708,6 +708,12 @@ function PostAdContent() {
                     }
                     return undefined; // Don't change if not setting a new free plan
                 })(),
+                expires_at: (() => {
+                    // Default expiration is 30 days from now
+                    const date = new Date();
+                    date.setDate(date.getDate() + 30);
+                    return date.toISOString();
+                })(),
                 attributes: attributes,
                 listing_fee: (siteSettings && siteSettings.is_pricing_enabled === false) ? 0 : ((listingFee > 0 || initialListingFee > 0) ? (listingFee || initialListingFee) : 0),
                 status: (siteSettings && siteSettings.is_pricing_enabled === false) ? 'active' : (

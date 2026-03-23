@@ -140,6 +140,28 @@ export async function POST(req: Request) {
                 console.error('Database Error (Updating Payment):', paymentError);
             } else {
                 console.log(`Payment record for session ${session.id} marked as completed.`);
+                
+                // --- ADDED: Send Payment Confirmation Email ---
+                try {
+                    const customerEmail = session.customer_details?.email || session.metadata?.user_email;
+                    if (customerEmail) {
+                        await supabase.functions.invoke('send-email', {
+                            body: {
+                                event: 'payment_confirmation',
+                                payload: {
+                                    to: customerEmail,
+                                    order_id: session.id,
+                                    amount: ((session.amount_total || 0) / 100).toFixed(2),
+                                    plan: metadata.planType || metadata.purchaseType || 'Ad Service'
+                                }
+                            }
+                        });
+                        console.log(`Payment confirmation email sent to ${customerEmail}`);
+                    }
+                } catch (emailErr) {
+                    console.error('Error sending payment confirmation email:', emailErr);
+                }
+                // ----------------------------------------------
             }
         } else {
             console.warn('Webhook warning: Missing metadata');
