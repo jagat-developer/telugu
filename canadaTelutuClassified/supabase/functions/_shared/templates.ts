@@ -64,17 +64,17 @@ export const getAdBlockedEmail = (title: string, reason: string) => `
 `;
 
 export const getAdExpirationReminderEmail = (title: string, daysRemaining: number) => `
-  <h1>Your Ad is Expiring Soon</h1>
-  <p>Your ad "<strong>${title}</strong>" will expire in <strong>${daysRemaining} day${daysRemaining === 1 ? '' : 's'}</strong>.</p>
-  <p>Would you like to keep it live? You can renew it with just one click.</p>
-  <p><a href="https://canadateluguclassifieds.com/dashboard">Renew Ad</a></p>
+  <h1>Premium Boost Expiring Soon</h1>
+  <p>Your premium boost for "<strong>${title}</strong>" will expire in <strong>${daysRemaining} day${daysRemaining === 1 ? '' : 's'}</strong>.</p>
+  <p>To maintain your premium placement and reach more users, you can renew your boost from your dashboard.</p>
+  <p><a href="https://canadateluguclassifieds.com/dashboard">Renew Premium Boost</a></p>
 `;
 
-export const getAdExpiredEmail = (title: string, id: string) => `
-  <h1>Your Ad has Expired</h1>
-  <p>Your ad "<strong>${title}</strong>" has expired and is no longer visible to users.</p>
-  <p>Don't worry! You can repost it instantly from your dashboard.</p>
-  <p><a href="https://canadateluguclassifieds.com/post-ad?edit=${id}">Repost Now</a></p>
+export const getAdExpiredEmail = (title: string, _id: string) => `
+  <h1>Premium Boost Expired</h1>
+  <p>Your premium boost for "<strong>${title}</strong>" has expired.</p>
+  <p>Your ad is still active, but it will no longer have premium placement. You can boost it again anytime to increase visibility.</p>
+  <p><a href="https://canadateluguclassifieds.com/dashboard">Boost Ad Now</a></p>
 `;
 
 export const getInquiryEmail = (listingTitle: string, senderName: string, message: string) => `
@@ -86,10 +86,109 @@ export const getInquiryEmail = (listingTitle: string, senderName: string, messag
   <p><a href="https://canadateluguclassifieds.com/messages">Reply to Inquiry</a></p>
 `;
 
-export const getPaymentConfirmationEmail = (orderId: string, amount: string, plan: string) => `
-  <h1>Payment Confirmation</h1>
-  <p>Thank you for your payment of <strong>$${amount}</strong> for the <strong>${plan}</strong>.</p>
-  <p>Order ID: ${orderId}</p>
-  <p>Your listing has been boosted and is now featured on the homepage.</p>
-  <p><a href="https://canadateluguclassifieds.com/dashboard">Go to Dashboard</a></p>
-`;
+export const getPaymentConfirmationEmail = (orderId: string, amount: string, plan: string, metadata: Record<string, string | undefined> = {}) => {
+  const listingFee = parseFloat(metadata.listingFee || '0');
+  const websiteFee = parseFloat(metadata.websiteFee || '0');
+  const professionalJobFee = parseFloat(metadata.professionalJobFee || '0');
+  const hstAmount = parseFloat(metadata.hstAmount || '0');
+  const totalAmount = parseFloat(amount.replace(/,/g, '') || '0');
+  
+  // Adjust for precision issues - totalAmount is inclusive of HST
+  const subtotal = totalAmount - hstAmount;
+  
+  let invoiceRows = '';
+  
+  // 1. Plan Price (Base price check)
+  const basePlanPrice = subtotal - listingFee - websiteFee - professionalJobFee;
+  if (basePlanPrice > 0.01) {
+    invoiceRows += `
+      <tr>
+        <td style="padding: 10px 0; border-bottom: 1px solid #eee;">${plan}</td>
+        <td style="padding: 10px 0; border-bottom: 1px solid #eee; text-align: right;">$${basePlanPrice.toFixed(2)}</td>
+      </tr>
+    `;
+  }
+
+  // 2. Listing Fee (only if not a professional job)
+  if (listingFee > 0 && professionalJobFee === 0) {
+    invoiceRows += `
+      <tr>
+        <td style="padding: 10px 0; border-bottom: 1px solid #eee;">Standard Listing Fee</td>
+        <td style="padding: 10px 0; border-bottom: 1px solid #eee; text-align: right;">$${listingFee.toFixed(2)}</td>
+      </tr>
+    `;
+  }
+
+  // 3. Website Link Fee
+  if (websiteFee > 0) {
+    invoiceRows += `
+      <tr>
+        <td style="padding: 10px 0; border-bottom: 1px solid #eee;">Website Link Fee</td>
+        <td style="padding: 10px 0; border-bottom: 1px solid #eee; text-align: right;">$${websiteFee.toFixed(2)}</td>
+      </tr>
+    `;
+  }
+
+  // 4. Professional Job Fee (Include listing fee if any)
+  if (professionalJobFee > 0) {
+    const combinedJobFee = professionalJobFee + listingFee;
+    invoiceRows += `
+      <tr>
+        <td style="padding: 10px 0; border-bottom: 1px solid #eee;">Professional Job Listing Fee</td>
+        <td style="padding: 10px 0; border-bottom: 1px solid #eee; text-align: right;">$${combinedJobFee.toFixed(2)}</td>
+      </tr>
+    `;
+  }
+
+  return `
+    <div style="font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; color: #333; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #e0e0e0; border-radius: 8px;">
+      <div style="text-align: center; margin-bottom: 20px;">
+        <h1 style="margin: 0; color: #000;">Payment Confirmation</h1>
+        <p style="color: #666;">Order ID: ${orderId}</p>
+      </div>
+
+      <p>Hello,</p>
+      <p>Thank you for your purchase. We've successfully processed your payment and boosted your ad listing.</p>
+
+      <div style="margin: 30px 0;">
+        <h3 style="border-bottom: 2px solid #333; padding-bottom: 10px;">Order Summary</h3>
+        <table style="width: 100%; border-collapse: collapse;">
+          <thead>
+            <tr>
+              <th style="text-align: left; padding: 10px 0; color: #666;">Description</th>
+              <th style="text-align: right; padding: 10px 0; color: #666;">Amount</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${invoiceRows}
+            <tr>
+              <td style="padding: 20px 0 5px 0; text-align: right;"><strong>Subtotal</strong></td>
+              <td style="padding: 20px 0 5px 0; text-align: right;"><strong>$${subtotal.toFixed(2)}</strong></td>
+            </tr>
+            <tr>
+              <td style="padding: 5px 0; text-align: right; color: #666;">HST (13%)</td>
+              <td style="padding: 5px 0; text-align: right; color: #666;">$${hstAmount.toFixed(2)}</td>
+            </tr>
+            <tr>
+              <td style="padding: 15px 0; text-align: right; font-size: 18px;"><strong>Total Paid</strong></td>
+              <td style="padding: 15px 0; text-align: right; font-size: 18px; color: #000;"><strong>$${totalAmount.toFixed(2)} CAD</strong></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div style="background-color: #f9f9f9; padding: 20px; border-radius: 4px; margin-top: 30px;">
+        <p style="margin-top: 0;"><strong>What's Next?</strong></p>
+        <p style="margin-bottom: 0;">Your listing has been boosted and is now featured on the homepage. You can manage your ads and view your orders from your dashboard.</p>
+      </div>
+
+      <div style="text-align: center; margin-top: 30px;">
+        <a href="https://canadateluguclassifieds.com/dashboard" style="display: inline-block; padding: 12px 24px; background-color: #000; color: #fff; text-decoration: none; border-radius: 4px; font-weight: bold;">Go to Dashboard</a>
+      </div>
+
+      <div style="margin-top: 40px; border-top: 1px solid #eee; padding-top: 20px; text-align: center; color: #999; font-size: 12px;">
+        <p>© 2026 Canada Telugu Classifieds. All rights reserved.</p>
+      </div>
+    </div>
+  `;
+};

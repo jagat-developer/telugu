@@ -5,23 +5,18 @@ import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import { useAppContext } from "@/context/AppContext";
 import { useRouter } from "next/navigation";
-import { createClient } from "@supabase/supabase-js";
+import { createClient } from "@/lib/supabase/client";
 import styles from "./MyOrders.module.css";
 import Link from "next/link";
-
-const supabase = createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-);
 
 interface Order {
     id: string;
     amount: number;
-    currency: string;
-    status: string;
-    plan_type: string;
-    created_at: string;
-    listing_id: string;
+    currency: string | null;
+    status: string | null;
+    plan_type: string | null;
+    created_at: string | null;
+    listing_id: string | null;
     listings: {
         title: string;
     } | null;
@@ -41,6 +36,7 @@ export default function MyOrdersPage() {
 
         async function fetchOrders() {
             try {
+                const supabase = createClient();
                 const { data, error } = await supabase
                     .from('payments')
                     .select('*, listings(title)')
@@ -89,7 +85,17 @@ export default function MyOrdersPage() {
                                     <td>
                                         <div className={styles.listingInfo}>
                                             <h4>{order.listings?.title || 'Unknown Listing'}</h4>
-                                            <p>{order.plan_type === 'featured' ? 'Featured Listing (7 Days)' : 'Top of Category (30 Days)'}</p>
+                                            <p>{
+                                                order.plan_type === 'basic' ? 'Basic Promotion (7 Days)' :
+                                                order.plan_type === 'standard' ? 'Standard Promotion (20 Days)' :
+                                                order.plan_type === 'premium' ? 'Premium Promotion (30 Days)' :
+                                                order.plan_type === 'featured' ? 'Featured Listing (7 Days)' :
+                                                order.plan_type === 'bundle' ? 'Promotion Bundle' :
+                                                order.plan_type === 'listing_fee' ? 'Standard Listing Fee' :
+                                                order.plan_type === 'website_fee' ? 'Website Development Fee' :
+                                                order.plan_type === 'basic_listing' ? 'Standard Listing Fee' :
+                                                'Order / Promotion'
+                                            }</p>
                                         </div>
                                     </td>
                                     <td>
@@ -102,12 +108,12 @@ export default function MyOrdersPage() {
                                     </td>
                                     <td>
                                         <span className={styles.amount}>
-                                            ${order.amount} {order.currency.toUpperCase()}
+                                            ${Number(order.amount).toFixed(2)} {(order.currency || 'CAD').toUpperCase()}
                                         </span>
                                     </td>
                                     <td>
                                         <span className={styles.date}>
-                                            {new Date(order.created_at).toLocaleDateString()}
+                                            {order.created_at ? new Date(order.created_at).toLocaleDateString() : 'N/A'}
                                         </span>
                                     </td>
                                 </tr>

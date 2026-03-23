@@ -1,6 +1,6 @@
 import { serve } from "std/http/server.ts"
 import { createClient } from "supabase"
-import { getAdExpirationReminderEmail, getAdExpiredEmail } from "../_shared/templates.ts"
+import { getAdExpirationReminderEmail, getAdExpiredEmail as _getAdExpiredEmail } from "../_shared/templates.ts"
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
@@ -10,42 +10,34 @@ serve(async (_req: Request) => {
   const supabase = createClient(SUPABASE_URL!, SUPABASE_SERVICE_ROLE_KEY!)
 
   try {
-    // 1. Handle Expirations (Status update and email)
-    const { data: expiredListings, error: expireError } = await supabase
-      .from('listings')
-      .select('id, title, user_id, contact_email, profiles(email, full_name)')
-      .eq('status', 'active')
-      .lt('expires_at', new Date().toISOString())
-
+    // 1. Clean up expired boosts
+    const { error: expireError } = await supabase.rpc('expire_boosts')
     if (expireError) throw expireError
 
-    for (const listing of expiredListings) {
-      // Update status
-      await supabase.from('listings').update({ status: 'expired' }).eq('id', listing.id)
-
-      // Send email
-      const email = listing.contact_email || (listing.profiles as { email: string }[])?.[0]?.email
-      if (email) {
-        await sendEmail(email, 'Your Ad has Expired', getAdExpiredEmail(listing.title, listing.id))
-      }
-    }
-
-    // 2. Handle Reminders (7d, 3d, 24h)
-    const intervals = [7, 3, 1]
+    // 2. Handle Boost Expiration Reminders (5, 4, 3, 2, 1, 0 days)
+    const intervals = [5, 4, 3, 2, 1, 0]
     for (const days of intervals) {
       const targetDate = new Date()
       targetDate.setDate(targetDate.getDate() + days)
       const dateString = targetDate.toISOString().split('T')[0] // Just the date part
 
       const { data: reminderListings, error: reminderError } = await supabase
-        .rpc('get_listings_expiring_on', { target_date: dateString })
+        .rpc('get_boosts_expiring_on', { target_date: dateString })
 
       if (reminderError) throw reminderError
 
       for (const listing of reminderListings) {
         const email = listing.contact_email || listing.owner_email
         if (email) {
-          await sendEmail(email, `Your Ad is Expiring in ${days} day${days === 1 ? '' : 's'}`, getAdExpirationReminderEmail(listing.title, days))
+          const subject = days === 0 
+            ? `Your Premium Boost for "${listing.title}" expires today!`
+            : `Your Premium Boost for "${listing.title}" is expiring in ${days} day${days === 1 ? '' : 's'}`
+          
+          await sendEmail(
+            email, 
+            subject, 
+            getAdExpirationReminderEmail(listing.title, days)
+          )
         }
       }
     }

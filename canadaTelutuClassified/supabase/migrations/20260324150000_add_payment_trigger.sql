@@ -42,16 +42,25 @@ BEGIN
             url := base_url || '/functions/v1/send-email',
             headers := jsonb_build_object(
               'Content-Type', 'application/json',
-              'x-internal-key', 'canada-telugu-internal-key-2026',
-              'Authorization', 'Bearer ' || COALESCE(request_headers->>'authorization', request_headers->>'anon', '')
+              'x-internal-key', 'canada-telugu-internal-key-2026'
+            ) || (
+              CASE 
+                WHEN request_headers->>'authorization' IS NOT NULL AND request_headers->>'authorization' != '' THEN 
+                  jsonb_build_object('Authorization', request_headers->>'authorization')
+                WHEN request_headers->>'anon' IS NOT NULL AND request_headers->>'anon' != '' THEN 
+                  jsonb_build_object('Authorization', 'Bearer ' || (request_headers->>'anon'))
+                ELSE 
+                  '{}'::jsonb
+              END
             ),
             body := jsonb_build_object(
               'event', 'payment_confirmation',
               'payload', jsonb_build_object(
                 'to', profile_record.email,
                 'order_id', NEW.id::text,
-                'amount', TO_CHAR(NEW.amount / 100.0, 'FM999,999.00'),
-                'plan', plan_name
+                'amount', TO_CHAR(NEW.amount, 'FM999,999.00'),
+                'plan', plan_name,
+                'metadata', NEW.metadata
               )
             )
           );

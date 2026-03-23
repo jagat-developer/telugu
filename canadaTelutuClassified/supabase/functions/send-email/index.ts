@@ -1,11 +1,11 @@
 import { serve } from "std/http/server.ts"
-import { createClient } from "supabase"
+import { createClient as _createClient } from "supabase"
 import { 
   getWelcomeEmail, 
   getAdApprovedEmail, 
   getAdBlockedEmail, 
-  getAdExpirationReminderEmail, 
-  getAdExpiredEmail, 
+  getAdExpirationReminderEmail as _getAdExpirationReminderEmail, 
+  getAdExpiredEmail as _getAdExpiredEmail, 
   getInquiryEmail, 
   getPaymentConfirmationEmail,
   getAccountBlockedEmail,
@@ -88,7 +88,12 @@ serve(async (req) => {
         htmlContent = getInquiryEmail(payload.listing_title || 'Your Listing', payload.sender_name || 'Someone', payload.message || 'No message content')
         break
       case 'payment_confirmation':
-        htmlContent = getPaymentConfirmationEmail(payload.order_id || 'N/A', payload.amount || '0.00', payload.plan || 'Service')
+        htmlContent = getPaymentConfirmationEmail(
+          payload.order_id || 'N/A', 
+          payload.amount || '0.00', 
+          payload.plan || 'Service',
+          payload.metadata || {}
+        )
         break
       case 'account_block':
         htmlContent = payload.action === 'unblock'
