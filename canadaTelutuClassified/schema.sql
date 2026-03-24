@@ -128,6 +128,21 @@ CREATE TABLE IF NOT EXISTS public.profiles (
 -- Enable RLS for Profiles
 ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
 
+-- Email Logs table for debugging triggers
+CREATE TABLE IF NOT EXISTS public.email_logs (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    event_type TEXT NOT NULL,
+    recipient TEXT,
+    payload JSONB,
+    request_url TEXT,
+    response_status INTEGER,
+    response_body TEXT,
+    error_message TEXT,
+    created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+ALTER TABLE public.email_logs ENABLE ROW LEVEL SECURITY;
+
 -- Profiles Policies
 DROP POLICY IF EXISTS "Public profiles are viewable by everyone." ON public.profiles;
 CREATE POLICY "Public profiles are viewable by everyone." ON public.profiles
@@ -275,4 +290,62 @@ INSERT INTO sub_categories (category_id, label) VALUES
   ('events', 'Educational workshops'),
   ('events', 'Kids and family events'),
   ('events', 'Sports tournaments')
+-- ... (existing sub-categories)
 ON CONFLICT DO NOTHING;
+
+-- 9. Email Trigger Functions (Updated for fixes and logging)
+
+CREATE OR REPLACE FUNCTION public.get_email_function_headers(request_headers JSONB)
+RETURNS JSONB
+LANGUAGE plpgsql
+AS $$
+DECLARE
+  auth_val TEXT;
+  apikey_val TEXT;
+BEGIN
+  auth_val := COALESCE(
+    request_headers->>'authorization',
+    CASE 
+      WHEN request_headers->>'anon' IS NOT NULL AND request_headers->>'anon' != '' 
+      THEN 'Bearer ' || (request_headers->>'anon') 
+      ELSE 'Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdxdWhyZXdwdXh6amxleGdoc2lvIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc2OTk3NzkyNSwiZXhwIjoyMDg1NTUzOTI1fQ.SRUl6Mkr_C7i_9aohf5W7cT-kMVYUGb_6J4BTC8NKug'
+    END
+  );
+  apikey_val := COALESCE(request_headers->>'apikey', request_headers->>'anon', 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdxdWhyZXdwdXh6amxleGdoc2lvIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc2OTk3NzkyNSwiZXhwIjoyMDg1NTUzOTI1fQ.SRUl6Mkr_C7i_9aohf5W7cT-kMVYUGb_6J4BTC8NKug');
+  RETURN jsonb_strip_nulls(jsonb_build_object(
+    'Content-Type', 'application/json',
+    'x-internal-key', 'canada-telugu-internal-key-2026',
+    'apikey', apikey_val,
+    'Authorization', auth_val
+  ));
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.trigger_welcome_email()
+RETURNS trigger AS $$
+DECLARE
+  base_url text := 'https://gquhrewpuxzjlexghsio.supabase.co';
+  request_headers jsonb;
+  log_id uuid;
+  req_body jsonb;
+BEGIN
+  BEGIN request_headers := current_setting('request.headers', true)::jsonb; EXCEPTION WHEN OTHERS THEN request_headers := '{}'::jsonb; END;
+
+  IF TG_OP = 'UPDATE' THEN
+    IF NOT (COALESCE(OLD.is_verified, false) IS FALSE AND NEW.is_verified IS TRUE) THEN RETURN NEW; END IF;
+  ELSIF TG_OP = 'INSERT' THEN
+    IF NOT (NEW.is_verified IS TRUE) THEN RETURN NEW; END IF;
+  END IF;
+
+  req_body := jsonb_build_object('event', 'welcome', 'payload', jsonb_build_object('to', NEW.email, 'name', NEW.full_name));
+  INSERT INTO public.email_logs (event_type, recipient, payload, request_url) VALUES ('welcome', NEW.email, req_body, base_url || '/functions/v1/send-email') RETURNING id INTO log_id;
+
+  BEGIN
+    PERFORM net.http_post(url := base_url || '/functions/v1/send-email', headers := public.get_email_function_headers(request_headers), body := req_body);
+    UPDATE public.email_logs SET response_status = 202 WHERE id = log_id;
+  EXCEPTION WHEN OTHERS THEN
+    UPDATE public.email_logs SET error_message = SQLERRM WHERE id = log_id;
+  END;
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;

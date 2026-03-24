@@ -27,20 +27,37 @@ serve(async (req) => {
     // Basic Authentication (Internal Key OR Supabase JWT)
     const authHeader = req.headers.get('Authorization')
     const internalKey = req.headers.get('x-internal-key')
+    const _apiKeyHeader = req.headers.get('apikey')
 
-    console.log('Auth check:', { 
+    console.log('Environment checks:', {
+      hasResendKey: !!RESEND_API_KEY,
+      hasInternalKeyEnv: !!INTERNAL_EMAIL_KEY,
+    })
+
+    if (!RESEND_API_KEY) {
+      console.error('RESEND_API_KEY is not set')
+      return new Response(JSON.stringify({ error: 'Server configuration error: Missing Resend API Key' }), { 
+        headers: { 'Content-Type': 'application/json' },
+        status: 500 
+      })
+    }
+
+    console.log('Auth header check:', { 
       hasInternalKey: !!internalKey, 
-      hasInternalEnv: !!INTERNAL_EMAIL_KEY,
-      internalMatch: internalKey === INTERNAL_EMAIL_KEY,
-      hasAuthHeader: !!authHeader 
+      internalMatch: INTERNAL_EMAIL_KEY && internalKey === INTERNAL_EMAIL_KEY,
+      hasAuthHeader: !!authHeader,
+      authHeaderLength: authHeader?.length || 0
     })
 
     const isAuthorized = (INTERNAL_EMAIL_KEY && internalKey === INTERNAL_EMAIL_KEY) || 
                        (authHeader && authHeader.startsWith('Bearer ') && authHeader.length > 7)
 
     if (!isAuthorized) {
-      console.error('Unauthorized request: Invalid or missing authentication')
-      return new Response(JSON.stringify({ error: 'Unauthorized' }), {
+      console.error('Unauthorized request: Invalid credentials')
+      return new Response(JSON.stringify({ 
+        error: 'Unauthorized',
+        message: 'Invalid or missing authentication.'
+      }), {
         headers: { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' },
         status: 401,
       })
@@ -79,11 +96,17 @@ serve(async (req) => {
       case 'welcome':
         htmlContent = getWelcomeEmail(payload.name || 'User')
         break
-      case 'ad_status_change':
-        htmlContent = payload.new_status === 'active' 
-          ? getAdApprovedEmail(payload.title || 'Your Ad', payload.id)
-          : getAdBlockedEmail(payload.title || 'Your Ad', payload.reason || 'Violation of terms')
+      case 'ad_status_change': {
+        const adStatus = payload.status || payload.new_status
+        if (adStatus === 'active') {
+          subject = 'Your Ad is Live!'
+          htmlContent = getAdApprovedEmail(payload.title || 'Your Ad', payload.listingId || payload.id)
+        } else {
+          subject = 'Your Ad has been Blocked'
+          htmlContent = getAdBlockedEmail(payload.title || 'Your Ad', payload.reason || 'Violation of terms')
+        }
         break
+      }
       case 'new_inquiry':
         htmlContent = getInquiryEmail(payload.listing_title || 'Your Listing', payload.sender_name || 'Someone', payload.message || 'No message content')
         break
