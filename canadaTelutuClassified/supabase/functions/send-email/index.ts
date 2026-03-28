@@ -88,7 +88,7 @@ serve(async (req) => {
         case 'new_inquiry': subject = 'New Inquiry Received'; break
         case 'payment_confirmation': subject = 'Payment Confirmation'; break
         case 'account_block': subject = 'Account Status Update'; break
-        default: subject = 'Notification from Canada Telugu';
+        default: subject = 'Notification from Canada Telugu Classifieds';
       }
     }
 
@@ -138,7 +138,7 @@ serve(async (req) => {
         Authorization: `Bearer ${RESEND_API_KEY}`,
       },
       body: JSON.stringify({
-        from: 'Canada Telugu <notifications@canadateluguclassifieds.com>',
+        from: 'Canada Telugu Classifieds <notifications@canadateluguclassifieds.com>',
         to: to,
         subject: subject,
         html: htmlContent,

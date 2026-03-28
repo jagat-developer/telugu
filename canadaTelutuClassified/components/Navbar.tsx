@@ -294,8 +294,8 @@ export default function Navbar() {
                             )}
                         </div>
                     ) : (
-                        <NextLink href="/login" className={styles.mobileLoginLink}>
-                            <div className={styles.avatarMini}>?</div>
+                        <NextLink href="/login" className={styles.loginButton}>
+                            Login
                         </NextLink>
                     )}
                 </div>

@@ -46,22 +46,10 @@
     z-index: 10;
 }
 
-.badge.featured {
-    background: #f59e0b;
-    color: white;
-    border: 1px solid #fcd34d;
-}
-
 .badge.boosted {
     background: #3b82f6;
     color: white;
     border: 1px solid #93c5fd;
-}
-
-.badge.urgent {
-    background: #f8d7da;
-    color: #721c24;
-    border: 1px solid #f5c6cb;
 }
 
 .favoriteBtn {

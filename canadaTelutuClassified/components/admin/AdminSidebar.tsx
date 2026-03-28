@@ -85,7 +85,7 @@ export default function AdminSidebar({
             </nav>
 
             <div className={styles.footer}>
-                &copy; {new Date().getFullYear()} Canada Telugu
+                &copy; {new Date().getFullYear()} Canada Telugu Classifieds
             </div>
         </aside>
     );

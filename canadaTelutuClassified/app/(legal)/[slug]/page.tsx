@@ -13,7 +13,7 @@ export async function generateMetadata(props: { params: Promise<{ slug: string }
     if (!page) return { title: 'Page Not Found' };
 
     return {
-        title: `${page.title} | Canada Telugu`,
+        title: `${page.title} | Canada Telugu Classifieds`,
         description: `Read our ${page.title.toLowerCase()} for Canada Telugu Classifieds.`,
     };
 }

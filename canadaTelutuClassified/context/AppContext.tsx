@@ -310,8 +310,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
                     category: activeSubCatLabel || item.category_id || "Other",
                     category_id: item.category_id || undefined,
                     tags: item.tags || [],
-                    badge: (item.boost_plan === 'premium' || item.boost_plan === 'top') ? 'FEATURED' :
-                        (item.boost_plan === 'standard' || item.boost_plan === 'basic' || item.boost_plan === 'featured') ? 'BOOSTED' : undefined,
+                    badge: item.boost_plan ? 'BOOSTED' : undefined,
                     actionType: item.category_id === 'jobs' ? 'Apply Now' : 'Contact Seller',
                     user_id: item.user_id || undefined,
                     phone: item.contact_phone || undefined,

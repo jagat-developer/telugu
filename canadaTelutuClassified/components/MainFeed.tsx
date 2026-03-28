@@ -12,10 +12,24 @@ const ITEMS_PER_PAGE = 12;
 export default function MainFeed() {
     const { listings, trackImpression } = useAppContext();
     const [sortBy, setSortBy] = useState<string>('newest');
+    const [province, setProvince] = useState<string>('');
+    const [location, setLocation] = useState<string>('');
     const [currentPage, setCurrentPage] = useState(1);
 
     const filteredListings = useMemo(() => {
         let result = [...listings];
+
+        // Province filtering
+        if (province) {
+            result = result.filter(l => l.province_code === province);
+        }
+
+        // City filtering (location prop in FilterSidebar)
+        if (location) {
+            // Check if city exists in the listing's location string or direct field if we added it
+            // Based on AppContext, location is "City, ProvinceCode"
+            result = result.filter(l => l.location.toLowerCase().includes(location.toLowerCase()));
+        }
 
         // Sorting
         result.sort((a, b) => {
@@ -30,12 +44,12 @@ export default function MainFeed() {
         });
 
         return result;
-    }, [listings, sortBy]);
+    }, [listings, sortBy, province, location]);
 
-    // Reset pagination when sort changes
+    // Reset pagination when filters or sort change
     useEffect(() => {
         setCurrentPage(1);
-    }, [sortBy]);
+    }, [sortBy, province, location]);
 
     const totalPages = Math.ceil(filteredListings.length / ITEMS_PER_PAGE);
     const displayListings = filteredListings.slice(
@@ -67,6 +81,13 @@ export default function MainFeed() {
                             currentQuery=""
                             sortBy={sortBy}
                             onSortChange={setSortBy}
+                            province={province}
+                            onProvinceChange={(p) => {
+                                setProvince(p);
+                                setLocation(''); // Reset city when province changes
+                            }}
+                            location={location}
+                            onLocationChange={setLocation}
                         />
                     </div>
                 </div>

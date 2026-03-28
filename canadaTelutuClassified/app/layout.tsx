@@ -5,7 +5,7 @@ import AppWrapper from "@/components/AppWrapper";
 import { GoogleAnalytics, GoogleTagManager } from '@next/third-parties/google';
 
 export const metadata: Metadata = {
-  title: "Canada Telugu Classified | Buy, Sell, Services & Real Estate",
+  title: "Canada Telugu Classifieds | Buy, Sell, Services & Real Estate",
   description: "The ultimate classifieds platform for the Telugu community in Canada. Buy, Sell, find Services and Real Estate listings.",
 };
 

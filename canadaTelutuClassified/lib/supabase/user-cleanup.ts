@@ -1,91 +1,46 @@
-import { createAdminClient } from "./admin";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { revalidatePath } from "next/cache";
 
 /**
  * Performs a comprehensive cleanup of all user-related data across the platform
  * and finally deletes the user from Auth and Profiles.
+ * This now delegates the heavy work to a Supabase Edge Function for reliability.
  * This must be called from a Server Context (Server Action or Route Handler).
  */
 export async function performUserCleanup(userId: string) {
-    const supabase = createAdminClient();
+    const supabase = createAdminClient(); // Use service role for reliable server-to-server call
 
-    console.log(`[Cleanup] Starting comprehensive cleanup for user: ${userId}`);
+    console.log(`[Cleanup] Offloading comprehensive cleanup for user ${userId} to Edge Function via Admin Client`);
 
     try {
-        // 1. Delete Team Members (if any)
-        const { error: teamError } = await supabase.from('team_members').delete().eq('user_id', userId);
-        if (teamError) console.warn(`[Cleanup] Team members deletion error for ${userId}:`, teamError.message);
+        // 1. Invoke the Supabase Edge Function
+        // The invoke() method automatically includes the user's JWT from the current session
+        const { data, error: invokeError } = await supabase.functions.invoke('delete-user', {
+            body: { userId }
+        });
 
-        // 2. Delete Payments
-        const { error: payError } = await supabase.from('payments').delete().eq('user_id', userId);
-        if (payError) console.warn(`[Cleanup] Payments deletion error for ${userId}:`, payError.message);
-
-        // 3. Handle Chat Cleanup
-        const { data: rooms } = await supabase
-            .from('chat_rooms')
-            .select('id')
-            .or(`buyer_id.eq.${userId},seller_id.eq.${userId}`);
-
-        if (rooms && rooms.length > 0) {
-            const roomIds = rooms.map(r => r.id);
-            // Delete messages in those rooms
-            await supabase.from('chat_messages').delete().in('room_id', roomIds);
-            // Delete the rooms themselves
-            await supabase.from('chat_rooms').delete().in('id', roomIds);
+        if (invokeError) {
+            console.error(`[Cleanup] Edge Function invocation error for ${userId}:`, invokeError);
+            return { success: false, error: invokeError.message || "Failed to trigger cleanup process" };
         }
 
-        // 4. Delete Favorites
-        await supabase.from('favorites').delete().eq('user_id', userId);
-
-        // 4.5. Delete Storage Files (Avatars and Listings)
-        const bucketsToClean = ['avatars', 'listings'];
-        for (const bucket of bucketsToClean) {
-            try {
-                const { data: files, error: listError } = await supabase.storage.from(bucket).list(userId);
-                
-                if (!listError && files && files.length > 0) {
-                    // Filter out the 'emptyFolderPlaceholder' object which might be returned
-                    const filePaths = files
-                        .filter(f => f.name !== '.emptyFolderPlaceholder')
-                        .map(f => `${userId}/${f.name}`);
-                        
-                    if (filePaths.length > 0) {
-                        const { error: removeError } = await supabase.storage.from(bucket).remove(filePaths);
-                        if (removeError) {
-                            console.warn(`[Cleanup] Failed to remove some files from ${bucket} for ${userId}:`, removeError.message);
-                        }
-                    }
-                }
-            } catch (storageErr: any) {
-                console.warn(`[Cleanup] Storage cleanup error for ${bucket} - ${userId}:`, storageErr.message);
-            }
+        if (data?.error) {
+            console.error(`[Cleanup] Edge Function returned an error:`, data.error);
+            return { success: false, error: data.error };
         }
 
-        // 5. Delete Listings
-        await supabase.from('listings').delete().eq('user_id', userId);
+        console.log(`[Cleanup] Edge Function successfully completed for: ${userId}`);
 
-        // 6. Delete Profile
-        const { error: profileError } = await supabase.from('profiles').delete().eq('id', userId);
-        if (profileError) console.warn(`[Cleanup] Profile deletion error for ${userId}:`, profileError.message);
-
-        // 7. Finally Delete Auth User
-        const { error: authError } = await supabase.auth.admin.deleteUser(userId);
-
-        if (authError) {
-            console.error(`[Cleanup] Critical error in auth.admin.deleteUser for ${userId}:`, authError);
-            return { success: false, error: authError.message };
-        }
-
-        console.log(`[Cleanup] Successfully deleted user ${userId} and all related data.`);
-
-        // Refresh relevant paths
+        // 2. Post-cleanup revalidation
+        // This keeps the Next.js cache in sync after the background deletion
         revalidatePath("/admin/users");
         revalidatePath("/");
 
         return { success: true };
 
     } catch (error: any) {
-        console.error(`[Cleanup] Unexpected failure during cleanup for user ${userId}:`, error);
+        console.error(`[Cleanup] Unexpected proxy failure for ${userId}:`, error);
         return { success: false, error: error.message || "An unexpected error occurred during user deletion" };
     }
 }
+
