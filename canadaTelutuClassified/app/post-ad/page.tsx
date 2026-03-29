@@ -210,6 +210,17 @@ function PostAdContent() {
     const [listingFee, setListingFee] = useState(0);
     const [imageLimit, setImageLimit] = useState(10);
 
+    // Cleanup object URLs on unmount
+    useEffect(() => {
+        return () => {
+            imagePreviews.forEach(url => {
+                if (url.startsWith('blob:')) {
+                    URL.revokeObjectURL(url);
+                }
+            });
+        };
+    }, []);
+
     const searchParams = useSearchParams();
     const listingId = searchParams.get("id") || searchParams.get("edit");
 
@@ -533,40 +544,38 @@ function PostAdContent() {
     const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         if (e.target.files) {
             const files = Array.from(e.target.files);
-            const totalImagesCount = selectedImages.length + files.length;
+            const totalImagesCount = imagePreviews.length + files.length;
 
             if (totalImagesCount > imageLimit) {
                 showAlert("Image Limit Reached", `Your current plan for this category allows a maximum of ${imageLimit} image${imageLimit !== 1 ? 's' : ''}. ${listingFee > 0 ? "You are on a paid listing." : "This is a free listing."}`);
                 return;
             }
 
-            const newImages = [...selectedImages, ...files];
-            setSelectedImages(newImages);
-
-            const newPreviews = newImages.map(file => URL.createObjectURL(file));
-            setImagePreviews(newPreviews);
+            const newBlobs = files.map(file => URL.createObjectURL(file));
+            
+            setSelectedImages(prev => [...prev, ...files]);
+            setImagePreviews(prev => [...prev, ...newBlobs]);
         }
     };
 
     const removeImage = (index: number) => {
-        const previewToRemove = imagePreviews[index];
-        const newPreviews = imagePreviews.filter((_, i) => i !== index);
-        setImagePreviews(newPreviews);
-
-        // If it was an existing URL
-        if (existingImageUrls.includes(previewToRemove)) {
-            setExistingImageUrls(existingImageUrls.filter(url => url !== previewToRemove));
+        const urlToRemove = imagePreviews[index];
+        
+        // Revoke blob URL if it's a local file
+        if (urlToRemove.startsWith('blob:')) {
+            URL.revokeObjectURL(urlToRemove);
+            
+            // Find index in selectedImages
+            // We need to know how many blobs were before this one in the previews
+            const blobsBefore = imagePreviews.slice(0, index).filter(url => url.startsWith('blob:')).length;
+            setSelectedImages(prev => prev.filter((_, i) => i !== blobsBefore));
         } else {
-            // It was a new file, find its index in selectedImages
-            // Note: This matches by preview index logic, but we need to be careful
-            // Simple way: if it's not in existing, it must be from selectedImages
-            // We need to find which File it corresponds to.
-            // A more robust way would be to store objects { file?: File, url: string }
-            // For now, let's just find the relative index in selectedImages
-            const existingCountBefore = imagePreviews.slice(0, index).filter(url => existingImageUrls.includes(url)).length;
-            const fileIndexInSelected = index - existingCountBefore;
-            setSelectedImages(selectedImages.filter((_, i) => i !== fileIndexInSelected));
+            // It was an existing server URL
+            setExistingImageUrls(prev => prev.filter(url => url !== urlToRemove));
         }
+
+        // Remove from UI previews
+        setImagePreviews(prev => prev.filter((_, i) => i !== index));
     };
 
     const uploadImages = async (): Promise<string[]> => {

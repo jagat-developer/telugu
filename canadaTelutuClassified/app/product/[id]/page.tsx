@@ -158,11 +158,30 @@ export default function ProductDetail() {
     }
 
     const similarListings = listings.filter(l => l.id !== product.id).slice(0, 4);
+    
+    // Helper to format attribute keys (e.g., petFriendly -> Pet Friendly)
+    const formatLabel = (key: string) => {
+        const result = key
+            .replace(/([A-Z])/g, " $1")
+            .replace(/_/g, " ")
+            .trim();
+        return result.charAt(0).toUpperCase() + result.slice(1);
+    };
 
-    const mockDetails = [
-        { label: "Condition", value: "Used - Good" },
-        { label: "Negotiable", value: "Yes" },
+    // Helper to format attribute values (handling arrays, booleans, strings)
+    const formatValue = (value: any) => {
+        if (Array.isArray(value)) return value.join(", ");
+        if (typeof value === "boolean") return value ? "Yes" : "No";
+        if (value === null || value === undefined) return "N/A";
+        return String(value);
+    };
+
+    const details = [
         { label: "Category", value: product.category },
+        ...(product.attributes ? Object.entries(product.attributes).map(([key, val]) => ({
+            label: formatLabel(key),
+            value: formatValue(val),
+        })) : [])
     ];
 
     return (
@@ -267,7 +286,7 @@ export default function ProductDetail() {
                         <div className={styles.detailsCard}>
                             <h2 className={styles.sectionHeading}>Details</h2>
                             <div className={styles.detailsGrid}>
-                                {mockDetails.map((detail, idx) => (
+                                {details.map((detail, idx) => (
                                     <div key={idx} className={styles.detailItem}>
                                         <span className={styles.detailLabel}>{detail.label}</span>
                                         <span className={styles.detailValue}>{detail.value}</span>

@@ -25,6 +25,7 @@ export interface Listing {
     boost_expires_at?: string | null;
     boost_plan?: string | null;
     youtube_video_url?: string | null;
+    attributes?: any;
     seller?: {
         id?: string;
         name: string;

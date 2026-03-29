@@ -321,6 +321,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
                     created_at: item.created_at,
                     boost_expires_at: item.boost_expires_at || null,
                     youtube_video_url: item.youtube_video_url || null,
+                    attributes: item.attributes || null,
                     seller: {
                         id: item.user_id || undefined,
                         name: item.contact_name || 'User',
