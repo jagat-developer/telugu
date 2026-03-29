@@ -1741,33 +1741,29 @@ function PostAdContent() {
                         </div>
                     </section>
 
-                    {
-                        selectedCatId !== "services" && (
-                            <section className={styles.card}>
-                                <div className={styles.stepHeader}>
-                                    <div className={styles.stepNumber}>3</div>
-                                    <h2>{selectedCatId === "events" ? "Ticket Price" : "Price"}</h2>
-                                </div>
-                                <div className={styles.priceOptions}>
-                                    <label className={styles.radioOption}>
-                                        <input type="radio" name="price" value="amount" checked={priceType === "amount"} onChange={() => setPriceType("amount")} />
-                                        <span className={styles.priceInputWrapper}>
-                                            <span className={styles.currencySymbol}>$</span>
-                                            <input type="text" className={styles.input} style={{ width: '150px' }} disabled={priceType !== "amount"} value={priceAmount} onChange={(e) => setPriceAmount(e.target.value)} />
-                                        </span>
-                                    </label>
-                                    <label className={styles.radioOption}>
-                                        <input type="radio" name="price" value="contact" checked={priceType === "contact"} onChange={() => setPriceType("contact")} />
-                                        <span>Please Contact</span>
-                                    </label>
-                                    <label className={styles.radioOption}>
-                                        <input type="radio" name="price" value="swap" checked={priceType === "swap"} onChange={() => setPriceType("swap")} />
-                                        <span>Swap/Trade</span>
-                                    </label>
-                                </div>
-                            </section>
-                        )
-                    }
+                    <section className={styles.card}>
+                        <div className={styles.stepHeader}>
+                            <div className={styles.stepNumber}>3</div>
+                            <h2>{selectedCatId === "events" ? "Ticket Price" : "Price"}</h2>
+                        </div>
+                        <div className={styles.priceOptions}>
+                            <label className={styles.radioOption}>
+                                <input type="radio" name="price" value="amount" checked={priceType === "amount"} onChange={() => setPriceType("amount")} />
+                                <span className={styles.priceInputWrapper}>
+                                    <span className={styles.currencySymbol}>$</span>
+                                    <input type="text" className={styles.input} style={{ width: '150px' }} disabled={priceType !== "amount"} value={priceAmount} onChange={(e) => setPriceAmount(e.target.value)} />
+                                </span>
+                            </label>
+                            <label className={styles.radioOption}>
+                                <input type="radio" name="price" value="contact" checked={priceType === "contact"} onChange={() => setPriceType("contact")} />
+                                <span>Please Contact</span>
+                            </label>
+                            <label className={styles.radioOption}>
+                                <input type="radio" name="price" value="swap" checked={priceType === "swap"} onChange={() => setPriceType("swap")} />
+                                <span>Swap/Trade</span>
+                            </label>
+                        </div>
+                    </section>
 
                     <section className={styles.card}>
                         <div className={styles.stepHeader}>

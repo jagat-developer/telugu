@@ -20,10 +20,12 @@ interface ListingV2Props {
 }
 
 export default function ListingCardV2({
-    id, image, price, title, description, location, time, badge, actionType = "Contact Seller", seller
+    id, image, price, title, description, location, time, badge, actionType = "Contact Seller", seller, category_id
 }: ListingV2Props) {
     const { favorites, toggleFavorite } = useAppContext();
     const isFavorited = favorites.includes(id);
+
+    const shouldHidePrice = category_id === 'services' && (price === '$0' || price === '$0.00');
 
     return (
         <Link href={`/product/${id}`} className={styles.card}>
@@ -48,7 +50,7 @@ export default function ListingCardV2({
             </div>
             <div className={styles.content}>
                 <div className={styles.topRow}>
-                    <span className={styles.price}>{price}</span>
+                    {!shouldHidePrice && <span className={styles.price}>{price}</span>}
                     <span className={styles.time}>{time}</span>
                 </div>
                 <h3 className={styles.title}>{title}</h3>
