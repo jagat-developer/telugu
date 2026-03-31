@@ -9,6 +9,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useState, useEffect, useRef } from "react";
 import Dialog from "@/components/Dialog";
 import VerificationBadge from "@/components/VerificationBadge";
+import PhotoLightbox from "@/components/PhotoLightbox";
 
 export default function ProductDetail() {
     const params = useParams();
@@ -17,6 +18,7 @@ export default function ProductDetail() {
     const [showPhone, setShowPhone] = useState(false);
     const viewTrackedRef = useRef(false);
     const [selectedImage, setSelectedImage] = useState<string | null>(null);
+    const [isLightboxOpen, setIsLightboxOpen] = useState(false);
 
     // Dialog State
     const [dialogState, setDialogState] = useState({
@@ -184,6 +186,12 @@ export default function ProductDetail() {
         })) : [])
     ];
 
+    const imageList = product.images && product.images.length > 0 
+        ? product.images 
+        : (product.image ? [product.image] : []);
+    
+    const currentImageIndex = selectedImage ? Math.max(0, imageList.indexOf(selectedImage)) : 0;
+
     return (
         <div className={styles.page}>
             <Dialog
@@ -193,6 +201,12 @@ export default function ProductDetail() {
                 type={dialogState.type}
                 onConfirm={dialogState.onConfirm}
                 onCancel={() => setDialogState(prev => ({ ...prev, isOpen: false }))}
+            />
+            <PhotoLightbox 
+                isOpen={isLightboxOpen}
+                images={imageList}
+                initialIndex={currentImageIndex}
+                onClose={() => setIsLightboxOpen(false)}
             />
             <div className="container">
                 {/* Breadcrumbs */}
@@ -209,7 +223,13 @@ export default function ProductDetail() {
                     <div className={styles.mainContent}>
                         {/* Gallery */}
                         <div className={styles.gallery}>
-                            <img src={selectedImage || product.image} alt={product.title} className={styles.mainImage} />
+                            <img 
+                                src={selectedImage || product.image} 
+                                alt={product.title} 
+                                className={styles.mainImage} 
+                                onClick={() => setIsLightboxOpen(true)}
+                                style={{ cursor: 'zoom-in' }}
+                            />
                             {product.images && product.images.length > 1 && (
                                 <div className={styles.thumbnails}>
                                     {product.images.map((img, idx) => (
@@ -299,7 +319,11 @@ export default function ProductDetail() {
                         <div className={styles.descriptionCard}>
                             <h2 className={styles.sectionHeading}>Description</h2>
                             <div className={styles.descriptionText}>
-                                <p>{product.description}</p>
+                                {product.description ? (
+                                    <div className={styles.preWrap}>{product.description}</div>
+                                ) : (
+                                    <p>No description provided.</p>
+                                )}
                             </div>
                         </div>
 

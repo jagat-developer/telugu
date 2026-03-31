@@ -212,4 +212,9 @@
     .location {
         font-size: 0.7rem;
     }
+
+    .image {
+        object-fit: contain;
+        background-color: #f8fafc;
+    }
 }

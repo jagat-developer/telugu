@@ -10,7 +10,7 @@ import VerificationBadge from "@/components/VerificationBadge";
 
 function ChatContent() {
     const supabase = createClient();
-    const { listings, sendMessage, user, blockFeatures } = useAppContext();
+    const { listings, sendMessage, user, blockFeatures, showToast } = useAppContext();
     const searchParams = useSearchParams();
     const router = useRouter();
     const listingId = searchParams.get("id");
@@ -21,6 +21,7 @@ function ChatContent() {
     const [messages, setMessages] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
     const [inputValue, setInputValue] = useState("");
+    const [isSending, setIsSending] = useState(false);
     const [hasMore, setHasMore] = useState(true);
     const [loadingMore, setLoadingMore] = useState(false);
     const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -81,8 +82,9 @@ function ChatContent() {
                     // Scroll to bottom on initial load
                     setTimeout(scrollToBottom, 100);
                 }
-            } catch (err) {
+            } catch (err: any) {
                 console.error("Chat setup error:", JSON.stringify(err, null, 2));
+                showToast("Failed to load chat. Please try again.", "error");
             } finally {
                 setLoading(false);
             }
@@ -240,15 +242,28 @@ function ChatContent() {
     const handleSend = async (e: React.FormEvent) => {
         e.preventDefault();
         if (blockFeatures?.chat) {
-            alert("Account Restricted: You are blocked from sending messages.");
+            showToast("Account Restricted: You are blocked from sending messages.", "error");
             return;
         }
+        if (isSending) return;
+
         if (inputValue.trim() && room?.id && user) {
             const content = inputValue.trim();
+            setIsSending(true);
+            const prevValue = inputValue;
             setInputValue("");
-            const { sendChatMessage } = await import("@/lib/db/chat");
-            await sendChatMessage(room.id, user.id, content);
-            setTimeout(scrollToBottom, 100);
+            
+            try {
+                const { sendChatMessage } = await import("@/lib/db/chat");
+                await sendChatMessage(room.id, user.id, content);
+                setTimeout(scrollToBottom, 100);
+            } catch (err: any) {
+                console.error("Failed to send message:", err);
+                setInputValue(prevValue); // Restore value
+                showToast("Failed to send message. Please try again. " + (err.message || ""), "error");
+            } finally {
+                setIsSending(false);
+            }
         }
     };
 
@@ -451,8 +466,12 @@ function ChatContent() {
                                 autoFocus
                             />
                         </div>
-                        <button type="submit" className={styles.sendBtn} disabled={(!inputValue.trim() && !uploading) || blockFeatures?.chat}>
-                            {uploading ? (
+                        <button 
+                            type="submit" 
+                            className={styles.sendBtn} 
+                            disabled={(!inputValue.trim() && !uploading && !isSending) || blockFeatures?.chat || isSending}
+                        >
+                            {uploading || isSending ? (
                                 <div className="spinner-small"></div>
                             ) : (
                                 <svg viewBox="0 0 24 24" className={styles.sendIcon} fill="currentColor">
