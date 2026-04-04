@@ -20,11 +20,14 @@ const PhotoLightbox: React.FC<PhotoLightboxProps> = ({ images, initialIndex, isO
     const [isMounted, setIsMounted] = useState(false);
     const imgRef = useRef<HTMLImageElement>(null);
 
+    // Touch swipe tracking refs
+    const touchStartX = useRef<number>(0);
+    const touchStartY = useRef<number>(0);
+
     useEffect(() => {
         if (isOpen) {
             setIsMounted(true);
             setCurrentIndex(initialIndex);
-            // Disable body scroll
             document.body.style.overflow = 'hidden';
         } else {
             const timer = setTimeout(() => setIsMounted(false), 300);
@@ -46,22 +49,42 @@ const PhotoLightbox: React.FC<PhotoLightboxProps> = ({ images, initialIndex, isO
         onClose();
     }, [onClose]);
 
-    // Handle Keyboard Events
+    const goNext = useCallback(() => {
+        setCurrentIndex((prev) => (prev < images.length - 1 ? prev + 1 : 0));
+    }, [images.length]);
+
+    const goPrev = useCallback(() => {
+        setCurrentIndex((prev) => (prev > 0 ? prev - 1 : images.length - 1));
+    }, [images.length]);
+
+    // Keyboard navigation
     useEffect(() => {
         const handleKeyDown = (e: KeyboardEvent) => {
             if (!isOpen) return;
             if (e.key === 'Escape') handleClose();
-            if (e.key === 'ArrowLeft' && images.length > 1) {
-                setCurrentIndex((prev) => (prev > 0 ? prev - 1 : images.length - 1));
-            }
-            if (e.key === 'ArrowRight' && images.length > 1) {
-                setCurrentIndex((prev) => (prev < images.length - 1 ? prev + 1 : 0));
-            }
+            if (e.key === 'ArrowLeft' && images.length > 1) goPrev();
+            if (e.key === 'ArrowRight' && images.length > 1) goNext();
         };
-
         window.addEventListener('keydown', handleKeyDown);
         return () => window.removeEventListener('keydown', handleKeyDown);
-    }, [isOpen, images.length, handleClose]);
+    }, [isOpen, images.length, handleClose, goNext, goPrev]);
+
+    // Touch swipe handlers — swipe left = next, swipe right = prev
+    const handleTouchStart = (e: React.TouchEvent) => {
+        touchStartX.current = e.touches[0].clientX;
+        touchStartY.current = e.touches[0].clientY;
+    };
+
+    const handleTouchEnd = (e: React.TouchEvent) => {
+        if (scale !== 1) return; // Don't navigate while zoomed in
+        const deltaX = e.changedTouches[0].clientX - touchStartX.current;
+        const deltaY = Math.abs(e.changedTouches[0].clientY - touchStartY.current);
+        // Only fire if horizontal movement is dominant and large enough
+        if (Math.abs(deltaX) > 50 && Math.abs(deltaX) > deltaY) {
+            if (deltaX < 0) goNext();
+            else goPrev();
+        }
+    };
 
     const handleZoomIn = () => setScale((prev) => Math.min(prev + 0.5, 5));
     const handleZoomOut = () => setScale((prev) => {
@@ -94,87 +117,104 @@ const PhotoLightbox: React.FC<PhotoLightboxProps> = ({ images, initialIndex, isO
     if (!isMounted && !isOpen) return null;
 
     return (
-        <div 
-            className={`${styles.overlay} ${isOpen ? styles.overlayOpen : ''}`} 
+        <div
+            className={`${styles.overlay} ${isOpen ? styles.overlayOpen : ''}`}
             onClick={handleClose}
             onWheel={handleWheel}
         >
             <div className={styles.container} onClick={(e) => e.stopPropagation()}>
+
                 {/* Close Button */}
                 <button className={styles.closeBtn} onClick={handleClose} aria-label="Close Preview">
                     <X size={24} />
                 </button>
 
-                {/* Counter */}
+                {/* Counter e.g. "2 / 5" */}
                 {images.length > 1 && (
                     <div className={styles.counter}>
                         {currentIndex + 1} / {images.length}
                     </div>
                 )}
 
-                {/* Navigation Buttons */}
+                {/* Prev / Next navigation buttons */}
                 {images.length > 1 && (
                     <>
-                        <button 
+                        <button
                             className={`${styles.navBtn} ${styles.prevBtn}`}
-                            onClick={() => setCurrentIndex((prev) => (prev > 0 ? prev - 1 : images.length - 1))}
+                            onClick={goPrev}
                             aria-label="Previous Image"
                         >
-                            <ChevronLeft size={32} />
+                            <ChevronLeft size={28} />
                         </button>
-                        <button 
+                        <button
                             className={`${styles.navBtn} ${styles.nextBtn}`}
-                            onClick={() => setCurrentIndex((prev) => (prev < images.length - 1 ? prev + 1 : 0))}
+                            onClick={goNext}
                             aria-label="Next Image"
                         >
-                            <ChevronRight size={32} />
+                            <ChevronRight size={28} />
                         </button>
                     </>
                 )}
 
-                {/* Main Content Area */}
-                <div 
+                {/* Main image — drag on desktop, swipe on mobile */}
+                <div
                     className={styles.imageWrapper}
                     onMouseDown={handleMouseDown}
                     onMouseMove={handleMouseMove}
                     onMouseUp={handleMouseUp}
                     onMouseLeave={handleMouseUp}
+                    onTouchStart={handleTouchStart}
+                    onTouchEnd={handleTouchEnd}
                     style={{
                         transform: `translate(${position.x}px, ${position.y}px) scale(${scale})`,
                         transition: isDragging ? 'none' : 'transform 0.1s ease-out'
                     }}
                 >
-                    <img 
+                    <img
                         ref={imgRef}
-                        src={images[currentIndex]} 
+                        src={images[currentIndex]}
                         alt={`Listing Image ${currentIndex + 1}`}
                         className={styles.mainImage}
                         draggable={false}
                     />
                 </div>
 
-                {/* Zoom Controls Overlay */}
+                {/* Dot indicators — tap to jump to any image */}
+                {images.length > 1 && (
+                    <div className={styles.dots}>
+                        {images.map((_, idx) => (
+                            <button
+                                key={idx}
+                                className={`${styles.dot} ${idx === currentIndex ? styles.dotActive : ''}`}
+                                onClick={() => setCurrentIndex(idx)}
+                                aria-label={`Go to image ${idx + 1}`}
+                            />
+                        ))}
+                    </div>
+                )}
+
+                {/* Zoom controls bar */}
                 <div className={styles.controls}>
-                    <button 
-                        className={styles.controlBtn} 
-                        onClick={handleZoomOut} 
+                    <button
+                        className={styles.controlBtn}
+                        onClick={handleZoomOut}
                         disabled={scale <= 1}
                         title="Zoom Out"
                     >
                         <ZoomOut size={20} />
                     </button>
                     <span className={styles.zoomLabel}>{Math.round(scale * 100)}%</span>
-                    <button 
-                        className={styles.controlBtn} 
-                        onClick={handleZoomIn} 
+                    <button
+                        className={styles.controlBtn}
+                        onClick={handleZoomIn}
                         disabled={scale >= 5}
                         title="Zoom In"
                     >
                         <ZoomIn size={20} />
                     </button>
-                    <button 
-                        className={styles.controlBtn} 
-                        onClick={resetTransform} 
+                    <button
+                        className={styles.controlBtn}
+                        onClick={resetTransform}
                         title="Reset View"
                         aria-label="Reset Zoom and Pan"
                     >
