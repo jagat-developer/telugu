@@ -5,12 +5,25 @@ import ListingCardV2 from "./ListingCardV2";
 import FilterSidebar from "./FilterSidebar";
 import { useAppContext } from "@/context/AppContext";
 import { useEffect, useRef, useState, useMemo } from "react";
-import Link from "next/link";
 
 const ITEMS_PER_PAGE = 12;
 
+// Skeleton card shown while listings are loading
+function SkeletonCard() {
+    return (
+        <div className={styles.skeletonCard}>
+            <div className={styles.skeletonImage} />
+            <div className={styles.skeletonBody}>
+                <div className={styles.skeletonLine} style={{ width: '75%' }} />
+                <div className={styles.skeletonLine} style={{ width: '45%' }} />
+                <div className={styles.skeletonLine} style={{ width: '55%' }} />
+            </div>
+        </div>
+    );
+}
+
 export default function MainFeed() {
-    const { listings, trackImpression } = useAppContext();
+    const { listings, isLoadingListings, trackImpression } = useAppContext();
     const [sortBy, setSortBy] = useState<string>('newest');
     const [province, setProvince] = useState<string>('');
     const [location, setLocation] = useState<string>('');
@@ -24,22 +37,15 @@ export default function MainFeed() {
             result = result.filter(l => l.province_code === province);
         }
 
-        // City filtering (location prop in FilterSidebar)
+        // City filtering
         if (location) {
-            // Check if city exists in the listing's location string or direct field if we added it
-            // Based on AppContext, location is "City, ProvinceCode"
             result = result.filter(l => l.location.toLowerCase().includes(location.toLowerCase()));
         }
 
         // Sorting
         result.sort((a, b) => {
-            if (sortBy === 'price-asc') {
-                return a.price_amount - b.price_amount;
-            }
-            if (sortBy === 'price-desc') {
-                return b.price_amount - a.price_amount;
-            }
-            // default: newest first
+            if (sortBy === 'price-asc') return a.price_amount - b.price_amount;
+            if (sortBy === 'price-desc') return b.price_amount - a.price_amount;
             return 0;
         });
 
@@ -52,10 +58,7 @@ export default function MainFeed() {
     }, [sortBy, province, location]);
 
     const totalPages = Math.ceil(filteredListings.length / ITEMS_PER_PAGE);
-    const displayListings = filteredListings.slice(
-        0,
-        currentPage * ITEMS_PER_PAGE
-    );
+    const displayListings = filteredListings.slice(0, currentPage * ITEMS_PER_PAGE);
     const trackedRef = useRef<Set<string>>(new Set());
 
     useEffect(() => {
@@ -84,7 +87,7 @@ export default function MainFeed() {
                             province={province}
                             onProvinceChange={(p) => {
                                 setProvince(p);
-                                setLocation(''); // Reset city when province changes
+                                setLocation('');
                             }}
                             location={location}
                             onLocationChange={setLocation}
@@ -92,7 +95,22 @@ export default function MainFeed() {
                     </div>
                 </div>
 
-                {displayListings.length > 0 ? (
+                {/* Loading state — animated skeleton cards */}
+                {isLoadingListings && (
+                    <>
+                        <div className={styles.progressBar}>
+                            <div className={styles.progressBarFill} />
+                        </div>
+                        <div className={styles.grid}>
+                            {Array.from({ length: 8 }).map((_, i) => (
+                                <SkeletonCard key={i} />
+                            ))}
+                        </div>
+                    </>
+                )}
+
+                {/* Loaded — has listings */}
+                {!isLoadingListings && displayListings.length > 0 && (
                     <>
                         <div className={styles.grid}>
                             {displayListings.map((item) => (
@@ -111,7 +129,10 @@ export default function MainFeed() {
                             </div>
                         )}
                     </>
-                ) : (
+                )}
+
+                {/* Loaded — truly empty */}
+                {!isLoadingListings && displayListings.length === 0 && (
                     <div className={styles.noResults}>
                         <div className={styles.noResultsIcon}>🔍</div>
                         <h3>No listings found</h3>

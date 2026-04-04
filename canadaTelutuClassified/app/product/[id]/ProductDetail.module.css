@@ -920,3 +920,86 @@
     color: #1e293b;
     border: 2px solid #e2e8f0;
 }
+
+/* ── Page-level loading skeleton ──────────────────────────── */
+@keyframes shimmer {
+    0%   { background-position: -600px 0; }
+    100% { background-position: 600px 0; }
+}
+
+.loadingSkeleton {
+    padding-top: 1rem;
+}
+
+.skeletonProgressBar {
+    width: 100%;
+    height: 3px;
+    background: #e9ecef;
+    border-radius: 99px;
+    overflow: hidden;
+    margin-bottom: 28px;
+}
+
+.skeletonProgressFill {
+    height: 100%;
+    width: 40%;
+    background: linear-gradient(90deg, var(--primary, #e63325), #ff6b5b);
+    border-radius: 99px;
+    animation: progressSlide 1.4s ease-in-out infinite;
+}
+
+@keyframes progressSlide {
+    0%   { transform: translateX(-100%); }
+    60%  { transform: translateX(250%); }
+    100% { transform: translateX(250%); }
+}
+
+.skeletonLayout {
+    display: grid;
+    grid-template-columns: 1fr 360px;
+    gap: 28px;
+    align-items: start;
+}
+
+@media (max-width: 1024px) {
+    .skeletonLayout {
+        grid-template-columns: 1fr;
+    }
+}
+
+.skeletonMain {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.skeletonImageBlock {
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    border-radius: 12px;
+    background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+    background-size: 1200px 100%;
+    animation: shimmer 1.4s infinite linear;
+}
+
+.skeletonInfoBlock {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 4px 0;
+}
+
+.skeletonSidebar {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.skeletonLine {
+    height: 14px;
+    border-radius: 6px;
+    background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+    background-size: 1200px 100%;
+    animation: shimmer 1.4s infinite linear;
+}
+

@@ -72,6 +72,7 @@ interface AppContextType {
     refreshConversations: () => Promise<void>;
     deleteListing: (id: string) => Promise<void>;
     refreshListings: () => Promise<void>;
+    isLoadingListings: boolean;
     isLoadingCategories: boolean;
     dialog: DialogState;
     toast: ToastState;
@@ -125,6 +126,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     const [siteSettings, setSiteSettings] = useState<SiteSettings | null>(null);
     const [isLoadingCategories, setIsLoadingCategories] = useState(true);
     const [isLoadingUser, setIsLoadingUser] = useState(true);
+    const [isLoadingListings, setIsLoadingListings] = useState(true);
     const [unreadCount, setUnreadCount] = useState(0);
     const [isAdmin, setIsAdmin] = useState(false);
     const [isBlocked, setIsBlocked] = useState(false);
@@ -257,6 +259,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
     // Fetch real listings from Supabase
     const fetchListings = React.useCallback(async () => {
+        setIsLoadingListings(true);
         try {
             const { data, error } = await supabase
                 .from('listings')
@@ -338,6 +341,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             setListings(transformed);
         } catch (err) {
             console.error("Error fetching listings:", err);
+        } finally {
+            setIsLoadingListings(false);
         }
     }, []);
 
@@ -624,6 +629,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             refreshConversations,
             deleteListing,
             refreshListings: fetchListings,
+            isLoadingListings,
             isLoadingCategories,
             isLoadingUser,
             premiumPlans,
