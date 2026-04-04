@@ -117,12 +117,14 @@
 }
 
 @media (max-width: 480px) {
-    .title {
-        font-size: 1.2rem;
+    .productTitle {
+        font-size: 1.5rem;
+        word-break: break-word;
     }
 
     .price {
-        font-size: 1.5rem;
+        font-size: 1.75rem;
+        word-break: break-word;
     }
 
     .meta {
@@ -204,17 +206,17 @@
     .mainImage {
         aspect-ratio: 4/3;
         max-height: 480px;
-        object-fit: contain;
+        object-fit: cover; /* Changed from contain to cover for edge-to-edge */
         background: #f8fafc;
     }
 }
 
-@media (max-width: 480px) {
-    .mainImage {
-        aspect-ratio: 1/1; 
-        max-height: 380px;
-        object-fit: contain;
-        background: #f8fafc;
+@media (max-width: 768px) {
+    .imageGalleryContainer {
+        margin-left: -20px;
+        margin-right: -20px;
+        width: calc(100% + 40px);
+        border-radius: 0;
     }
 }
 
@@ -758,11 +760,12 @@
 @media (max-width: 768px) {
     .stickyContactBar {
         display: flex;
-        padding-bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
+        bottom: 65px; /* Above BottomNav */
+        padding-bottom: 0.75rem;
     }
     
     .page {
-        padding-bottom: 8rem; /* Extra space for sticky bar */
+        padding-bottom: 150px; /* Extra space for sticky bar + BottomNav */
     }
 }
 
