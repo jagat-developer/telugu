@@ -5,6 +5,12 @@
     min-height: 100vh;
 }
 
+@media (max-width: 768px) {
+    .page {
+        padding-top: 0.5rem;
+    }
+}
+
 .layout {
     display: grid;
     grid-template-columns: 1fr 420px;
@@ -30,6 +36,14 @@
     font-size: 0.85rem;
     color: var(--secondary);
     margin-bottom: 1.5rem;
+}
+
+@media (max-width: 768px) {
+    .breadcrumbs {
+        margin-bottom: 1rem;
+        padding: 0 0.5rem;
+        font-size: 0.8rem;
+    }
 }
 
 .breadcrumbs a:hover {
@@ -169,7 +183,12 @@
 @media (max-width: 768px) {
     .gallery {
         margin-bottom: 1rem;
-        border-radius: 12px;
+        border-radius: 0;
+        margin-left: -20px; /* Negate container padding */
+        margin-right: -20px;
+        border-left: none;
+        border-right: none;
+        box-shadow: none;
     }
 }
 
@@ -239,8 +258,15 @@
 
 .detailsGrid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-    gap: 1.5rem;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 1.25rem;
+}
+
+@media (max-width: 480px) {
+    .detailsGrid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 1rem;
+    }
 }
 
 .detailItem {
@@ -712,4 +738,58 @@
     .modal h2 {
         font-size: 1.5rem;
     }
+}
+
+/* Sticky Contact Bar for Mobile */
+.stickyContactBar {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: white;
+    padding: 0.75rem 1rem;
+    display: none;
+    gap: 0.75rem;
+    box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.1);
+    z-index: 1000;
+    border-top: 1px solid #e2e8f0;
+}
+
+@media (max-width: 768px) {
+    .stickyContactBar {
+        display: flex;
+        padding-bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
+    }
+    
+    .page {
+        padding-bottom: 8rem; /* Extra space for sticky bar */
+    }
+}
+
+.stickyBtn {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 12px;
+    border-radius: 10px;
+    font-weight: 700;
+    font-size: 0.95rem;
+    transition: transform 0.1s active;
+}
+
+.stickyBtn:active {
+    transform: scale(0.98);
+}
+
+.stickyPrimary {
+    background: var(--primary);
+    color: white;
+}
+
+.stickySecondary {
+    background: white;
+    color: #1e293b;
+    border: 2px solid #e2e8f0;
 }

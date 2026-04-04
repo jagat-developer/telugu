@@ -391,6 +391,22 @@ export default function ProductDetail() {
                     </div>
                 </div>
             </div>
+
+            {/* Sticky Contact Bar for Mobile */}
+            <div className={styles.stickyContactBar}>
+                <button 
+                    className={`${styles.stickyBtn} ${styles.stickySecondary}`} 
+                    onClick={handleShowPhone}
+                >
+                    {showPhone ? `📞 ${product.phone || "N/A"}` : "📞 Call"}
+                </button>
+                <button 
+                    className={`${styles.stickyBtn} ${styles.stickyPrimary}`} 
+                    onClick={handleSendMessage}
+                >
+                    💬 Message
+                </button>
+            </div>
         </div >
     );
 }
