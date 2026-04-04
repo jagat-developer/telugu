@@ -20,16 +20,30 @@
     grid-template-columns: 1fr 420px;
     gap: 2rem;
     align-items: start;
-    min-width: 0; /* Add this to prevent grid from overflowing */
+    min-width: 0;
 }
 
 @media (max-width: 1024px) {
     .layout {
         grid-template-columns: 1fr;
+        min-width: 0;
     }
 
     .sidebar {
         position: static;
+    }
+}
+
+/* mainContent must never overflow the grid column */
+.mainContent {
+    min-width: 0;
+    max-width: 100%;
+    overflow-x: hidden;
+}
+
+@media (max-width: 768px) {
+    .mainContent {
+        overflow-x: visible; /* Let gallery/thumbnails manage their own overflow */
     }
 }
 
@@ -235,7 +249,6 @@
     margin-bottom: 2rem;
     box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
     border: 1px solid rgba(0, 0, 0, 0.04);
-    /* Ensure the gallery itself never overflows its container */
     max-width: 100%;
     box-sizing: border-box;
 }
@@ -244,16 +257,19 @@
     .gallery {
         margin-bottom: 1rem;
         border-radius: 0;
-        /* Remove negative margins — they were causing overflow */
-        margin-left: 0;
-        margin-right: 0;
         width: 100%;
         max-width: 100%;
         border-left: none;
         border-right: none;
         box-shadow: none;
-        overflow: hidden;
         box-sizing: border-box;
+        /*
+         * CRITICAL: Do NOT set overflow:hidden here.
+         * overflow:hidden on a parent blocks touch-scroll of nested
+         * overflow:auto/scroll containers on iOS Safari.
+         * The page-level overflow-x:hidden is the safety net.
+         */
+        overflow: visible;
     }
 }
 
@@ -269,12 +285,13 @@
 @media (max-width: 768px) {
     .mainImage {
         aspect-ratio: 4/3;
-        max-height: 280px;
+        max-height: 260px;
         object-fit: contain;
         background: #000;
+        /* Clamp width so the main image never overflows */
         width: 100%;
+        max-width: 100vw;
         display: block;
-        max-width: 100%;
     }
 }
 
@@ -288,27 +305,36 @@
 @media (max-width: 768px) {
     .mainImageContainer {
         aspect-ratio: 4/3;
+        overflow: hidden;
     }
 }
 
-/* Thumbnails strip — must scroll internally, never push the page wider */
+/*
+ * Thumbnail scroll strip.
+ * - overflow-x: scroll forces the strip to be its own scroll context.
+ * - max-width: 100% + box-sizing ensures it never grows wider than parent.
+ * - flex children are flex-shrink:0 so they keep their size.
+ * - The strip itself scrolls; the page does NOT scroll horizontally.
+ */
 .thumbnails {
     display: flex;
-    gap: 0.5rem;
-    padding: 0.5rem;
-    /* KEY FIX: overflow-x scroll is scoped; the container must not grow */
-    overflow-x: auto;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    gap: 8px;
+    padding: 8px;
+    overflow-x: scroll;
     overflow-y: hidden;
     width: 100%;
     max-width: 100%;
     box-sizing: border-box;
     scrollbar-width: none; /* Firefox */
     -ms-overflow-style: none; /* IE/Edge */
-    -webkit-overflow-scrolling: touch; /* Smooth iOS scroll */
+    -webkit-overflow-scrolling: touch; /* Smooth iOS momentum scroll */
+    scroll-snap-type: x mandatory;
 }
 
 .thumbnails::-webkit-scrollbar {
-    display: none; /* Chrome/Safari */
+    display: none;
 }
 
 .thumbnail {
@@ -318,15 +344,24 @@
     border-radius: 8px;
     cursor: pointer;
     opacity: 0.7;
-    transition: var(--transition);
-    /* flex-shrink: 0 is critical — prevents thumbnails from shrinking */
+    transition: opacity 0.2s ease, border-color 0.2s ease;
     flex-shrink: 0;
     flex-grow: 0;
     border: 2px solid transparent;
+    scroll-snap-align: start;
 }
 
-.thumbnail:hover {
+.thumbnail:hover,
+.activeThumb {
     opacity: 1;
+    border-color: var(--primary);
+}
+
+@media (max-width: 768px) {
+    .thumbnail {
+        width: 80px;
+        height: 60px;
+    }
 }
 
 /* Details Card */
