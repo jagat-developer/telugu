@@ -679,20 +679,36 @@
         display: none;
     }
 
-    .postButton {
-        padding: 6px 14px;
-        border-radius: 20px;
-        font-size: 0.8rem;
-        height: 32px;
-    }
-
-    .postText {
-        display: inline;
-    }
-
     .plus {
         margin-right: 4px;
         font-size: 0.8rem;
+    }
+
+    @media (max-width: 360px) {
+        .postText {
+            display: none;
+        }
+        
+        .postButton {
+            padding: 0;
+            width: 32px;
+            height: 32px;
+            justify-content: center;
+            border-radius: 50%;
+        }
+        
+        .plus {
+            margin-right: 0;
+            font-size: 1.1rem;
+        }
+
+        .right {
+            gap: 8px;
+        }
+        
+        .appName {
+            max-width: 80px;
+        }
     }
 
     .notification {

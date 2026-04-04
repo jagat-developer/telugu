@@ -206,8 +206,23 @@
     .mainImage {
         aspect-ratio: 4/3;
         max-height: 480px;
-        object-fit: cover; /* Changed from contain to cover for edge-to-edge */
+        object-fit: cover;
         background: #f8fafc;
+        width: 100%;
+        display: block;
+    }
+}
+
+.mainImageContainer {
+    position: relative;
+    width: 100%;
+    overflow: hidden;
+    cursor: pointer;
+}
+
+@media (max-width: 768px) {
+    .mainImageContainer {
+        aspect-ratio: 4/3;
     }
 }
 
@@ -228,14 +243,15 @@
 }
 
 .thumbnail {
-    width: 120px;
-    height: 90px;
+    width: 100px; /* Reduced for smaller screens */
+    height: 75px;
     object-fit: cover;
-    border-radius: 4px;
+    border-radius: 8px;
     cursor: pointer;
     opacity: 0.7;
     transition: var(--transition);
     flex-shrink: 0;
+    border: 2px solid transparent;
 }
 
 .thumbnail:hover {
@@ -760,12 +776,14 @@
 @media (max-width: 768px) {
     .stickyContactBar {
         display: flex;
-        bottom: 65px; /* Above BottomNav */
+        bottom: 95px; /* Increased clearance for BottomNav FAB */
         padding-bottom: 0.75rem;
+        background: rgba(255, 255, 255, 0.95);
+        backdrop-filter: blur(8px);
     }
     
     .page {
-        padding-bottom: 150px; /* Extra space for sticky bar + BottomNav */
+        padding-bottom: 180px; /* Increased for higher sticky bar */
     }
 }
 
