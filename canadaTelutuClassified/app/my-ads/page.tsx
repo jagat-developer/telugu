@@ -84,10 +84,13 @@ function MyAdsContent() {
     }, [premiumPlans, selectedPlan]);
 
     useEffect(() => {
-        if (!isLoadingUser && !user) {
+        // If we're returning from a payment (success or cancel), we don't want to redirect 
+        // to login immediately, even if the user state hasn't quite loaded yet. 
+        // Stripe redirects should always be to an authenticated session.
+        if (!isLoadingUser && !user && !paymentStatus) {
             router.push("/login");
         }
-    }, [user, isLoadingUser, router]);
+    }, [user, isLoadingUser, router, paymentStatus]);
 
     // Handle payment return
     useEffect(() => {
