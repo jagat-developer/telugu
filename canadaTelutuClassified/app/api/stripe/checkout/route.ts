@@ -17,6 +17,7 @@ export async function POST(req: Request) {
         const { listingId, planType, listingFee, purchaseType, monetizationPlanId, includeWebsite, websiteFee, professionalJobFee } = body;
 
         console.log('--- Checkout API Request ---');
+        console.log('Stripe Key Used:', process.env.STRIPE_SECRET_KEY?.substring(0, 7) + '...');
         console.log('Listing ID:', listingId);
         console.log('Purchase Type:', purchaseType);
         console.log('Include Website:', includeWebsite, 'Fee:', websiteFee);
