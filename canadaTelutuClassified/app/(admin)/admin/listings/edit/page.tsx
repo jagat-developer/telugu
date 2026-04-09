@@ -854,7 +854,7 @@ function AdminEditListingContent() {
                                     <div key={idx} className={styles.mediaSlot}>
                                         <img src={url} alt="" className={styles.previewImg} />
                                         <button className={styles.removeImgBtn} onClick={() => removeImage(idx)}>
-                                            <span className="bg-red-500 text-white rounded-full w-5 h-5 flex items-center justify-center text-[10px] font-bold">×</span>
+                                            ×
                                         </button>
                                     </div>
                                 ))}
@@ -894,6 +894,10 @@ function AdminEditListingContent() {
                         <div className={styles.formGroup}>
                             <label className={styles.label}>Contact Phone</label>
                             <input type="tel" className={styles.input} value={phone} onChange={e => setPhone(e.target.value)} placeholder="(555) 000-0000" />
+                        </div>
+                        <div className={styles.formGroup}>
+                            <label className={styles.label}>Contact Email</label>
+                            <input type="email" className={styles.input} value={email} onChange={e => setEmail(e.target.value)} placeholder="contact@example.com" />
                         </div>
                         <div className={styles.formGroup}>
                             <label className={styles.label}>Visibility</label>

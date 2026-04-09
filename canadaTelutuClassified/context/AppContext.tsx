@@ -301,7 +301,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
                 const activeSubCatLabel = item.sub_categories?.label || item.sub_category_label;
                 const activeSubItemLabel = item.listing_types?.label || item.sub_item_label;
 
-                const priceStr = item.price_type === 'amount' ? `$${item.price}` :
+                const priceStr = item.price_type === 'amount' ? (item.price !== null && item.price !== undefined ? `$${item.price}` : '') :
                     item.price_type === 'free' ? 'Free' :
                         item.price_type === 'contact' ? 'Please Contact' : 'Swap/Trade';
 

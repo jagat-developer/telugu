@@ -25,7 +25,14 @@ export default function ListingCardV2({
     const { favorites, toggleFavorite } = useAppContext();
     const isFavorited = favorites.includes(id);
 
-    const shouldHidePrice = category_id === 'services' && (price === '$0' || price === '$0.00');
+    const shouldHidePrice = category_id === 'services' && (
+        !price || 
+        price === '$0' || 
+        price === '$0.00' || 
+        price === '$null' || 
+        price === '$undefined' || 
+        price === '$'
+    );
 
     return (
         <Link href={`/product/${id}`} className={styles.card}>
