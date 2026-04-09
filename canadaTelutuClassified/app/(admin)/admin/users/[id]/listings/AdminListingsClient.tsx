@@ -203,6 +203,7 @@ export default function AdminListingsClient({ listings, userId, categories, prem
                                                 status: listing.status || 'active'
                                             }}
                                             onBlock={() => setActionState({ type: 'block', listing, isLoading: false })}
+                                            onEdit={() => window.open(`/admin/listings/edit?id=${listing.id}&userId=${userId}`, '_blank')}
                                             onDelete={() => setActionState({ type: 'delete', listing, isLoading: false })}
                                             onUpgrade={() => setActionState({ type: 'upgrade', listing, isLoading: false })}
                                         />
