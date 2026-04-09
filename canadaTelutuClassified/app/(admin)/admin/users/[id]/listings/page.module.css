@@ -97,8 +97,111 @@
 }
 
 .actionBtn:hover {
-    background-color: #f1f5f9;
-    color: #0f172a;
+    background: #f0f0f0;
+    color: #000;
+}
+
+/* New Admin Action Styles */
+.headerActions {
+    padding: 16px 24px;
+    border-bottom: 1px solid #eee;
+    display: flex;
+    justify-content: flex-end;
+}
+
+.addBtn {
+    background: #000;
+    color: white;
+    padding: 8px 16px;
+    border-radius: 6px;
+    font-size: 0.875rem;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border: none;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+
+.addBtn:hover {
+    background: #333;
+}
+
+.cardHeader {
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.rowActions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.upgradeBtn {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: #ecfdf5;
+    color: #059669;
+    padding: 6px 12px;
+    border-radius: 4px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    border: 1px solid #10b981;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.upgradeBtn:hover {
+    background: #059669;
+    color: white;
+}
+
+.boostBadge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: #fbbf24;
+    color: white;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    margin-left: 8px;
+    font-size: 0.7rem;
+}
+
+.noThumbnail {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #f3f4f6;
+    color: #9ca3af;
+    font-size: 0.75rem;
+}
+
+.mobileActions {
+    display: flex;
+    gap: 12px;
+    margin-top: 12px;
+}
+
+.mobileUpgradeBtn {
+    background: #ecfdf5;
+    color: #059669;
+    padding: 6px 12px;
+    border-radius: 4px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    border: 1px solid #10b981;
+    display: flex;
+    align-items: center;
+    gap: 4px;
 }
 
 /* Mobile Card View */

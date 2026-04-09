@@ -192,3 +192,10 @@ export const getPaymentConfirmationEmail = (orderId: string, amount: string, pla
     </div>
   `;
 };
+
+export const getBoostActivatedEmail = (title: string, planLabel: string) => `
+  <h1>Premium Boost Activated!</h1>
+  <p>Good news! Your ad "<strong>${title}</strong>" has been boosted with the <strong>${planLabel}</strong> plan.</p>
+  <p>Your listing will now have increased visibility and premium placement on our platform.</p>
+  <p><a href="https://canadateluguclassifieds.com/dashboard">Manage your Listings</a></p>
+`;

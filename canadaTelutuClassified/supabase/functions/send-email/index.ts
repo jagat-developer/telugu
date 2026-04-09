@@ -9,7 +9,8 @@ import {
   getInquiryEmail, 
   getPaymentConfirmationEmail,
   getAccountBlockedEmail,
-  getAccountUnblockedEmail
+  getAccountUnblockedEmail,
+  getBoostActivatedEmail
 } from "../_shared/templates.ts"
 
 const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY')
@@ -88,6 +89,7 @@ serve(async (req) => {
         case 'new_inquiry': subject = 'New Inquiry Received'; break
         case 'payment_confirmation': subject = 'Payment Confirmation'; break
         case 'account_block': subject = 'Account Status Update'; break
+        case 'listing_boosted': subject = 'Listing Boost Activated'; break
         default: subject = 'Notification from Canada Telugu Classifieds';
       }
     }
@@ -122,6 +124,9 @@ serve(async (req) => {
         htmlContent = payload.action === 'unblock'
           ? getAccountUnblockedEmail(payload.name || 'User')
           : getAccountBlockedEmail(payload.name || 'User', payload.is_blocked || false, payload.block_features || {})
+        break
+      case 'listing_boosted':
+        htmlContent = getBoostActivatedEmail(payload.title || 'Your Ad', payload.plan_label || 'Premium')
         break
     }
 
