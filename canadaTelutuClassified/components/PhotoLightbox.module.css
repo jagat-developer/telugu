@@ -167,14 +167,70 @@
     backdrop-filter: blur(4px);
 }
 
+/* Dot indicators — shown below the image */
+.dots {
+    position: absolute;
+    bottom: 88px; /* sit above the zoom controls */
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    z-index: 10001;
+}
+
+.dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.4);
+    border: none;
+    padding: 0;
+    cursor: pointer;
+    transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.dotActive {
+    background: #ffffff;
+    transform: scale(1.4);
+}
+
 @media (max-width: 768px) {
+    /* Show nav buttons on mobile — positioned at vertical center */
     .navBtn {
-        display: none;
+        display: flex;
+        width: 44px;
+        height: 44px;
+        background: rgba(0, 0, 0, 0.55);
+        border: 1.5px solid rgba(255, 255, 255, 0.25);
+        backdrop-filter: blur(6px);
     }
-    
+
+    .navBtn:hover {
+        width: 44px;
+        height: 44px;
+    }
+
+    .prevBtn {
+        left: 12px;
+    }
+
+    .nextBtn {
+        right: 12px;
+    }
+
     .controls {
-        bottom: 40px;
+        bottom: 24px;
         width: 80%;
         justify-content: center;
+    }
+
+    .dots {
+        bottom: 80px;
+    }
+
+    /* Shrink image slightly so it doesn't overlap nav buttons */
+    .imageWrapper {
+        max-width: 80%;
     }
 }

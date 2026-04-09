@@ -14,7 +14,7 @@ import PhotoLightbox from "@/components/PhotoLightbox";
 export default function ProductDetail() {
     const params = useParams();
     const router = useRouter();
-    const { listings, user, blockFeatures, trackView, refreshListings, favorites, toggleFavorite, isAdmin } = useAppContext();
+    const { listings, isLoadingListings, user, blockFeatures, trackView, refreshListings, favorites, toggleFavorite, isAdmin } = useAppContext();
     const [showPhone, setShowPhone] = useState(false);
     const viewTrackedRef = useRef(false);
     const [selectedImage, setSelectedImage] = useState<string | null>(null);
@@ -146,6 +146,35 @@ export default function ProductDetail() {
             });
         }
     };
+
+    // Still fetching — show skeleton, not "not found"
+    if (isLoadingListings) {
+        return (
+            <div className={styles.page}>
+                <div className="container">
+                    <div className={styles.loadingSkeleton}>
+                        <div className={styles.skeletonProgressBar}>
+                            <div className={styles.skeletonProgressFill} />
+                        </div>
+                        <div className={styles.skeletonLayout}>
+                            <div className={styles.skeletonMain}>
+                                <div className={styles.skeletonImageBlock} />
+                                <div className={styles.skeletonInfoBlock}>
+                                    <div className={styles.skeletonLine} style={{ width: '70%', height: '28px' }} />
+                                    <div className={styles.skeletonLine} style={{ width: '40%' }} />
+                                    <div className={styles.skeletonLine} style={{ width: '55%' }} />
+                                    <div className={styles.skeletonLine} style={{ width: '30%', height: '24px', marginTop: '12px' }} />
+                                </div>
+            </div>
+                            <div className={styles.skeletonSidebar}>
+                                <div className={styles.skeletonLine} style={{ width: '100%', height: '180px', borderRadius: '12px' }} />
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        );
+    }
 
     if (!product) {
         return (

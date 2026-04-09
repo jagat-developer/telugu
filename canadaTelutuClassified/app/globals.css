@@ -111,7 +111,9 @@ select {
 
 @media (max-width: 768px) {
   .container {
-    padding: 0 20px;
+    padding: 0 16px;
+    width: 100%;
+    box-sizing: border-box;
   }
 }
 

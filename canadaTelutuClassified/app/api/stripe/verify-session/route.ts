@@ -19,6 +19,8 @@ export async function POST(req: Request) {
             return NextResponse.json({ error: 'Missing sessionId' }, { status: 400 });
         }
 
+        console.log('--- Session Verification ---');
+        console.log('Stripe Key Used:', process.env.STRIPE_SECRET_KEY?.substring(0, 7) + '...');
         console.log(`Verifying Stripe Session: ${sessionId}`);
 
         // 1. Retrieve the session from Stripe

@@ -14,6 +14,8 @@ const supabase = createClient(
 
 export async function POST(req: Request) {
     console.log('--- Stripe Webhook Received ---');
+    console.log('Stripe Key Used:', process.env.STRIPE_SECRET_KEY?.substring(0, 7) + '...');
+    console.log('Webhook Secret Used:', process.env.STRIPE_WEBHOOK_SECRET?.substring(0, 9) + '...');
     const body = await req.arrayBuffer();
     const buffer = Buffer.from(body);
     const signature = (await headers()).get('stripe-signature') as string;

@@ -3,6 +3,7 @@ import "./globals.css";
 import { AppProvider } from "@/context/AppContext";
 import AppWrapper from "@/components/AppWrapper";
 import { GoogleAnalytics, GoogleTagManager } from '@next/third-parties/google';
+import { Analytics } from "@vercel/analytics/react";
 
 export const metadata: Metadata = {
   title: "Canada Telugu Classifieds | Buy, Sell, Services & Real Estate",
@@ -33,6 +34,7 @@ export default function RootLayout({
         {process.env.NEXT_PUBLIC_GTM_ID && (
            <GoogleTagManager gtmId={process.env.NEXT_PUBLIC_GTM_ID} />
         )}
+        <Analytics />
       </body>
     </html>
   );
