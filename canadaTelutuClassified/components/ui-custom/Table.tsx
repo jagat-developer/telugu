@@ -1,9 +1,9 @@
 import React from "react";
 import styles from "./Table.module.css";
 
-export function Table({ children, className }: { children: React.ReactNode; className?: string }) {
+export function Table({ children, className, containerClassName, style }: { children: React.ReactNode; className?: string; containerClassName?: string; style?: React.CSSProperties }) {
     return (
-        <div className={styles.container}>
+        <div className={`${styles.container} ${containerClassName || ""}`} style={style}>
             <table className={`${styles.table} ${className || ""}`}>{children}</table>
         </div>
     );

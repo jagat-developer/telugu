@@ -1,8 +1,8 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState, useTransition, useEffect } from "react";
 import { FaXmark, FaRocket } from "react-icons/fa6";
-import styles from "./Modals.module.css";
+import styles from "./AdminModals.module.css";
 import { adminUpgradeListingPlan } from "@/lib/actions/admin-listings";
 
 interface UpgradePlanModalProps {
@@ -10,12 +10,20 @@ interface UpgradePlanModalProps {
     onClose: () => void;
     listingId: string;
     listingTitle: string;
+    currentPlanId?: string;
     plans: any[];
 }
 
-export default function UpgradePlanModal({ isOpen, onClose, listingId, listingTitle, plans }: UpgradePlanModalProps) {
+export default function UpgradePlanModal({ isOpen, onClose, listingId, listingTitle, currentPlanId, plans }: UpgradePlanModalProps) {
     const [isPending, startTransition] = useTransition();
     const [selectedPlanId, setSelectedPlanId] = useState("");
+
+    // Update selected plan when modal opens or listing changes
+    useEffect(() => {
+        if (isOpen) {
+            setSelectedPlanId(currentPlanId || "");
+        }
+    }, [isOpen, currentPlanId]);
 
     const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
@@ -59,7 +67,7 @@ export default function UpgradePlanModal({ isOpen, onClose, listingId, listingTi
                             <option value="">Select Plan</option>
                             {plans.map(plan => (
                                 <option key={plan.id} value={plan.id}>
-                                    {plan.label} - ${plan.price === 0 ? "Free" : plan.price} ({plan.duration_days === -1 ? "No Expiry" : `${plan.duration_days} Days`})
+                                    {plan.label} - ${plan.price === 0 ? "Free" : plan.price} ({plan.duration_days === -1 ? "No Expiry" : `${plan.duration_days} Days`}) {plan.id === currentPlanId ? "(Current)" : ""}
                                 </option>
                             ))}
                         </select>

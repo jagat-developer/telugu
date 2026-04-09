@@ -25,18 +25,22 @@
     border-radius: 12px;
     box-shadow: var(--card-shadow);
     border: 1px solid var(--border-color);
-    overflow: hidden;
+    /* Removed overflow: hidden to prevent clipping dropdowns */
 }
 
 .toolbar {
     padding: 16px 24px;
     border-bottom: 1px solid var(--border-color);
     background: #f8f9fa;
+    border-top-left-radius: 12px;
+    border-top-right-radius: 12px;
 }
 
 .tableContainer {
     width: 100%;
     overflow-x: auto;
+    padding-bottom: 180px; /* Ensure space for the last row's dropdown */
+    min-height: 400px;     /* Ensure a decent height even with one row */
 }
 
 .table {

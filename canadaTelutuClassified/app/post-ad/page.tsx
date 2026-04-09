@@ -11,6 +11,7 @@ import { createClient } from "@/lib/supabase/client";
 import { useCallback } from "react";
 import { getActiveCitiesByStateCode, LocationDto } from "@/lib/db/locations";
 import { getUserListingCount, getUserPlanListingCount, getUserTotalListingCount } from "@/lib/db/listings";
+import { checkHasAdminAccess, getProfile } from "@/lib/db/profile";
 
 import dynamic from 'next/dynamic';
 
@@ -35,10 +36,12 @@ export default function PostAdPage() {
 function PostAdContent() {
     const supabase = createClient();
     const router = useRouter();
-    const { user, addListing, categories, locations, isLoadingCategories, showAlert, showToast, premiumPlans, monetizationPlans, isBlocked, blockFeatures, siteSettings } = useAppContext();
+    const { user, isLoadingUser, addListing, categories, locations, isLoadingCategories, showAlert, showToast, premiumPlans, monetizationPlans, isBlocked, blockFeatures, siteSettings } = useAppContext();
 
     const [isPublishing, setIsPublishing] = useState(false);
     const [isFetchingListing, setIsFetchingListing] = useState(false);
+
+    const searchParams = useSearchParams();
 
     // Auth check
     useEffect(() => {
@@ -159,7 +162,7 @@ function PostAdContent() {
         { id: "premium", label: "$25 for 30 days", price: 25, duration: 30 },
     ];
 
-    // Real Estate Specific States
+    const [forRentBy, setForRentBy] = useState("owner");
     const [bedrooms, setBedrooms] = useState("");
     const [bathrooms, setBathrooms] = useState("");
     const [sqft, setSqft] = useState("");
@@ -221,7 +224,6 @@ function PostAdContent() {
         };
     }, []);
 
-    const searchParams = useSearchParams();
     const listingId = searchParams.get("id") || searchParams.get("edit");
 
     // Monetization Info
@@ -230,7 +232,8 @@ function PostAdContent() {
 
     // Fetch listing for edit mode
     useEffect(() => {
-        if (listingId && user) {
+        // Wait for user loading
+        if (listingId && user && !isLoadingUser) {
             const fetchListing = async () => {
                 setIsFetchingListing(true);
                 try {
@@ -307,6 +310,7 @@ function PostAdContent() {
                             setParking(attrs.parking || "");
                             setTermAgreement(attrs.termAgreement || []);
                             setAdditionalOptions(attrs.additionalOptions || attrs.additional_options || []);
+                            setForRentBy(attrs.for_rent_by || "owner");
 
                             setJobOfferedBy(attrs.job_offered_by || "individual");
                             setCompanyName(attrs.company_name || "");
@@ -372,7 +376,7 @@ function PostAdContent() {
             setEventStartTime("");
             setEventEndDate("");
             setEventEndTime("");
-            setHideEventLocation(false);
+            setForRentBy("owner");
         }
     }, [selectedCatId, listingId]);
 
@@ -632,6 +636,9 @@ function PostAdContent() {
             // 2. Collect category-specific attributes
             const attributes: any = {};
             if (selectedCatId === "housing") {
+                if (selectedSubCatLabel === "For Rent") {
+                    attributes.for_rent_by = forRentBy;
+                }
                 if (bedrooms) attributes.bedrooms = bedrooms;
                 if (bathrooms) attributes.bathrooms = bathrooms;
                 if (sqft) attributes.sqft = sqft;
@@ -724,12 +731,12 @@ function PostAdContent() {
                     return date.toISOString();
                 })(),
                 attributes: attributes,
-                listing_fee: (siteSettings && siteSettings.is_pricing_enabled === false) ? 0 : ((listingFee > 0 || initialListingFee > 0) ? (listingFee || initialListingFee) : 0),
-                status: (siteSettings && siteSettings.is_pricing_enabled === false) ? 'active' : (
+                listing_fee: ((siteSettings && siteSettings.is_pricing_enabled === false) ? 0 : ((listingFee > 0 || initialListingFee > 0) ? (listingFee || initialListingFee) : 0)),
+                status: ((siteSettings && siteSettings.is_pricing_enabled === false) ? 'active' : (
                     (listingFee > 0 || initialListingFee > 0) ||
                     (boostPlan && boostPlan !== "basic_listing" && boostPlan !== "free" && boostPlan !== initialBoostPlan && (premiumPlans.find(p => p.id === boostPlan)?.price || 0) > 0) ||
                     (initialStatus === 'payment_pending' && boostPlan !== "basic_listing" && boostPlan !== "free")
-                ) ? 'payment_pending' : 'active'
+                ) ? 'payment_pending' : 'active')
             };
 
             let result;
@@ -841,7 +848,6 @@ function PostAdContent() {
                     showAlert("Notice", "Ad saved, but we couldn't start the payment process: " + paymentErr.message);
                 }
             } else {
-                showToast(listingId ? "Ad updated successfully!" : "Ad published successfully!", "success");
                 router.push('/my-ads');
             }
         } catch (error: any) {
@@ -1112,18 +1118,18 @@ function PostAdContent() {
 
                             {isTailoredRental && (
                                 <>
-                                    {(isShortTermRental || isStorageParking || isCommercial) && (
+                                    {(isShortTermRental || isStorageParking || isCommercial || isRoomRental) && (
                                         <div className={`${styles.formGroup} ${styles.fullWidth}`}>
                                             <label className={styles.label}>For Rent By</label>
                                             <div className={styles.radioGroup}>
                                                 <label className={styles.radioOption}>
-                                                    <input type="radio" name="saleBy" value="owner" checked={forSaleBy === "owner"} onChange={() => setForSaleBy("owner")} className={styles.radioInput} />
+                                                    <input type="radio" name="forRentBy" value="owner" checked={forRentBy === "owner"} onChange={() => setForRentBy("owner")} className={styles.radioInput} />
                                                     <div style={{ display: 'flex', flexDirection: 'column' }}>
-                                                        <span>Owner {(isShortTermRental || isCommercial) && <span style={{ color: '#64748b', fontSize: '0.8rem', display: 'inline' }}>- There is a limit of 1 free listings at a time in this category. †</span>}{isStorageParking && <span style={{ color: '#64748b', fontSize: '0.8rem', display: 'inline' }}>- No message.</span>}</span>
+                                                        <span>Owner {(isShortTermRental || isCommercial || isRoomRental) && <span style={{ color: '#64748b', fontSize: '0.8rem', display: 'inline' }}>- There is a limit of 1 free listings at a time in this category. †</span>}</span>
                                                     </div>
                                                 </label>
                                                 <label className={styles.radioOption}>
-                                                    <input type="radio" name="saleBy" value="business" checked={forSaleBy === "business"} onChange={() => setForSaleBy("business")} className={styles.radioInput} />
+                                                    <input type="radio" name="forRentBy" value="professional" checked={forRentBy === "professional"} onChange={() => setForRentBy("professional")} className={styles.radioInput} />
                                                     <span>Professional</span>
                                                 </label>
                                             </div>
@@ -1253,12 +1259,26 @@ function PostAdContent() {
                                     </label>
                                     <div className={styles.radioGroup}>
                                         <label className={styles.radioOption}>
-                                            <input type="radio" name="saleBy" value="owner" checked={forSaleBy === "owner"} onChange={() => setForSaleBy("owner")} className={styles.radioInput} />
+                                            <input 
+                                                type="radio" 
+                                                name="byGroup" 
+                                                value="owner" 
+                                                checked={(selectedCatId === "housing" && selectedSubCatLabel === "For Rent") ? forRentBy === "owner" : forSaleBy === "owner"} 
+                                                onChange={() => (selectedCatId === "housing" && selectedSubCatLabel === "For Rent") ? setForRentBy("owner") : setForSaleBy("owner")} 
+                                                className={styles.radioInput} 
+                                            />
                                             <span>Owner</span>
                                         </label>
                                         <label className={styles.radioOption}>
-                                            <input type="radio" name="saleBy" value="business" checked={forSaleBy === "business"} onChange={() => setForSaleBy("business")} className={styles.radioInput} />
-                                            <span>{selectedCatId === "housing" ? "Professional" : "Business"}</span>
+                                            <input 
+                                                type="radio" 
+                                                name="byGroup" 
+                                                value="professional" 
+                                                checked={(selectedCatId === "housing" && selectedSubCatLabel === "For Rent") ? forRentBy === "professional" : forSaleBy === "business"} 
+                                                onChange={() => (selectedCatId === "housing" && selectedSubCatLabel === "For Rent") ? setForRentBy("professional") : setForSaleBy("business")} 
+                                                className={styles.radioInput} 
+                                            />
+                                            <span>{(selectedCatId === "housing" && selectedSubCatLabel === "For Rent") ? "Professional" : (selectedCatId === "housing" ? "Professional" : "Business")}</span>
                                         </label>
                                     </div>
                                 </div>

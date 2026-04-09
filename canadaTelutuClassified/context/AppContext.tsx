@@ -8,6 +8,7 @@ import { getActiveStates, Province, LocationDto } from "@/lib/db/locations";
 import { ChatRoom, ChatMessage as DbChatMessage, sendChatMessage } from "@/lib/db/chat";
 import { getFavorites, addFavorite, removeFavorite } from "@/lib/db/favorites";
 import { User, Session } from "@supabase/supabase-js";
+import { checkHasAdminAccess } from "@/lib/db/profile";
 
 interface DialogState {
     isOpen: boolean;
@@ -87,6 +88,7 @@ interface AppContextType {
     trackChat: (id: string) => Promise<void>;
     unreadCount: number;
     isAdmin: boolean;
+    isCheckingAdmin: boolean;
     isBlocked: boolean;
     blockFeatures?: BlockFeatures;
     toggleVerification: (userId: string, currentStatus: boolean) => Promise<void>;
@@ -129,6 +131,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     const [isLoadingListings, setIsLoadingListings] = useState(true);
     const [unreadCount, setUnreadCount] = useState(0);
     const [isAdmin, setIsAdmin] = useState(false);
+    const [isCheckingAdmin, setIsCheckingAdmin] = useState(false);
     const [isBlocked, setIsBlocked] = useState(false);
     const [blockFeatures, setBlockFeatures] = useState<BlockFeatures | undefined>(undefined);
 
@@ -190,9 +193,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     // Authenticated state & Admin check
     useEffect(() => {
         const checkAdmin = async (uid: string) => {
+            setIsCheckingAdmin(true);
+            const hasAccess = await checkHasAdminAccess(uid, supabase);
+            
             const { data } = await supabase
                 .from('profiles')
-                .select('is_admin, is_blocked, block_features')
+                .select('is_blocked, block_features')
                 .eq('id', uid)
                 .single();
             
@@ -207,9 +213,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
                 return;
             }
 
-            setIsAdmin(!!data?.is_admin);
+            setIsAdmin(hasAccess);
             setIsBlocked(!!data?.is_blocked);
             setBlockFeatures(blockedFeats);
+            setIsCheckingAdmin(false);
         };
 
         supabase.auth.getSession().then(({ data: { session } }) => {
@@ -647,6 +654,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             trackChat,
             unreadCount,
             isAdmin,
+            isCheckingAdmin,
             isBlocked,
             blockFeatures,
             toggleVerification,

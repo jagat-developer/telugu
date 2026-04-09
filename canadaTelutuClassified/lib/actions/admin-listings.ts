@@ -19,6 +19,7 @@ export async function toggleListingBlockStatus(listingId: string, currentStatus:
         }
 
         revalidatePath("/admin/users/[id]/listings");
+        revalidatePath("/admin/listings");
         return { success: true, newStatus };
     } catch (err) {
         console.error("Unexpected error:", err);
@@ -35,10 +36,9 @@ export async function adminCreateListing(userId: string, listingData: any) {
             .insert({
                 ...listingData,
                 user_id: userId,
-                status: "active",
-                boost_plan: null,
+                status: listingData.status || "active",
+                boost_plan: listingData.boost_plan || null,
                 created_at: new Date().toISOString(),
-                updated_at: new Date().toISOString(),
             })
             .select()
             .single();
@@ -86,7 +86,6 @@ export async function adminUpgradeListingPlan(listingId: string, planId: string)
             .update({
                 boost_plan: planId,
                 boost_expires_at: expiresAt.toISOString(),
-                updated_at: new Date().toISOString(),
             })
             .eq("id", listingId)
             .select("*, profiles(email, full_name)")
@@ -120,6 +119,28 @@ export async function adminUpgradeListingPlan(listingId: string, planId: string)
                 console.error("Error triggering boost email:", emailErr);
                 // Don't fail the whole action if email fails
             }
+        }
+
+        revalidatePath("/admin/users/[id]/listings");
+        return { success: true };
+    } catch (err) {
+        console.error("Unexpected error:", err);
+        return { success: false, error: "An unexpected error occurred." };
+    }
+}
+
+export async function adminDeleteListing(listingId: string) {
+    const supabase = createAdminClient();
+
+    try {
+        const { error } = await supabase
+            .from("listings")
+            .delete()
+            .eq("id", listingId);
+
+        if (error) {
+            console.error("Error deleting listing by admin:", error);
+            return { success: false, error: error.message };
         }
 
         revalidatePath("/admin/users/[id]/listings");

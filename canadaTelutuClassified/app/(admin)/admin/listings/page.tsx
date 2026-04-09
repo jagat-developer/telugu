@@ -21,8 +21,9 @@ export default async function AdminListingsPage(props: { searchParams: Promise<P
     const searchParams = await props.searchParams;
     const supabase = createAdminClient();
 
-    // Fetch categories for the filter dropdown
+    // Fetch categories and plans for filters and actions
     const { data: categories } = await supabase.from('categories').select('id, label').order('label');
+    const { data: premiumPlans } = await supabase.from('premium_plans').select('*').order('price');
 
     // Calculate Date Range
     const now = new Date();
@@ -81,6 +82,7 @@ export default async function AdminListingsPage(props: { searchParams: Promise<P
         <AdminListingsClient
             initialListings={listings || []}
             categories={categories || []}
+            premiumPlans={premiumPlans || []}
         />
     );
 }

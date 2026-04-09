@@ -3,8 +3,14 @@
 import { useState, useMemo } from "react";
 import ListingsFilter from "@/components/admin/ListingsFilter";
 import ToggleBlockButton from "@/components/admin/ToggleBlockButton";
+import DeleteListingButton from "@/components/admin/DeleteListingButton";
+import UpgradePlanModal from "@/components/admin/UpgradePlanModal";
+import ListingActionDropdown from "@/components/admin/ListingActionDropdown";
 import Link from "next/link";
 import { FaMapMarkerAlt, FaEye } from "react-icons/fa";
+import { FaRocket, FaPenToSquare } from "react-icons/fa6";
+import { toggleListingBlockStatus, adminDeleteListing } from "@/lib/actions/admin-listings";
+import Dialog from "@/components/Dialog";
 import styles from "@/app/(admin)/admin/listings/listings.module.css"; // Reuse existing styles
 
 interface Listing {
@@ -17,6 +23,7 @@ interface Listing {
     category_id: string | null;
     sub_category_label: string | null;
     price_type: string | null;
+    user_id: string | null;
     [key: string]: any;
 }
 
@@ -28,15 +35,22 @@ interface Category {
 interface Props {
     initialListings: Listing[];
     categories: Category[];
+    premiumPlans: any[];
 }
 
-export default function AdminListingsClient({ initialListings, categories }: Props) {
+export default function AdminListingsClient({ initialListings, categories, premiumPlans }: Props) {
     const [filter, setFilter] = useState({
         q: "",
         category: "",
         status: "",
         price_type: ""
     });
+
+    const [actionState, setActionState] = useState<{
+        type: 'none' | 'delete' | 'upgrade' | 'block';
+        listing: Listing | null;
+        isLoading: boolean;
+    }>({ type: 'none', listing: null, isLoading: false });
 
     const filteredListings = useMemo(() => {
         return initialListings.filter(listing => {
@@ -75,6 +89,34 @@ export default function AdminListingsClient({ initialListings, categories }: Pro
         setFilter(prev => ({ ...prev, [key]: value }));
     };
 
+    const handleBlock = async () => {
+        if (!actionState.listing) return;
+        const listing = actionState.listing;
+        setActionState(prev => ({ ...prev, isLoading: true, type: 'none' }));
+        try {
+            const result = await toggleListingBlockStatus(listing.id, listing.status || 'active');
+            if (!result.success) alert("Error: " + result.error);
+        } catch (err) {
+            console.error(err);
+        } finally {
+            setActionState(prev => ({ ...prev, isLoading: false, listing: null }));
+        }
+    };
+
+    const handleDelete = async () => {
+        if (!actionState.listing) return;
+        const listing = actionState.listing;
+        setActionState(prev => ({ ...prev, isLoading: true, type: 'none' }));
+        try {
+            const result = await adminDeleteListing(listing.id);
+            if (!result.success) alert("Error: " + result.error);
+        } catch (err) {
+            console.error(err);
+        } finally {
+            setActionState(prev => ({ ...prev, isLoading: false, listing: null }));
+        }
+    };
+
     return (
         <div>
             <div className={styles.header}>
@@ -89,7 +131,7 @@ export default function AdminListingsClient({ initialListings, categories }: Pro
                 onFilterChange={handleClientFilterChange}
             />
 
-            <div className={styles.tableContainer}>
+            <div className={`${styles.tableContainer} pb-48 min-h-[500px]`} style={{ overflow: 'visible' }}>
                 <table className={styles.table}>
                     <thead>
                         <tr className={styles.tr}>
@@ -105,7 +147,18 @@ export default function AdminListingsClient({ initialListings, categories }: Pro
                         {filteredListings.map((listing) => (
                             <tr key={listing.id} className={styles.tr}>
                                 <td className={styles.td}>
-                                    <div className="font-medium mb-2">{listing.title}</div>
+                                    <div className="font-medium mb-2 flex items-center gap-4">
+                                        {listing.title}
+                                        {listing.boost_plan && (
+                                            <span 
+                                                className="text-[#3b82f6] bg-blue-50 p-1 rounded-full text-[11px] ml-1" 
+                                                title={`Boosted: ${listing.boost_plan}`}
+                                                style={{ color: '#3b82f6' }}
+                                            >
+                                                <FaRocket />
+                                            </span>
+                                        )}
+                                    </div>
                                     <div className="text-xs text-gray-400 flex items-center gap-1">
                                         {listing.city && <FaMapMarkerAlt className="w-3 h-3" />} {listing.city}
                                     </div>
@@ -131,10 +184,6 @@ export default function AdminListingsClient({ initialListings, categories }: Pro
                                 </td>
                                 <td className={styles.td}>
                                     <div className={styles.actions}>
-                                        <ToggleBlockButton
-                                            listingId={listing.id}
-                                            initialStatus={listing.status || 'active'}
-                                        />
                                         <Link
                                             href={`/admin/listings/${listing.id}`}
                                             className="text-gray-500 hover:text-blue-600 transition-colors p-2"
@@ -142,6 +191,17 @@ export default function AdminListingsClient({ initialListings, categories }: Pro
                                         >
                                             <FaEye />
                                         </Link>
+                                        <ListingActionDropdown 
+                                            listing={{
+                                                id: listing.id,
+                                                title: listing.title,
+                                                status: listing.status || 'active'
+                                            }}
+                                            onBlock={() => setActionState({ type: 'block', listing, isLoading: false })}
+                                            onEdit={() => window.open(`/admin/listings/edit?id=${listing.id}&userId=${listing.user_id}`, '_blank')}
+                                            onDelete={() => setActionState({ type: 'delete', listing, isLoading: false })}
+                                            onUpgrade={() => setActionState({ type: 'upgrade', listing, isLoading: false })}
+                                        />
                                     </div>
                                 </td>
                             </tr>
@@ -156,6 +216,35 @@ export default function AdminListingsClient({ initialListings, categories }: Pro
                     </tbody>
                 </table>
             </div>
+
+            <UpgradePlanModal 
+                isOpen={actionState.type === 'upgrade'}
+                onClose={() => setActionState({ type: 'none', listing: null, isLoading: false })}
+                listingId={actionState.listing?.id || ""}
+                listingTitle={actionState.listing?.title || ""}
+                currentPlanId={actionState.listing?.boost_plan}
+                plans={premiumPlans}
+            />
+
+            <Dialog 
+                isOpen={actionState.type === 'block'}
+                title={actionState.listing?.status === 'blocked' ? "Unblock Listing?" : "Block Listing?"}
+                message={actionState.listing?.status === 'blocked' 
+                    ? "Are you sure you want to unblock this listing?" 
+                    : "Are you sure you want to block this listing? It will be hidden from the public."}
+                type="confirm"
+                onConfirm={handleBlock}
+                onCancel={() => setActionState({ type: 'none', listing: null, isLoading: false })}
+            />
+
+            <Dialog 
+                isOpen={actionState.type === 'delete'}
+                title="Delete Listing Permanently?"
+                message={`Are you sure you want to delete "${actionState.listing?.title}"? This action cannot be undone.`}
+                type="confirm"
+                onConfirm={handleDelete}
+                onCancel={() => setActionState({ type: 'none', listing: null, isLoading: false })}
+            />
         </div>
     );
 }

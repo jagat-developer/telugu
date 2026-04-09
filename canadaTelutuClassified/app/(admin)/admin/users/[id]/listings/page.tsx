@@ -1,7 +1,10 @@
 import styles from "./page.module.css";
 import AdminListingsClient from "./AdminListingsClient";
 import { getCategoriesTree } from "@/lib/db/categories";
-import { FaPlus } from "react-icons/fa6";
+import { FaPlus, FaLayerGroup } from "react-icons/fa6";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui-custom/Card";
+import { EmptyState } from "@/components/ui-custom/EmptyState";
 
 export default async function UserListingsPage(props: { params: Promise<{ id: string }> }) {
     const params = await props.params;
@@ -35,29 +38,15 @@ export default async function UserListingsPage(props: { params: Promise<{ id: st
         );
     }
 
-    if (!listings || listings.length === 0) {
-        return (
-            <EmptyState
-                icon={FaLayerGroup}
-                title="No listings found"
-                description="This user hasn't posted any listings yet."
-                action={
-                    <button className="px-4 py-2 bg-primary text-white rounded-md text-sm font-medium hover:bg-primary-hover transition-colors flex items-center gap-2">
-                        <FaPlus /> Create Listing (Simulated)
-                    </button>
-                }
-            />
-        );
-    }
-
-        <Card>
+    return (
+        <Card style={{ overflow: 'visible' }}>
             <CardHeader className={styles.cardHeader}>
                 <div>
                     <CardTitle>User Listings</CardTitle>
                     <CardDescription>Manage listings created by this user.</CardDescription>
                 </div>
             </CardHeader>
-            <CardContent className="p-0">
+            <CardContent className="p-0 pb-40 min-h-[500px]" style={{ overflow: 'visible' }}>
                 <AdminListingsClient 
                     listings={listings || []} 
                     userId={id} 
