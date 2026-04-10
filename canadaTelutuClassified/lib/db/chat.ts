@@ -12,6 +12,7 @@ export type ChatRoom = Database['public']['Tables']['chat_rooms']['Row'] & {
         full_name: string | null;
         avatar_url: string | null;
     } | null;
+    has_unread?: boolean;
 };
 
 export type ChatMessage = Database['public']['Tables']['chat_messages']['Row'] & {
@@ -88,6 +89,16 @@ export async function getChatRooms(userId: string): Promise<ChatRoom[]> {
         .select('id, full_name, avatar_url')
         .in('id', profileIds);
 
+    // Fetch unread status for these rooms
+    const { data: unreadMessages } = await supabase
+        .from('chat_messages')
+        .select('room_id')
+        .in('room_id', rooms.map(r => r.id))
+        .neq('sender_id', userId)
+        .or('is_read.is.null,is_read.eq.false');
+    
+    const unreadRoomIds = new Set(unreadMessages?.map(m => m.room_id) || []);
+
     // Merge data
     return rooms.map(room => {
         const listing = listings?.find(l => l.id === room.listing_id);
@@ -98,6 +109,7 @@ export async function getChatRooms(userId: string): Promise<ChatRoom[]> {
 
         return {
             ...room,
+            has_unread: unreadRoomIds.has(room.id),
             listing: listing ? {
                 title: listing.title,
                 images: listing.images,
@@ -187,25 +199,26 @@ export async function sendChatMessage(
     return message;
 }
 
+
 export async function getUnreadMessageCount(userId: string): Promise<number> {
     const supabase = createClient();
     // Get all chat rooms where the user is a participant
     const { data: rooms, error: roomsError } = await supabase
         .from('chat_rooms')
-        .select('id, buyer_id, seller_id')
+        .select('id')
         .or(`buyer_id.eq.${userId},seller_id.eq.${userId}`);
 
     if (roomsError || !rooms || rooms.length === 0) return 0;
 
     const roomIds = rooms.map(r => r.id);
 
-    // Count unread messages (messages not sent by the user)
+    // Count unread messages (messages not sent by the user in any of their rooms)
     const { count, error: countError } = await supabase
         .from('chat_messages')
         .select('*', { count: 'exact', head: true })
         .in('room_id', roomIds)
         .neq('sender_id', userId)
-        .eq('is_read', false);
+        .or('is_read.is.null,is_read.eq.false');
 
     if (countError) {
         console.error('Error fetching unread count:', countError);
@@ -213,4 +226,21 @@ export async function getUnreadMessageCount(userId: string): Promise<number> {
     }
 
     return count || 0;
+}
+
+export async function markMessagesAsRead(roomId: string, userId: string): Promise<void> {
+    const supabase = createClient();
+    
+    // Mark all messages in this room as read, IF they were not sent by the current user
+    const { error } = await supabase
+        .from('chat_messages')
+        .update({ is_read: true })
+        .eq('room_id', roomId)
+        .neq('sender_id', userId)
+        .or('is_read.is.null,is_read.eq.false');
+
+    if (error) {
+        console.error('Error marking messages as read:', error);
+        throw error;
+    }
 }

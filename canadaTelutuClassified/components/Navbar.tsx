@@ -207,7 +207,7 @@ export default function Navbar() {
                         >
                             <span className={styles.notifIcon}>💬</span>
                             {unreadCount > 0 && (
-                                <span className={styles.badge}>{unreadCount > 99 ? '99+' : unreadCount}</span>
+                                <span className={styles.badge}>{unreadCount}</span>
                             )}
                         </div>
                     )}
