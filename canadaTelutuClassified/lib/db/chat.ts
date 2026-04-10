@@ -32,7 +32,12 @@ export async function getOrCreateChatRoom(listingId: string, buyerId: string, se
     // Try to find existing room
     const { data: existing, error: findError } = await supabase
         .from('chat_rooms')
-        .select('*')
+        .select(`
+            *,
+            listing:listings (title, images, price, price_type),
+            buyer:profiles!chat_rooms_buyer_id_fkey (full_name, avatar_url, is_verified),
+            seller:profiles!chat_rooms_seller_id_fkey (full_name, avatar_url, is_verified)
+        `)
         .eq('listing_id', listingId)
         .eq('buyer_id', buyerId)
         .eq('seller_id', sellerId)
@@ -48,7 +53,12 @@ export async function getOrCreateChatRoom(listingId: string, buyerId: string, se
             buyer_id: buyerId,
             seller_id: sellerId
         })
-        .select('*')
+        .select(`
+            *,
+            listing:listings (title, images, price, price_type),
+            buyer:profiles!chat_rooms_buyer_id_fkey (full_name, avatar_url, is_verified),
+            seller:profiles!chat_rooms_seller_id_fkey (full_name, avatar_url, is_verified)
+        `)
         .single();
 
     if (createError) {
