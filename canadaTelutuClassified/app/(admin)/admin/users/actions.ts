@@ -3,6 +3,8 @@
 import { createClient } from "@/lib/supabase/server";
 import { performUserCleanup } from "@/lib/supabase/user-cleanup";
 import { revalidatePath } from "next/cache";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { checkHasAdminAccess } from "@/lib/db/profile";
 
 export async function deleteUser(userId: string) {
     return await performUserCleanup(userId);
@@ -102,5 +104,36 @@ export async function removeTeamMember(userId: string) {
         return { success: false, error: error.message };
     }
 
+    return { success: true };
+}
+
+export async function updateUserRestrictions(userId: string, isBlocked: boolean, features: any) {
+    const supabase = await createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+
+    if (!user) {
+        return { success: false, error: "Not authenticated" };
+    }
+
+    const hasAccess = await checkHasAdminAccess(user.id, supabase);
+    if (!hasAccess) {
+        return { success: false, error: "Unauthorized" };
+    }
+
+    const adminSupabase = createAdminClient();
+    const { error } = await adminSupabase
+        .from('profiles')
+        .update({
+            is_blocked: isBlocked,
+            block_features: features
+        })
+        .eq('id', userId);
+
+    if (error) {
+        console.error("Error updating user restrictions:", error);
+        return { success: false, error: error.message };
+    }
+
+    revalidatePath("/admin/users");
     return { success: true };
 }
