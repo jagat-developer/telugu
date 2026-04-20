@@ -9,7 +9,7 @@ export default async function AdminPagesListing() {
     return (
         <div className={styles.pageContainer}>
             <div className={styles.header}>
-                <h1 className={styles.title}>CMS Pages</h1>
+                <h1 className={styles.title}>Pages</h1>
                 <p className={styles.subtitle}>Manage legal, policy, and guideline pages of the platform.</p>
             </div>
 

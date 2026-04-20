@@ -10,12 +10,16 @@ function ChatRedirect() {
     useEffect(() => {
         const listingId = searchParams.get("id");
         const roomId = searchParams.get("room");
+        const initialMessage = searchParams.get("initialMessage");
         
         let url = "/messages";
-        if (roomId) {
-            url += `?room=${roomId}${listingId ? `&id=${listingId}` : ""}`;
-        } else if (listingId) {
-            url += `?id=${listingId}`;
+        const params = new URLSearchParams();
+        if (roomId) params.set("room", roomId);
+        if (listingId) params.set("id", listingId);
+        if (initialMessage) params.set("initialMessage", initialMessage);
+        
+        if (params.toString()) {
+            url += `?${params.toString()}`;
         }
         
         router.replace(url);

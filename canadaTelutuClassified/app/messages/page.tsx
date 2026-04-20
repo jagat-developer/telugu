@@ -16,6 +16,7 @@ function MessagesContent() {
     
     const activeRoomId = searchParams.get("room");
     const activeListingId = searchParams.get("id");
+    const initialMessage = searchParams.get("initialMessage");
 
     useEffect(() => {
         if (user) {
@@ -117,6 +118,7 @@ function MessagesContent() {
                     <ChatRoom 
                         roomId={activeRoomId} 
                         listingId={activeListingId} 
+                        initialMessage={initialMessage}
                     />
                 </main>
             </div>

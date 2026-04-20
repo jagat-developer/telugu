@@ -132,6 +132,32 @@
     z-index: 10;
 }
 
+.headerLeft {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.backBtn {
+    display: none;
+    background: none;
+    border: none;
+    padding: 8px;
+    margin-left: -8px;
+    color: #64748b;
+    cursor: pointer;
+    border-radius: 50%;
+}
+
+.backBtn:hover {
+    background: #f1f5f9;
+}
+
+.backBtn svg {
+    width: 24px;
+    height: 24px;
+}
+
 .headerInfo {
     display: flex;
     flex-direction: column;
@@ -477,15 +503,27 @@
 
 @media (max-width: 900px) {
     .chatRoomContent {
-        height: 100vh;
+        height: calc(100vh - 65px); /* Subtract BottomNav height */
         width: 100vw;
         position: fixed;
         top: 0;
         left: 0;
         z-index: 1000;
+        padding-bottom: env(safe-area-inset-bottom);
+    }
+
+    .backBtn {
+        display: flex;
+        align-items: center;
+        justify-content: center;
     }
 
     .chatMessages {
         padding: 15px;
+        padding-bottom: 80px; /* Extra padding to ensure last message is visible */
+    }
+
+    .chatInputArea {
+        padding-bottom: max(15px, env(safe-area-inset-bottom));
     }
 }

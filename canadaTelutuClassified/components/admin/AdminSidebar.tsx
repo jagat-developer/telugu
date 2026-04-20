@@ -44,9 +44,11 @@ export default function AdminSidebar({
         { label: "Listings", href: "/admin/listings", icon: MdList, permission: 'listings' },
         { label: "Categories", href: "/admin/categories", icon: MdCategory, permission: 'categories' },
         { label: "Users", href: "/admin/users", icon: MdPeople, permission: 'users' },
+        { label: "Pages", href: "/admin/pages", icon: MdDescription, permission: 'settings' },
         { label: "Plans", href: "/admin/plans", icon: MdLocalOffer, permission: 'plans' },
         { label: "Locations", href: "/admin/locations", icon: MdMap, permission: 'locations' },
         { label: "Monetization", href: "/admin/monetization", icon: MdPayments, permission: 'plans' },
+        { label: "Team", href: "/admin/team", icon: MdGroup, permission: 'users' },
         { label: "Settings", href: "/admin/settings", icon: MdSettings, permission: 'settings' },
     ].filter(item => {
         if (item.label === "Team") return isAdmin;
