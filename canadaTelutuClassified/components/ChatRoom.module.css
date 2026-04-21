@@ -533,12 +533,11 @@
     .chatRoomContent {
         height: auto;
         top: 0;
-        bottom: 65px;
+        bottom: calc(65px + env(safe-area-inset-bottom));
         width: 100vw;
         position: fixed;
         left: 0;
-        z-index: 1000;
-        /* padding-bottom: env(safe-area-inset-bottom); Removed as bottom nav handles this */
+        z-index: 1001;
     }
 
     .backBtn {
