@@ -4,6 +4,7 @@ import Link from "next/link";
 import styles from "./ListingCardV2.module.css";
 import { useAppContext } from "@/context/AppContext";
 import VerificationBadge from "@/components/VerificationBadge";
+import { generateProductUrl } from "@/lib/utils";
 
 interface ListingV2Props {
     id: string;
@@ -19,9 +20,10 @@ interface ListingV2Props {
     [key: string]: any;
 }
 
-export default function ListingCardV2({
-    id, image, price, title, description, location, time, badge, actionType = "Contact Seller", seller, category_id
-}: ListingV2Props) {
+export default function ListingCardV2(props: ListingV2Props) {
+    const {
+        id, image, price, title, description, location, time, badge, actionType = "Contact Seller", seller, category_id
+    } = props;
     const { favorites, toggleFavorite } = useAppContext();
     const isFavorited = favorites.includes(id);
 
@@ -35,7 +37,7 @@ export default function ListingCardV2({
     );
 
     return (
-        <Link href={`/product/${id}`} className={styles.card}>
+        <Link href={generateProductUrl({ id, title, category_id, sub_category_label: props.sub_category_label, sub_item_label: props.sub_item_label })} className={styles.card}>
             <div className={styles.imageWrapper}>
                 <img src={image || undefined} alt={title} className={styles.image} />
                 {badge && (

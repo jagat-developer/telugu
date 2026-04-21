@@ -2,9 +2,9 @@
 
 import { useState } from "react";
 import styles from "./BlockUserModal.module.css";
-import { createClient } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
 import { useAppContext } from "@/context/AppContext";
+import { updateUserRestrictions } from "@/app/(admin)/admin/users/actions";
 
 interface BlockFeatures {
     login?: boolean;
@@ -28,7 +28,6 @@ export default function BlockUserModal({ userId, userName, initialBlocked, initi
     // Add fullBlock as an overarching state if they just want a complete block
     const [isLoading, setIsLoading] = useState(false);
     const { showConfirm, showToast } = useAppContext();
-    const supabase = createClient();
     const router = useRouter();
 
     const handleSave = async () => {
@@ -45,22 +44,15 @@ export default function BlockUserModal({ userId, userName, initialBlocked, initi
             async () => {
                 setIsLoading(true);
                 try {
-                    const { error } = await supabase
-                        .from('profiles')
-                        .update({ 
-                            is_blocked: isBlockedAny,
-                            block_features: features
-                        })
-                        .eq('id', userId);
+                    const result = await updateUserRestrictions(userId, isBlockedAny, features);
 
-                    if (error) throw error;
+                    if (!result.success) throw new Error(result.error);
 
                     showToast(`Updated restrictions for ${userName}`, "success");
-                    router.refresh();
                     onClose();
-                } catch (error) {
+                } catch (error: any) {
                     console.error("Error saving block features:", error);
-                    alert("Failed to update user restrictions.");
+                    alert(error.message || "Failed to update user restrictions.");
                 } finally {
                     setIsLoading(false);
                 }

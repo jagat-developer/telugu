@@ -5,7 +5,9 @@ import styles from "./ChatRoom.module.css";
 import { useAppContext } from "@/context/AppContext";
 import { createClient } from "@/lib/supabase/client";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import VerificationBadge from "@/components/VerificationBadge";
+import { generateProductUrl } from "@/lib/utils";
 
 interface ChatRoomProps {
     roomId: string | null;
@@ -15,6 +17,7 @@ interface ChatRoomProps {
 
 export default function ChatRoom({ roomId: roomIdProp, listingId: listingIdProp, initialMessage }: ChatRoomProps) {
     const supabase = createClient();
+    const router = useRouter();
     const { listings, user, blockFeatures, showToast, refreshConversations } = useAppContext();
 
     const [room, setRoom] = useState<any>(null);
@@ -49,7 +52,7 @@ export default function ChatRoom({ roomId: roomIdProp, listingId: listingIdProp,
                         .from('chat_rooms')
                         .select(`
                             *,
-                            listing:listings (title, images, price, price_type),
+                            listing:listings (id, title, images, price, price_type, category_id, sub_category_label, sub_item_label),
                             buyer:profiles!chat_rooms_buyer_id_fkey (full_name, avatar_url, is_verified),
                             seller:profiles!chat_rooms_seller_id_fkey (full_name, avatar_url, is_verified)
                         `)
@@ -310,21 +313,33 @@ export default function ChatRoom({ roomId: roomIdProp, listingId: listingIdProp,
         <div className={styles.chatRoomContent}>
             {/* Main Chat Header */}
             <header className={styles.chatHeader}>
-                <div className={styles.headerInfo}>
-                    <div className={styles.chatHeaderTitle}>
-                        {otherPartyName}
-                        {room.other_party?.is_verified && <VerificationBadge />}
-                    </div>
-                    {listingInfo && (
-                        <div className={styles.headerSubtitle}>
-                            Discussing: {listingInfo.title}
+                <div className={styles.headerLeft}>
+                    <button 
+                        className={styles.backBtn} 
+                        onClick={() => {
+                            router.push('/messages');
+                        }}
+                    >
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                            <path d="M19 12H5M12 19l-7-7 7-7"/>
+                        </svg>
+                    </button>
+                    <div className={styles.headerInfo}>
+                        <div className={styles.chatHeaderTitle}>
+                            <span className={styles.nameText}>{otherPartyName}</span>
+                            {room.other_party?.is_verified && <VerificationBadge />}
                         </div>
-                    )}
+                        {listingInfo && (
+                            <div className={styles.headerSubtitle}>
+                                Discussing: {listingInfo.title}
+                            </div>
+                        )}
+                    </div>
                 </div>
                 
                 {listingInfo && (
                      <div className={styles.headerProduct}>
-                        <Link href={`/product/${listingInfo.id}`} className={styles.headerProductLink}>
+                        <Link href={generateProductUrl(listingInfo)} className={styles.headerProductLink}>
                             <span>View Ad</span>
                         </Link>
                      </div>
@@ -362,12 +377,7 @@ export default function ChatRoom({ roomId: roomIdProp, listingId: listingIdProp,
                     </div>
                 )}
 
-                {messages.length === 0 && (
-                    <div className={`${styles.messageBubble} ${styles.messageLeft}`}>
-                        <span>Hello! I am interested in this. Is it still available?</span>
-                        <span className={styles.messageTime}>Automated</span>
-                    </div>
-                )}
+
 
                 {messages.map((msg) => (
                     <div

@@ -8,6 +8,9 @@ import { Analytics } from "@vercel/analytics/react";
 export const metadata: Metadata = {
   title: "Canada Telugu Classifieds | Buy, Sell, Services & Real Estate",
   description: "The ultimate classifieds platform for the Telugu community in Canada. Buy, Sell, find Services and Real Estate listings.",
+  verification: {
+    google: "D5eMjTAQ_RnGZDrSmSIgNrWUfD3K3XD1bLYMcNBMx1M",
+  },
 };
 
 export default function RootLayout({

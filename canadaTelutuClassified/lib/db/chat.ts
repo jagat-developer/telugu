@@ -3,10 +3,14 @@ import { Database } from "@/lib/database.types";
 
 export type ChatRoom = Database['public']['Tables']['chat_rooms']['Row'] & {
     listing?: {
+        id: string;
         title: string;
         images: string[] | null;
         price: number | null;
         price_type: string | null;
+        category_id: string | null;
+        sub_category_label: string | null;
+        sub_item_label: string | null;
     } | null;
     other_party?: {
         full_name: string | null;
@@ -34,7 +38,7 @@ export async function getOrCreateChatRoom(listingId: string, buyerId: string, se
         .from('chat_rooms')
         .select(`
             *,
-            listing:listings (title, images, price, price_type),
+            listing:listings (id, title, images, price, price_type, category_id, sub_category_label, sub_item_label),
             buyer:profiles!chat_rooms_buyer_id_fkey (full_name, avatar_url, is_verified),
             seller:profiles!chat_rooms_seller_id_fkey (full_name, avatar_url, is_verified)
         `)
@@ -90,7 +94,7 @@ export async function getChatRooms(userId: string): Promise<ChatRoom[]> {
     // Fetch listings
     const { data: listings } = await supabase
         .from('listings')
-        .select('id, title, images, price, price_type')
+        .select('id, title, images, price, price_type, category_id, sub_category_label, sub_item_label')
         .in('id', listingIds);
 
     // Fetch profiles
@@ -121,10 +125,14 @@ export async function getChatRooms(userId: string): Promise<ChatRoom[]> {
             ...room,
             has_unread: unreadRoomIds.has(room.id),
             listing: listing ? {
+                id: listing.id,
                 title: listing.title,
                 images: listing.images,
                 price: listing.price,
-                price_type: listing.price_type
+                price_type: listing.price_type,
+                category_id: listing.category_id,
+                sub_category_label: listing.sub_category_label,
+                sub_item_label: listing.sub_item_label
             } : null,
             buyer: buyer ? {
                 full_name: buyer.full_name,

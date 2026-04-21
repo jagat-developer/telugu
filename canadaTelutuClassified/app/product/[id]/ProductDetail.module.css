@@ -275,11 +275,9 @@
 
 .mainImage {
     width: 100%;
-    aspect-ratio: 16/9;
+    height: 100%;
     object-fit: contain;
-    background: #000;
     display: block;
-    max-width: 100%;
 }
 
 @media (max-width: 768px) {
@@ -298,6 +296,9 @@
 .mainImageContainer {
     position: relative;
     width: 100%;
+    aspect-ratio: 16/9;
+    max-height: 500px;
+    background: #000;
     overflow: hidden;
     cursor: pointer;
 }

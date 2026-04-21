@@ -147,8 +147,8 @@ export default function AdminListingsClient({ initialListings, categories, premi
                         {filteredListings.map((listing) => (
                             <tr key={listing.id} className={styles.tr}>
                                 <td className={styles.td}>
-                                    <div className="font-medium mb-2 flex items-center gap-4">
-                                        {listing.title}
+                                    <div className={`${styles.listingTitle} font-medium mb-2 flex items-center gap-4`}>
+                                        <span className="truncate">{listing.title}</span>
                                         {listing.boost_plan && (
                                             <span 
                                                 className="text-[#3b82f6] bg-blue-50 p-1 rounded-full text-[11px] ml-1" 

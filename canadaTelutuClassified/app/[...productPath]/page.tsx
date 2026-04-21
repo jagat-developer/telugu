@@ -1,0 +1,238 @@
+"use client";
+
+import { Listing } from "@/lib/MockData";
+import ListingCardV2 from "@/components/ListingCardV2";
+import styles from "./ProductDetail.module.css";
+import Link from "next/link";
+import { useAppContext } from "@/context/AppContext";
+import { useParams, useRouter } from "next/navigation";
+import { useState, useEffect, useRef } from "react";
+import Dialog from "@/components/Dialog";
+import VerificationBadge from "@/components/VerificationBadge";
+import PhotoLightbox from "@/components/PhotoLightbox";
+
+export default function ProductDetail() {
+    const params = useParams();
+    const router = useRouter();
+    const { listings, isLoadingListings, user, blockFeatures, trackView, refreshListings, favorites, toggleFavorite, isAdmin } = useAppContext();
+    const [showPhone, setShowPhone] = useState(false);
+    const viewTrackedRef = useRef(false);
+    const [selectedImage, setSelectedImage] = useState<string | null>(null);
+    const [isLightboxOpen, setIsLightboxOpen] = useState(false);
+
+    // Dialog State
+    const [dialogState, setDialogState] = useState({
+        isOpen: false,
+        title: "",
+        message: "",
+        type: 'alert' as 'alert' | 'confirm',
+        onConfirm: () => { },
+    });
+
+    // Extract ID from catch-all params
+    // productPath should be [category, subcategory, type, slug, id]
+    const pathSegments = params.productPath as string[];
+    const productId = pathSegments ? pathSegments[pathSegments.length - 1] : null;
+
+    // Find product from global state
+    const product = listings.find(l => l.id === productId);
+
+    useEffect(() => {
+        if (product && product.id && !viewTrackedRef.current) {
+            trackView(product.id);
+            viewTrackedRef.current = true;
+            if (product.images?.[0]) setSelectedImage(product.images[0]);
+            else if (product.image) setSelectedImage(product.image);
+        }
+    }, [product?.id, trackView]);
+
+    const handleShowPhone = () => {
+        if (!product) return;
+        if (!user) {
+            setDialogState({
+                isOpen: true,
+                title: "Sign In Required",
+                message: "Please sign in to view the seller's phone number.",
+                type: 'confirm',
+                onConfirm: () => {
+                    setDialogState(prev => ({ ...prev, isOpen: false }));
+                    router.push(`/login?returnTo=/listings`);
+                }
+            });
+            return;
+        }
+        setShowPhone(true);
+    };
+
+    const handleSendMessage = async (e: React.MouseEvent) => {
+        e.preventDefault();
+        if (!product) return;
+
+        if (blockFeatures?.chat) {
+            setDialogState({
+                isOpen: true,
+                title: "Account Restricted",
+                message: "You are blocked from sending messages.",
+                type: 'alert',
+                onConfirm: () => setDialogState(prev => ({ ...prev, isOpen: false }))
+            });
+            return;
+        }
+
+        if (!user) {
+            setDialogState({
+                isOpen: true,
+                title: "Sign In Required",
+                message: "Please sign in to message the seller.",
+                type: 'confirm',
+                onConfirm: () => {
+                    setDialogState(prev => ({ ...prev, isOpen: false }));
+                    router.push(`/login?returnTo=/listings`);
+                }
+            });
+            return;
+        }
+
+        try {
+            const { getOrCreateChatRoom } = await import("@/lib/db/chat");
+            const room = await getOrCreateChatRoom(product.id, user.id, product.user_id!);
+            router.push(`/chat?id=${product.id}&room=${room.id}&initialMessage=Hi, is this still available?`);
+        } catch (error) {
+            console.error("Error starting chat:", error);
+        }
+    };
+
+    if (isLoadingListings) {
+        return <div className="container" style={{ padding: '50px', textAlign: 'center' }}>Loading listing...</div>;
+    }
+
+    if (!product) {
+        // If this isn't a product path (e.g. a random 1-segment URL that doesn't exist), 
+        // we might want to return null and let Next.js handle it, but for a catch-all
+        // we should show a 404 or redirect.
+        return (
+            <div className="container" style={{ padding: '100px 20px', textAlign: 'center' }}>
+                <h1 style={{ fontSize: '3rem', marginBottom: '20px' }}>404</h1>
+                <h2>Page Not Found</h2>
+                <p style={{ color: '#666', margin: '20px 0' }}>The page you are looking for doesn't exist or has been moved.</p>
+                <Link href="/" className="btn-primary" style={{ padding: '12px 24px', borderRadius: '8px', background: 'var(--primary)', color: 'white', textDecoration: 'none', display: 'inline-block' }}>
+                    Back to Home
+                </Link>
+            </div>
+        );
+    }
+
+    return (
+        <div className={styles.page}>
+            <div className="container">
+                {/* Breadcrumbs */}
+                <div className={styles.breadcrumbs}>
+                    <Link href="/">Home</Link>
+                    <span>›</span>
+                    <Link href="/listings">Classifieds</Link>
+                    {product.category && (
+                        <>
+                            <span>›</span>
+                            <Link href={`/listings?category=${product.category_id}`}>{product.category}</Link>
+                        </>
+                    )}
+                    {product.sub_category_label && (
+                        <>
+                            <span>›</span>
+                            <Link href={`/listings?q=${encodeURIComponent(product.sub_category_label)}`}>{product.sub_category_label}</Link>
+                        </>
+                    )}
+                    {product.sub_item_label && (
+                        <>
+                            <span>›</span>
+                            <Link href={`/listings?q=${encodeURIComponent(product.sub_item_label)}`}>{product.sub_item_label}</Link>
+                        </>
+                    )}
+                </div>
+
+                <div className={styles.layout}>
+                    <div className={styles.mainContent}>
+                        <div className={styles.gallery}>
+                            <div className={styles.mainImageContainer} onClick={() => setIsLightboxOpen(true)}>
+                                 <img 
+                                    src={selectedImage || product.image} 
+                                    alt={product.title} 
+                                    className={styles.mainImage} 
+                                />
+                            </div>
+                            {product.images && product.images.length > 1 && (
+                                <div className={styles.thumbnails}>
+                                    {product.images.map((img, i) => (
+                                        <img 
+                                           key={i} 
+                                           src={img} 
+                                           alt="" 
+                                           className={`${styles.thumbnail} ${selectedImage === img ? styles.activeThumb : ""}`} 
+                                           onClick={() => setSelectedImage(img)}
+                                       />
+                                    ))}
+                                </div>
+                            )}
+                        </div>
+
+                        <div className={styles.detailsCard}>
+                            <h1 className={styles.title}>{product.title}</h1>
+                            <div className={styles.price}>{product.price}</div>
+                            <div className={styles.meta}>
+                                <span>📍 {product.location}</span>
+                                <span>📅 {product.time}</span>
+                                <span>👁️ {product.views_count} views</span>
+                            </div>
+                            <div className={styles.description}>
+                                <h3>Description</h3>
+                                <div style={{ whiteSpace: 'pre-wrap' }}>{product.description}</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className={styles.sidebar}>
+                        <div className={styles.card}>
+                            <h3>Seller Information</h3>
+                            <div className={styles.sellerInfo}>
+                                <div className={styles.avatar}>
+                                    {product.seller?.initials}
+                                    {product.seller?.isVerified && (
+                                        <div className={styles.badgeWrapper}>
+                                            <VerificationBadge size={16} />
+                                        </div>
+                                    )}
+                                </div>
+                                <div>
+                                    <div className={styles.sellerName}>{product.seller?.name}</div>
+                                    <div className={styles.memberSince}>Member since {product.seller?.memberSince}</div>
+                                </div>
+                            </div>
+                            <button className={styles.btnPrimary} onClick={handleSendMessage}>Message Seller</button>
+                            <button className={styles.btnSecondary} onClick={handleShowPhone}>
+                                {showPhone ? product.phone : "Show Phone Number"}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            {isLightboxOpen && (
+                <PhotoLightbox 
+                    images={product.images || [product.image]} 
+                    initialIndex={(product.images || [product.image]).indexOf(selectedImage || product.image)} 
+                    isOpen={isLightboxOpen}
+                    onClose={() => setIsLightboxOpen(false)} 
+                />
+            )}
+
+            <Dialog 
+                isOpen={dialogState.isOpen}
+                title={dialogState.title}
+                message={dialogState.message}
+                type={dialogState.type}
+                onConfirm={dialogState.onConfirm}
+                onClose={() => setDialogState(prev => ({ ...prev, isOpen: false }))}
+            />
+        </div>
+    );
+}
