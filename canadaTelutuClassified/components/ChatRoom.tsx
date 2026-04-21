@@ -5,6 +5,7 @@ import styles from "./ChatRoom.module.css";
 import { useAppContext } from "@/context/AppContext";
 import { createClient } from "@/lib/supabase/client";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import VerificationBadge from "@/components/VerificationBadge";
 import { generateProductUrl } from "@/lib/utils";
 
@@ -16,6 +17,7 @@ interface ChatRoomProps {
 
 export default function ChatRoom({ roomId: roomIdProp, listingId: listingIdProp, initialMessage }: ChatRoomProps) {
     const supabase = createClient();
+    const router = useRouter();
     const { listings, user, blockFeatures, showToast, refreshConversations } = useAppContext();
 
     const [room, setRoom] = useState<any>(null);
@@ -315,10 +317,7 @@ export default function ChatRoom({ roomId: roomIdProp, listingId: listingIdProp,
                     <button 
                         className={styles.backBtn} 
                         onClick={() => {
-                            const params = new URLSearchParams(window.location.search);
-                            params.delete('room');
-                            window.history.replaceState({}, '', `${window.location.pathname}?${params.toString()}`);
-                            window.dispatchEvent(new Event('popstate'));
+                            router.push('/messages');
                         }}
                     >
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -327,7 +326,7 @@ export default function ChatRoom({ roomId: roomIdProp, listingId: listingIdProp,
                     </button>
                     <div className={styles.headerInfo}>
                         <div className={styles.chatHeaderTitle}>
-                            {otherPartyName}
+                            <span className={styles.nameText}>{otherPartyName}</span>
                             {room.other_party?.is_verified && <VerificationBadge />}
                         </div>
                         {listingInfo && (

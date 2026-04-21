@@ -41,6 +41,16 @@
     color: #334155;
 }
 
+.listingTitle {
+    max-width: 300px;
+}
+
+.listingTitle span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
 .tr:last-child .td {
     border-bottom: none;
 }
