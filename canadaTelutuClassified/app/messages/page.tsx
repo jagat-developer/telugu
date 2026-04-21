@@ -10,7 +10,7 @@ import ChatRoom from "@/components/ChatRoom";
 function MessagesContent() {
     const { conversations, user, refreshConversations } = useAppContext();
     const [loading, setLoading] = useState(true);
-    const [activeSubTab, setActiveSubTab] = useState<"inbound" | "outbound">("inbound");
+    const [activeSubTab, setActiveSubTab] = useState<"all" | "inbound" | "outbound">("all");
     const searchParams = useSearchParams();
     const router = useRouter();
     
@@ -40,6 +40,7 @@ function MessagesContent() {
     }
 
     const filteredConversations = conversations.filter(room => {
+        if (activeSubTab === "all") return true;
         const isOwner = room.seller_id === user.id;
         return activeSubTab === "inbound" ? isOwner : !isOwner;
     });
@@ -56,6 +57,12 @@ function MessagesContent() {
                     <div className={styles.sidebarHeader}>
                         <h1>Messages</h1>
                         <div className={styles.subTabs}>
+                            <button
+                                className={activeSubTab === "all" ? styles.activeSubTab : styles.subTab}
+                                onClick={() => setActiveSubTab("all")}
+                            >
+                                All
+                            </button>
                             <button
                                 className={activeSubTab === "inbound" ? styles.activeSubTab : styles.subTab}
                                 onClick={() => setActiveSubTab("inbound")}
