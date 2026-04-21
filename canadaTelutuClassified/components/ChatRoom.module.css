@@ -531,13 +531,13 @@
 
 @media (max-width: 900px) {
     .chatRoomContent {
-        height: calc(100vh - 65px); /* Subtract BottomNav height */
+        height: auto;
+        top: 0;
+        bottom: calc(65px + env(safe-area-inset-bottom));
         width: 100vw;
         position: fixed;
-        top: 0;
         left: 0;
-        z-index: 1000;
-        padding-bottom: env(safe-area-inset-bottom);
+        z-index: 1001;
     }
 
     .backBtn {
@@ -548,7 +548,8 @@
 
     .chatMessages {
         padding: 15px;
-        padding-bottom: 80px; /* Extra padding to ensure last message is visible */
+        padding-bottom: 20px;
+        overscroll-behavior: contain;
     }
 
     .chatInputArea {
