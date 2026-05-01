@@ -92,6 +92,24 @@
     color: #991b1b;
 }
 
+.method {
+    padding: 0.25rem 0.5rem;
+    border-radius: 4px;
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+}
+
+.methodStripe {
+    background: #6366f1;
+    color: white;
+}
+
+.methodManual {
+    background: #f59e0b;
+    color: white;
+}
+
 .userCell {
     display: flex;
     flex-direction: column;

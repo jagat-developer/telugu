@@ -53,7 +53,7 @@ function MyAdsContent() {
             // We need to fetch premium plans separately or assume standard fields
             const transformed = data.map(item => ({
                 ...item,
-                price: item.price_type === 'amount' ? `$${item.price}` :
+                price: item.price_type === 'amount' ? `$${(item.price || 0).toLocaleString()}` :
                     item.price_type === 'free' ? 'Free' :
                         item.price_type === 'contact' ? 'Contact' : 'Swap/Trade',
                 image: item.images?.[0] || "",
@@ -375,7 +375,7 @@ function MyAdsContent() {
                                         <div className={styles.planPriceWrapper}>
                                             <div className={styles.planPrice}>
                                                 <span className={styles.planCurrency}>$</span>
-                                                {plan.price}
+                                                {plan.price?.toLocaleString()}
                                             </div>
                                         </div>
                                     </div>

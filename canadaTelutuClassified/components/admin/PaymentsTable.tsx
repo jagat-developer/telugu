@@ -117,9 +117,10 @@ export default function PaymentsTable() {
                             <th>Date</th>
                             <th>User</th>
                             <th>Plan</th>
+                            <th>Method</th>
                             <th>Amount</th>
                             <th>Status</th>
-                            <th>Session ID</th>
+                            <th>Reference</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -129,23 +130,31 @@ export default function PaymentsTable() {
                                 <td>
                                     <div className={styles.userCell}>
                                         {payment.user ? (
-                                            <a
-                                                href={`/admin/users/${payment.user.id}`}
-                                                target="_blank"
-                                                rel="noopener noreferrer"
-                                                className={styles.userName}
-                                                style={{ textDecoration: 'none', color: '#2563eb', fontWeight: 'bold' }}
-                                                onMouseOver={(e) => e.currentTarget.style.textDecoration = 'underline'}
-                                                onMouseOut={(e) => e.currentTarget.style.textDecoration = 'none'}
-                                            >
-                                                {payment.user.full_name || 'Guest'}
-                                            </a>
+                                            <div style={{ display: 'flex', flexDirection: 'column' }}>
+                                                <a
+                                                    href={`/admin/users/${payment.user.id}`}
+                                                    target="_blank"
+                                                    rel="noopener noreferrer"
+                                                    className={styles.userName}
+                                                    style={{ textDecoration: 'none', color: '#2563eb', fontWeight: 'bold' }}
+                                                    onMouseOver={(e) => e.currentTarget.style.textDecoration = 'underline'}
+                                                    onMouseOut={(e) => e.currentTarget.style.textDecoration = 'none'}
+                                                >
+                                                    {payment.user.full_name || 'Guest'}
+                                                </a>
+                                                <span style={{ fontSize: '0.75rem', color: '#6b7280' }}>{payment.user.email}</span>
+                                            </div>
                                         ) : (
                                             <span className={styles.userName}>Guest</span>
                                         )}
                                     </div>
                                 </td>
                                 <td style={{ textTransform: 'capitalize' }}>{payment.plan_type}</td>
+                                <td>
+                                    <span className={`${styles.method} ${payment.payment_method === 'manual' ? styles.methodManual : styles.methodStripe}`}>
+                                        {payment.payment_method === 'manual' ? 'Manual' : 'Stripe'}
+                                    </span>
+                                </td>
                                 <td>
                                     <span className={styles.amount}>
                                         $ {(payment.amount / 100).toFixed(2)}
@@ -159,7 +168,7 @@ export default function PaymentsTable() {
                                     </span>
                                 </td>
                                 <td style={{ fontFamily: 'monospace', fontSize: '0.8rem', color: '#6b7280' }}>
-                                    {payment.stripe_session_id ? `${payment.stripe_session_id.substring(0, 10)}...` : '-'}
+                                    {payment.payment_method === 'manual' ? 'MANUAL' : (payment.stripe_session_id ? `${payment.stripe_session_id.substring(0, 10)}...` : '-')}
                                 </td>
                             </tr>
                         ))}

@@ -198,7 +198,7 @@ export default function SellerAdDetailPage() {
                                         <h3>{plan.label}</h3>
                                         <p>{plan.description || `Active for ${plan.duration_days} days`}</p>
                                     </div>
-                                    <div className={styles.planPrice}>${plan.price}</div>
+                                    <div className={styles.planPrice}>${plan.price?.toLocaleString()}</div>
                                 </div>
                             ))}
                         </div>

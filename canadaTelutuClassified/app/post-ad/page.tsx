@@ -788,7 +788,7 @@ function PostAdContent() {
             addListing({
                 ...listingData,
                 id: data.id,
-                price: priceType === "amount" ? `$${priceAmount}` : priceType,
+                price: priceType === "amount" ? `$${(parseFloat(priceAmount) || 0).toLocaleString()}` : priceType,
                 time: listingId ? "Updated just now" : "Just now",
                 image: finalImageUrls[0] || "https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&q=80&w=800",
                 location: `${city}, ${selectedProvinceCode}`,
@@ -2047,7 +2047,7 @@ function PostAdContent() {
                                                     <div className={styles.planPriceWrapper}>
                                                         <div className={styles.planPrice}>
                                                             <span className={styles.planCurrency}>$</span>
-                                                            {plan.price}
+                                                            {plan.price?.toLocaleString()}
                                                         </div>
                                                     </div>
                                                 </div>

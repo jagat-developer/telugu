@@ -5,6 +5,7 @@ import styles from "./AdminEditListing.module.css";
 import { useAppContext } from "@/context/AppContext";
 import { useRouter, useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { adminCreateListing, adminUpdateListing } from "@/lib/actions/admin-listings";
 
 import { getActiveCitiesByStateCode, LocationDto } from "@/lib/db/locations";
 import { getProfile } from "@/lib/db/profile";
@@ -380,8 +381,8 @@ function AdminEditListingContent() {
             };
 
             const result = listingId 
-                ? await supabase.from('listings').update(listingData).eq('id', listingId)
-                : await supabase.from('listings').insert(listingData);
+                ? await adminUpdateListing(listingId, listingData)
+                : await adminCreateListing(targetUserId || user?.id || "", listingData);
 
             if (result.error) throw result.error;
             showToast("Listing saved by Admin", "success");
@@ -956,7 +957,7 @@ function AdminEditListingContent() {
                                     </div>
                                     <div className={styles.planPriceWrapper}>
                                         <span className={styles.planCurrency}>$</span>
-                                        <span className={styles.planPrice}>{plan.price}</span>
+                                        <span className={styles.planPrice}>{plan.price?.toLocaleString()}</span>
                                     </div>
                                 </div>
                             ))}
