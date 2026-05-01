@@ -10,6 +10,17 @@
     right: 0;
     width: 100%;
     z-index: 1000;
+    transition: left 0.3s ease, width 0.3s ease;
+}
+
+.adminNavbar {
+    left: 250px;
+    width: calc(100% - 250px);
+}
+
+.adminNavbarCollapsed {
+    left: 0;
+    width: 100%;
 }
 
 .container {
@@ -19,6 +30,17 @@
     padding: 0 30px;
     display: flex;
     justify-content: space-between;
+    align-items: center;
+}
+
+.adminContainer {
+    max-width: none;
+    margin: 0;
+    padding: 0 20px;
+}
+
+.left {
+    display: flex;
     align-items: center;
 }
 
@@ -44,6 +66,25 @@
     /* Increased size */
     font-weight: 700;
     color: #1a1a1a;
+}
+
+.adminToggle {
+    background: none;
+    border: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 8px;
+    margin-right: 8px;
+    color: #475569;
+    border-radius: 8px;
+    transition: all 0.2s;
+}
+
+.adminToggle:hover {
+    background: #f1f5f9;
+    color: var(--primary);
 }
 
 /* ... existing code ... */
@@ -731,5 +772,11 @@
         right: 16px;
         width: 220px;
         box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+    }
+}
+@media (max-width: 768px) {
+    .adminNavbar {
+        left: 0 !important;
+        width: 100% !important;
     }
 }

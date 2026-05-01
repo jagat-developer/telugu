@@ -93,6 +93,8 @@ interface AppContextType {
     blockFeatures?: BlockFeatures;
     toggleVerification: (userId: string, currentStatus: boolean) => Promise<void>;
     updateListingStatus: (id: string, newStatus: string) => Promise<void>;
+    isAdminSidebarOpen: boolean;
+    setIsAdminSidebarOpen: (open: boolean) => void;
 }
 
 export interface SiteSettings {
@@ -134,6 +136,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     const [isCheckingAdmin, setIsCheckingAdmin] = useState(false);
     const [isBlocked, setIsBlocked] = useState(false);
     const [blockFeatures, setBlockFeatures] = useState<BlockFeatures | undefined>(undefined);
+    const [isAdminSidebarOpen, setIsAdminSidebarOpen] = useState(true);
 
     const [dialog, setDialog] = useState<DialogState>({
         isOpen: false,
@@ -661,7 +664,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             blockFeatures,
             toggleVerification,
             updateListingStatus,
-            siteSettings
+            siteSettings,
+            isAdminSidebarOpen,
+            setIsAdminSidebarOpen
         }}>
             {children}
         </AppContext.Provider>

@@ -5,13 +5,14 @@ import NextLink from "next/link";
 import { useRouter, usePathname } from "next/navigation";
 import styles from "./Navbar.module.css";
 import { FaBars, FaXmark, FaMagnifyingGlass, FaPlus, FaCircleUser, FaList, FaHeart, FaMessage, FaBoxOpen, FaRightFromBracket } from "react-icons/fa6";
+import { MdMenu } from "react-icons/md";
 import { useAppContext } from "@/context/AppContext";
 import { getUnreadMessageCount } from "@/lib/db/chat";
 import { getLocations, Province } from "@/lib/db/locations";
 import Fuse from "fuse.js";
 
 export default function Navbar() {
-    const { user, signOut, listings, showConfirm, unreadCount } = useAppContext();
+    const { user, signOut, listings, showConfirm, unreadCount, isAdminSidebarOpen, setIsAdminSidebarOpen } = useAppContext();
     const [isDropdownOpen, setIsDropdownOpen] = useState(false);
     const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
     const [isMobileSearchOpen, setIsMobileSearchOpen] = useState(false);
@@ -111,9 +112,18 @@ export default function Navbar() {
     }, []);
 
     return (
-        <nav className={styles.navbar}>
-            <div className={styles.container}>
+        <nav className={`${styles.navbar} ${isAdmin ? (isAdminSidebarOpen ? styles.adminNavbar : styles.adminNavbarCollapsed) : ''}`}>
+            <div className={`${styles.container} ${isAdmin ? styles.adminContainer : ''}`}>
                 <div className={styles.left}>
+                    {isAdmin && (
+                        <button 
+                            className={styles.adminToggle}
+                            onClick={() => setIsAdminSidebarOpen(!isAdminSidebarOpen)}
+                            aria-label="Toggle Sidebar"
+                        >
+                            <MdMenu size={24} />
+                        </button>
+                    )}
                     <NextLink href="/" className={styles.logo}>
                         <img src="/logo.png" alt="Canada Telugu Classifieds Logo" className={styles.logoImg} />
                         <span className={styles.appName}>Canada Telugu Classifieds</span>
