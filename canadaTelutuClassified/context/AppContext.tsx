@@ -93,6 +93,8 @@ interface AppContextType {
     blockFeatures?: BlockFeatures;
     toggleVerification: (userId: string, currentStatus: boolean) => Promise<void>;
     updateListingStatus: (id: string, newStatus: string) => Promise<void>;
+    isAdminSidebarOpen: boolean;
+    setIsAdminSidebarOpen: (open: boolean) => void;
 }
 
 export interface SiteSettings {
@@ -134,6 +136,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     const [isCheckingAdmin, setIsCheckingAdmin] = useState(false);
     const [isBlocked, setIsBlocked] = useState(false);
     const [blockFeatures, setBlockFeatures] = useState<BlockFeatures | undefined>(undefined);
+    const [isAdminSidebarOpen, setIsAdminSidebarOpen] = useState(true);
 
     const [dialog, setDialog] = useState<DialogState>({
         isOpen: false,
@@ -301,7 +304,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
                 const activeSubCatLabel = item.sub_categories?.label || item.sub_category_label;
                 const activeSubItemLabel = item.listing_types?.label || item.sub_item_label;
 
-                const priceStr = item.price_type === 'amount' ? (item.price !== null && item.price !== undefined ? `$${item.price}` : '') :
+                const priceStr = item.price_type === 'amount' ? (item.price !== null && item.price !== undefined ? `$${item.price.toLocaleString()}` : '') :
                     item.price_type === 'free' ? 'Free' :
                         item.price_type === 'contact' ? 'Please Contact' : 'Swap/Trade';
 
@@ -661,7 +664,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             blockFeatures,
             toggleVerification,
             updateListingStatus,
-            siteSettings
+            siteSettings,
+            isAdminSidebarOpen,
+            setIsAdminSidebarOpen
         }}>
             {children}
         </AppContext.Provider>

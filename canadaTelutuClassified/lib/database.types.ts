@@ -601,9 +601,10 @@ export type Database = {
           currency: string | null
           id: string
           listing_id: string | null
+          payment_method: string | null
           plan_type: string | null
           status: string | null
-          stripe_session_id: string
+          stripe_session_id: string | null
           updated_at: string | null
           user_id: string | null
         }
@@ -613,9 +614,10 @@ export type Database = {
           currency?: string | null
           id?: string
           listing_id?: string | null
+          payment_method?: string | null
           plan_type?: string | null
           status?: string | null
-          stripe_session_id: string
+          stripe_session_id?: string | null
           updated_at?: string | null
           user_id?: string | null
         }
@@ -625,9 +627,10 @@ export type Database = {
           currency?: string | null
           id?: string
           listing_id?: string | null
+          payment_method?: string | null
           plan_type?: string | null
           status?: string | null
-          stripe_session_id?: string
+          stripe_session_id?: string | null
           updated_at?: string | null
           user_id?: string | null
         }

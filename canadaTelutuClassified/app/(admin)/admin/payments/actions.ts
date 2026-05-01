@@ -2,6 +2,8 @@
 
 import { createClient } from "@/lib/supabase/server";
 
+import { revalidatePath } from "next/cache";
+
 export interface PaymentRecord {
     id: string;
     amount: number;
@@ -10,6 +12,7 @@ export interface PaymentRecord {
     created_at: string;
     plan_type: string; // e.g., 'premium', 'basic'
     stripe_session_id?: string;
+    payment_method: string;
     user: {
         id: string;
         email: string;
@@ -23,26 +26,16 @@ export async function getPayments(filter: DateFilter, startDate?: string, endDat
     const supabase = await createClient();
 
     const { data: { user } } = await supabase.auth.getUser();
-    console.log("Debug: Current User ID:", user?.id);
 
     if (!user) {
-        console.error("Debug: No authenticated user found.");
         return [];
     }
 
-    // Check if user is admin
-    const { data: profile } = await supabase.from('profiles').select('is_admin').eq('id', user.id).single();
-    console.log("Debug: User Profile Admin Status:", profile?.is_admin);
-
-    // Debug: Fetch raw payments count without join
-    const { count, error: countError } = await supabase.from('payments').select('*', { count: 'exact', head: true });
-    console.log("Debug: Raw Payments Count (RLS check):", count, "Error:", countError);
-
     let query = supabase
-        .from('payments' as any)
+        .from('payments')
         .select(`
             *,
-            user:profiles(full_name)
+            user:profiles(full_name, email)
         `)
         .order('created_at', { ascending: false });
 
@@ -100,15 +93,64 @@ export async function getPayments(filter: DateFilter, startDate?: string, endDat
     return data.map((item: any) => ({
         id: item.id,
         amount: item.amount,
-        currency: item.currency,
+        currency: item.currency || 'CAD',
         status: item.status,
         created_at: item.created_at,
         plan_type: item.plan_type,
         stripe_session_id: item.stripe_session_id,
+        payment_method: item.payment_method || 'stripe',
         user: item.user ? {
-            id: item.user_id, // Map user_id from payments table
-            email: 'N/A',
+            id: item.user_id,
+            email: item.user.email || 'N/A',
             full_name: item.user.full_name
         } : null
     }));
 }
+
+export async function addManualPayment(formData: {
+    userId: string;
+    amount: number; // in dollars
+    planType: string;
+    notes: string;
+}) {
+    const supabase = await createClient();
+    
+    // Verify admin
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) throw new Error("Unauthorized");
+    
+    const { data: profile } = await supabase.from('profiles').select('is_admin').eq('id', user.id).single();
+    if (!profile?.is_admin) throw new Error("Unauthorized: Admin access required");
+
+    const amountInCents = Math.round(formData.amount * 100);
+
+    // 1. Insert payment record
+    const { error: paymentError } = await supabase.from('payments').insert({
+        user_id: formData.userId,
+        amount: amountInCents,
+        status: 'completed',
+        payment_method: 'manual',
+        plan_type: formData.planType,
+        currency: 'CAD',
+        metadata: {
+            notes: formData.notes,
+            recorded_by: user.id
+        }
+    });
+
+    if (paymentError) throw new Error(`Failed to record payment: ${paymentError.message}`);
+
+    // 2. Update user profile to is_paid = true
+    const { error: profileError } = await supabase
+        .from('profiles')
+        .update({ is_paid: true })
+        .eq('id', formData.userId);
+
+    if (profileError) console.error("Error updating user paid status:", profileError);
+
+    revalidatePath('/admin/payments');
+    revalidatePath('/admin');
+    
+    return { success: true };
+}
+
