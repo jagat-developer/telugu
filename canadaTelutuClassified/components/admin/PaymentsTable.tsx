@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { getPayments, PaymentRecord, DateFilter } from "@/app/(admin)/admin/payments/actions";
 import styles from "./PaymentsTable.module.css";
 import { FaSpinner, FaCalendarAlt } from "react-icons/fa";
+import { formatCurrency } from "@/lib/utils";
 
 export default function PaymentsTable() {
     const [payments, setPayments] = useState<PaymentRecord[]>([]);
@@ -97,7 +98,7 @@ export default function PaymentsTable() {
 
                 <div style={{ display: 'flex', gap: '1.5rem', fontSize: '0.9rem', color: '#6b7280', alignItems: 'center' }}>
                     <div>Total Transactions: <strong style={{ color: '#111827' }}>{payments.length}</strong></div>
-                    <div>Total Amount: <strong style={{ color: '#059669', fontSize: '1rem' }}>$ {(totalAmount / 100).toFixed(2)}</strong></div>
+                    <div>Total Amount: <strong style={{ color: '#059669', fontSize: '1rem' }}>{formatCurrency(totalAmount / 100)}</strong></div>
                 </div>
             </div>
 
@@ -157,7 +158,7 @@ export default function PaymentsTable() {
                                 </td>
                                 <td>
                                     <span className={styles.amount}>
-                                        $ {(payment.amount / 100).toFixed(2)}
+                                        {formatCurrency(payment.amount / 100)}
                                     </span>
                                 </td>
                                 <td>

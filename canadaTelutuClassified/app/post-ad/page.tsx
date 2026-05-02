@@ -12,6 +12,7 @@ import { useCallback } from "react";
 import { getActiveCitiesByStateCode, LocationDto } from "@/lib/db/locations";
 import { getUserListingCount, getUserPlanListingCount, getUserTotalListingCount } from "@/lib/db/listings";
 import { checkHasAdminAccess, getProfile } from "@/lib/db/profile";
+import { formatCurrency } from "@/lib/utils";
 
 import dynamic from 'next/dynamic';
 
@@ -428,13 +429,14 @@ function PostAdContent() {
         const totalValue = subtotalValue + hstValue;
 
         return {
-            subtotal: subtotalValue.toFixed(2),
-            hst: hstValue.toFixed(2),
-            total: totalValue.toFixed(2)
+            subtotal: formatCurrency(subtotalValue),
+            hst: formatCurrency(hstValue),
+            total: formatCurrency(totalValue),
+            totalValue
         };
     }, [isMonetizationActive, boostPlan, initialBoostPlan, websiteUrlEnabled, selectedCatId, jobOfferedBy, premiumPlans, websiteFee, listingFee, siteSettings?.is_hst_enabled]);
 
-    const totalPrice = hstCalculation.total;
+    const totalPrice = hstCalculation.totalValue;
 
     const currentCategory = useMemo(() =>
         categories.find(c => c.id === selectedCatId),
@@ -515,7 +517,7 @@ function PostAdContent() {
                 setImageLimit(paidImgLimit);
 
                 if (nodePrice > 0) {
-                    setMonetizationMessage(`Your Free quota exhausted. This listing requires a one-time fee of <strong>$${nodePrice.toFixed(2)}</strong>. (Max ${paidImgLimit} images included)`);
+                    setMonetizationMessage(`Your Free quota exhausted. This listing requires a one-time fee of <strong>${formatCurrency(nodePrice)}</strong>. (Max ${paidImgLimit} images included)`);
                     setMonetizationType("warning");
                 } else {
                     setMonetizationMessage(`Unlimited free listings in this category. (Max ${paidImgLimit} images included)`);
@@ -2271,18 +2273,18 @@ function PostAdContent() {
                                 <>
                                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                                         <p style={{ margin: 0, color: '#64748b' }}>Subtotal</p>
-                                        <p style={{ margin: 0, fontWeight: '600' }}>${hstCalculation.subtotal}</p>
+                                        <p style={{ margin: 0, fontWeight: '600' }}>{hstCalculation.subtotal}</p>
                                     </div>
                                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                                         <p style={{ margin: 0, color: '#64748b' }}>HST (13%)</p>
-                                        <p style={{ margin: 0, fontWeight: '600' }}>${hstCalculation.hst}</p>
+                                        <p style={{ margin: 0, fontWeight: '600' }}>{hstCalculation.hst}</p>
                                     </div>
                                     <div style={{ height: '1px', backgroundColor: '#e2e8f0', margin: '0.25rem 0' }}></div>
                                 </>
                             )}
                             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                                 <h3 style={{ margin: 0 }}>Total Amount Due</h3>
-                                <p style={{ fontSize: '1.5rem', fontWeight: 'bold', color: '#1e293b' }}>${totalPrice}</p>
+                                <p style={{ fontSize: '1.5rem', fontWeight: 'bold', color: '#1e293b' }}>{hstCalculation.total}</p>
                             </div>
                         </div>
                     </div>

@@ -8,6 +8,7 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import styles from "./MyOrders.module.css";
 import Link from "next/link";
+import { formatCurrency } from "@/lib/utils";
 
 interface Order {
     id: string;
@@ -108,7 +109,7 @@ export default function MyOrdersPage() {
                                     </td>
                                     <td>
                                         <span className={styles.amount}>
-                                            ${Number(order.amount).toFixed(2)} {(order.currency || 'CAD').toUpperCase()}
+                                            {formatCurrency(Number(order.amount))} {(order.currency || 'CAD').toUpperCase()}
                                         </span>
                                     </td>
                                     <td>
