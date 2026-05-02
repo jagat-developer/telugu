@@ -9,6 +9,7 @@ import { ChatRoom, ChatMessage as DbChatMessage, sendChatMessage } from "@/lib/d
 import { getFavorites, addFavorite, removeFavorite } from "@/lib/db/favorites";
 import { User, Session } from "@supabase/supabase-js";
 import { checkHasAdminAccess } from "@/lib/db/profile";
+import { formatCurrency } from "@/lib/utils";
 
 interface DialogState {
     isOpen: boolean;
@@ -304,7 +305,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
                 const activeSubCatLabel = item.sub_categories?.label || item.sub_category_label;
                 const activeSubItemLabel = item.listing_types?.label || item.sub_item_label;
 
-                const priceStr = item.price_type === 'amount' ? (item.price !== null && item.price !== undefined ? `$${item.price.toLocaleString()}` : '') :
+                const priceStr = item.price_type === 'amount' ? formatCurrency(item.price, false) :
                     item.price_type === 'free' ? 'Free' :
                         item.price_type === 'contact' ? 'Please Contact' : 'Swap/Trade';
 

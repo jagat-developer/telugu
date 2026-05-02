@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { FaPlus, FaTrophy, FaEdit, FaTrash } from "react-icons/fa";
 import styles from "./MonetizationManager.module.css";
 import { MonetizationPlan, getMonetizationPlans, deletePlan } from "@/lib/actions/admin-plans";
+import { formatCurrency } from "@/lib/utils";
 import MonetizationPlanModal from "./MonetizationPlanModal";
 
 export default function MonetizationManager() {
@@ -89,7 +90,7 @@ export default function MonetizationManager() {
                             {plans.map(plan => (
                                 <tr key={plan.id}>
                                     <td className={styles.nameCell}>{plan.name}</td>
-                                    <td>${plan.listing_price.toFixed(2)}</td>
+                                    <td>{formatCurrency(plan.listing_price)}</td>
                                     <td>{plan.paid_image_limit} Max</td>
                                     <td>
                                         <div className={styles.coverageCell}>

@@ -44,3 +44,29 @@ export function generateProductUrl(listing: {
     
     return `/${category}/${subcategory}/${listingType}/${slug}/${listing.id}`;
 }
+
+/**
+ * Formats a number with comma separators.
+ */
+export function formatNumber(amount: number | string | null | undefined): string {
+    if (amount === null || amount === undefined) return "0";
+    const numericAmount = typeof amount === 'string' ? parseFloat(amount) : amount;
+    if (isNaN(numericAmount)) return "0";
+    return numericAmount.toLocaleString('en-CA');
+}
+
+/**
+ * Formats a number as currency ($) with comma separators.
+ */
+export function formatCurrency(amount: number | string | null | undefined, includeDecimals = true): string {
+    if (amount === null || amount === undefined) return "$0.00";
+    const numericAmount = typeof amount === 'string' ? parseFloat(amount) : amount;
+    if (isNaN(numericAmount)) return "$0.00";
+    
+    return numericAmount.toLocaleString('en-CA', {
+        style: 'currency',
+        currency: 'CAD',
+        minimumFractionDigits: includeDecimals ? 2 : 0,
+        maximumFractionDigits: includeDecimals ? 2 : 0,
+    });
+}

@@ -104,7 +104,7 @@ export const getPaymentConfirmationEmail = (orderId: string, amount: string, pla
     invoiceRows += `
       <tr>
         <td style="padding: 10px 0; border-bottom: 1px solid #eee;">${plan}</td>
-        <td style="padding: 10px 0; border-bottom: 1px solid #eee; text-align: right;">$${basePlanPrice.toFixed(2)}</td>
+        <td style="padding: 10px 0; border-bottom: 1px solid #eee; text-align: right;">$${basePlanPrice.toLocaleString('en-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
       </tr>
     `;
   }
@@ -114,7 +114,7 @@ export const getPaymentConfirmationEmail = (orderId: string, amount: string, pla
     invoiceRows += `
       <tr>
         <td style="padding: 10px 0; border-bottom: 1px solid #eee;">Standard Listing Fee</td>
-        <td style="padding: 10px 0; border-bottom: 1px solid #eee; text-align: right;">$${listingFee.toFixed(2)}</td>
+        <td style="padding: 10px 0; border-bottom: 1px solid #eee; text-align: right;">$${listingFee.toLocaleString('en-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
       </tr>
     `;
   }
@@ -124,7 +124,7 @@ export const getPaymentConfirmationEmail = (orderId: string, amount: string, pla
     invoiceRows += `
       <tr>
         <td style="padding: 10px 0; border-bottom: 1px solid #eee;">Website Link Fee</td>
-        <td style="padding: 10px 0; border-bottom: 1px solid #eee; text-align: right;">$${websiteFee.toFixed(2)}</td>
+        <td style="padding: 10px 0; border-bottom: 1px solid #eee; text-align: right;">$${websiteFee.toLocaleString('en-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
       </tr>
     `;
   }
@@ -135,7 +135,7 @@ export const getPaymentConfirmationEmail = (orderId: string, amount: string, pla
     invoiceRows += `
       <tr>
         <td style="padding: 10px 0; border-bottom: 1px solid #eee;">Professional Job Listing Fee</td>
-        <td style="padding: 10px 0; border-bottom: 1px solid #eee; text-align: right;">$${combinedJobFee.toFixed(2)}</td>
+        <td style="padding: 10px 0; border-bottom: 1px solid #eee; text-align: right;">$${combinedJobFee.toLocaleString('en-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
       </tr>
     `;
   }
@@ -163,15 +163,15 @@ export const getPaymentConfirmationEmail = (orderId: string, amount: string, pla
             ${invoiceRows}
             <tr>
               <td style="padding: 20px 0 5px 0; text-align: right;"><strong>Subtotal</strong></td>
-              <td style="padding: 20px 0 5px 0; text-align: right;"><strong>$${subtotal.toFixed(2)}</strong></td>
+              <td style="padding: 20px 0 5px 0; text-align: right;"><strong>$${subtotal.toLocaleString('en-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong></td>
             </tr>
             <tr>
               <td style="padding: 5px 0; text-align: right; color: #666;">HST (13%)</td>
-              <td style="padding: 5px 0; text-align: right; color: #666;">$${hstAmount.toFixed(2)}</td>
+              <td style="padding: 5px 0; text-align: right; color: #666;">$${hstAmount.toLocaleString('en-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
             </tr>
             <tr>
               <td style="padding: 15px 0; text-align: right; font-size: 18px;"><strong>Total Paid</strong></td>
-              <td style="padding: 15px 0; text-align: right; font-size: 18px; color: #000;"><strong>$${totalAmount.toFixed(2)} CAD</strong></td>
+              <td style="padding: 15px 0; text-align: right; font-size: 18px; color: #000;"><strong>$${totalAmount.toLocaleString('en-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} CAD</strong></td>
             </tr>
           </tbody>
         </table>
