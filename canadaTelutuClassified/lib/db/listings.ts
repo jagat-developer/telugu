@@ -164,7 +164,7 @@ export async function getListingBySlug(slug: string) {
         .single();
 
     if (error) {
-        console.error("Error fetching listing by slug:", error);
+        console.error(`Error fetching listing by slug "${slug}":`, JSON.stringify(error, null, 2));
         return null;
     }
     return data;
