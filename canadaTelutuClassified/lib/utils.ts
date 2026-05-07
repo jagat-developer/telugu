@@ -36,13 +36,22 @@ export function generateProductUrl(listing: {
     category_id?: string;
     sub_category_label?: string;
     sub_item_label?: string;
+    city?: string;
+    slug?: string;
 }) {
-    const category = CATEGORY_MAP[listing.category_id || ''] || listing.category_id || 'other';
-    const subcategory = slugify(listing.sub_category_label || 'all');
-    const listingType = slugify(listing.sub_item_label || 'all');
-    const slug = slugify(listing.title);
+    const category = (CATEGORY_MAP[listing.category_id || ''] || listing.category_id || 'other').toLowerCase();
+    const subCategory = slugify(listing.sub_category_label);
+    const subItem = slugify(listing.sub_item_label);
+    const location = slugify(listing.city || 'canada');
+    const slug = (listing.slug || slugify(listing.title)).toLowerCase();
     
-    return `/${category}/${subcategory}/${listingType}/${slug}/${listing.id}`;
+    let parts = [category];
+    if (subCategory) parts.push(subCategory);
+    if (subItem) parts.push(subItem);
+    parts.push(location);
+    parts.push(slug);
+    
+    return '/' + parts.join('/');
 }
 
 /**

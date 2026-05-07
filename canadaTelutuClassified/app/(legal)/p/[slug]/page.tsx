@@ -1,4 +1,4 @@
-import { getCMSPageBySlug } from "../../(admin)/admin/pages/actions";
+import { getCMSPageBySlug } from "../../../(admin)/admin/pages/actions";
 import { notFound } from "next/navigation";
 import ReactMarkdown from "react-markdown";
 import rehypeRaw from "rehype-raw";

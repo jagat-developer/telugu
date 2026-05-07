@@ -631,6 +631,10 @@ function PostAdContent() {
         setIsPublishing(true);
 
         try {
+            // 0. Generate Unique Slug
+            const { generateUniqueSlug } = await import("@/lib/db/listings");
+            const slug = await generateUniqueSlug(adTitle, listingId || undefined);
+
             // 1. Upload new Images
             const newUploadedUrls = await uploadImages();
             const finalImageUrls = [...existingImageUrls, ...newUploadedUrls];
@@ -683,6 +687,7 @@ function PostAdContent() {
             const listingData = {
                 user_id: user.id,
                 title: adTitle,
+                slug: slug,
                 description: description,
                 price: priceType === "amount" ? (parseFloat(priceAmount) || 0) : null,
                 price_type: priceType,

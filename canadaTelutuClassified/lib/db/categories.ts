@@ -127,3 +127,71 @@ export function findCategoryPath(categories: CategoryDto[], query: string) {
     }
     return null;
 }
+
+export function findCategoryBySlugs(categories: CategoryDto[], slugs: string[]) {
+    if (!slugs || slugs.length === 0) return null;
+    
+    const catSlug = slugs[0]?.toLowerCase();
+    const subCatSlug = slugs[1]?.toLowerCase();
+    const itemSlug = slugs[2]?.toLowerCase();
+
+    const category = categories.find(c => {
+        const id = c.id.toLowerCase();
+        const label = c.label.toLowerCase();
+        const labelSlug = slugify(c.label).toLowerCase();
+        
+        // Normalize everything for comparison (remove dashes, remove 'and', remove spaces)
+        const normalize = (s: string) => s.replace(/-/g, '').replace(/and/g, '').replace(/\s/g, '').replace(/&/g, '').toLowerCase();
+        
+        return id === catSlug || 
+               labelSlug === catSlug || 
+               normalize(id) === normalize(catSlug) ||
+               normalize(label) === normalize(catSlug) ||
+               normalize(labelSlug) === normalize(catSlug);
+    });
+    if (!category) return null;
+
+    if (!subCatSlug) return { category };
+
+    const normalize = (s: string) => s.replace(/-/g, '').replace(/and/g, '').replace(/\s/g, '').replace(/&/g, '').toLowerCase();
+
+    const subCategory = category.subCategories?.find(s => {
+        const labelSlug = slugify(s.label).toLowerCase();
+        return labelSlug === subCatSlug || 
+               normalize(labelSlug) === normalize(subCatSlug) ||
+               normalize(s.label) === normalize(subCatSlug);
+    });
+    if (!subCategory) return { category }; 
+
+    if (!itemSlug) return { category, subCategory };
+
+    const subItem = subCategory.subItems?.find(i => {
+        const itemSlugified = slugify(i).toLowerCase();
+        return itemSlugified === itemSlug || 
+               normalize(itemSlugified) === normalize(itemSlug) ||
+               normalize(i) === normalize(itemSlug);
+    });
+    if (!subItem) return { category, subCategory }; 
+
+    return { category, subCategory, subItem };
+}
+
+function slugify(text: string | null | undefined): string {
+    if (!text) return "";
+    return text
+        .toString()
+        .toLowerCase()
+        .trim()
+        .replace(/\s+/g, '-')           
+        .replace(/[^\w\-]+/g, '')       
+        .replace(/\-\-+/g, '-')         
+        .replace(/^-+/, '')             
+        .replace(/-+$/, '');            
+}
+
+export function generateCategoryUrl(category: string, subCategory?: string, subItem?: string) {
+    let url = `/${slugify(category)}`;
+    if (subCategory) url += `/${slugify(subCategory)}`;
+    if (subItem) url += `/${slugify(subItem)}`;
+    return url;
+}

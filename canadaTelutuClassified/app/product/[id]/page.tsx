@@ -20,7 +20,9 @@ export default function ProductRedirect() {
                 title: product.title,
                 category_id: product.category_id,
                 sub_category_label: product.sub_category_label,
-                sub_item_label: product.sub_item_label
+                sub_item_label: product.sub_item_label,
+                city: product.location?.split(',')[0].trim(), // Extract city from location string if needed
+                slug: product.slug
             });
             router.replace(newUrl);
         }

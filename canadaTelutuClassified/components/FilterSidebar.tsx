@@ -7,6 +7,8 @@ import { useAppContext } from "@/context/AppContext";
 import Link from "next/link";
 import { getStates, getActiveCitiesByStateCode, LocationDto } from "@/lib/db/locations";
 
+import { slugify } from "@/lib/utils";
+
 interface FilterSidebarProps {
     currentQuery?: string;
     sortBy?: string;
@@ -68,13 +70,13 @@ export default function FilterSidebar({
             // Root view: Show all top-level categories
             return (
                 <div className={styles.categoryNav}>
-                    <Link href="/listings" className={`${styles.navItem} ${styles.level0} ${!currentQuery ? styles.activeLink : ""}`}>
+                    <Link href="/" className={`${styles.navItem} ${styles.level0} ${!currentQuery ? styles.activeLink : ""}`}>
                         All Categories
                     </Link>
                     {categories.map(cat => (
                         <Link
                             key={cat.id}
-                            href={`/listings?q=${cat.label}`}
+                            href={`/${slugify(cat.label)}`}
                             className={`${styles.navItem} ${styles.level1} ${currentQuery.toLowerCase() === cat.label.toLowerCase() ? styles.activeLink : ""}`}
                         >
                             {cat.label}
@@ -87,13 +89,13 @@ export default function FilterSidebar({
         // Deep view: Show hierarchy
         return (
             <div className={styles.categoryNav}>
-                <Link href="/listings" className={`${styles.navItem} ${styles.level0}`}>
+                <Link href="/" className={`${styles.navItem} ${styles.level0}`}>
                     All Categories
                 </Link>
 
                 {/* Category Level */}
                 <Link
-                    href={`/listings?q=${path.category.label}`}
+                    href={`/${slugify(path.category.label)}`}
                     className={`${styles.navItem} ${styles.level1} ${!path.subCategory ? styles.activeLink : ""}`}
                 >
                     {path.category.label}
@@ -102,7 +104,7 @@ export default function FilterSidebar({
                 {/* SubCategory Level */}
                 {path.subCategory && (
                     <Link
-                        href={`/listings?q=${path.subCategory.label}`}
+                        href={`/${slugify(path.category.label)}/${slugify(path.subCategory.label)}`}
                         className={`${styles.navItem} ${styles.level2} ${!path.subItem ? styles.activeLink : ""}`}
                     >
                         {path.subCategory.label}
@@ -115,7 +117,7 @@ export default function FilterSidebar({
                         {path.subCategory.subItems?.map(item => (
                             <Link
                                 key={item}
-                                href={`/listings?q=${item}`}
+                                href={`/${slugify(path.category.label)}/${slugify(path.subCategory!.label)}/${slugify(item)}`}
                                 className={`${styles.navItem} ${styles.level3} ${path.subItem?.toLowerCase() === item.toLowerCase() ? styles.activeLink : ""}`}
                             >
                                 {item}

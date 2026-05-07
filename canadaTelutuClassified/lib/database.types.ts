@@ -284,6 +284,7 @@ export type Database = {
           views_count: number | null
           website_url: string | null
           youtube_video_url: string | null
+          slug: string | null
         }
         Insert: {
           ad_type?: string | null
@@ -323,6 +324,7 @@ export type Database = {
           views_count?: number | null
           website_url?: string | null
           youtube_video_url?: string | null
+          slug?: string | null
         }
         Update: {
           ad_type?: string | null
@@ -362,6 +364,7 @@ export type Database = {
           views_count?: number | null
           website_url?: string | null
           youtube_video_url?: string | null
+          slug?: string | null
         }
         Relationships: [
           {
