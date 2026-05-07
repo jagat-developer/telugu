@@ -161,10 +161,10 @@ export async function getListingBySlug(slug: string) {
         .from('listings')
         .select('*')
         .eq('slug', slug)
-        .single();
+        .maybeSingle();
 
     if (error) {
-        console.error(`Error fetching listing by slug "${slug}":`, JSON.stringify(error, null, 2));
+        console.error(`Error fetching listing by slug "${slug}":`, error);
         return null;
     }
     return data;

@@ -57,8 +57,8 @@ export default function ProductDetail() {
             return;
         }
 
-        // 2. If 3 segments and not found in local, try DB for listing
-        if (pathSegments.length === 3) {
+        // 2. If 3, 4 or 5 segments and not found in local, try DB for listing
+        if (pathSegments.length >= 3 && pathSegments.length <= 5) {
             const fetchBySlug = async () => {
                 setIsFetchingBySlug(true);
                 try {

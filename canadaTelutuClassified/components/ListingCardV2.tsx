@@ -37,7 +37,7 @@ export default function ListingCardV2(props: ListingV2Props) {
     );
 
     return (
-        <Link href={generateProductUrl({ id, title, category_id, city: props.city, slug: props.slug })} className={styles.card}>
+        <Link href={generateProductUrl({ id, title, category_id, sub_category_label: props.sub_category_label, sub_item_label: props.sub_item_label, city: props.city, slug: props.slug })} className={styles.card}>
             <div className={styles.imageWrapper}>
                 <img src={image || undefined} alt={title} className={styles.image} />
                 {badge && (
