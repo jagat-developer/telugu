@@ -2,10 +2,16 @@
 
 import { Listing } from "@/lib/MockData";
 import ListingCardV2 from "@/components/ListingCardV2";
+import Navbar from "@/components/Navbar";
+import Footer from "@/components/Footer";
 import styles from "./ProductDetail.module.css";
 import Link from "next/link";
 import { useAppContext } from "@/context/AppContext";
 import { useParams, useRouter } from "next/navigation";
+import ListingsView from "@/components/ListingsView";
+import { findCategoryBySlugs } from "@/lib/db/categories";
+import { generateProductUrl, slugify } from "@/lib/utils";
+import { getListingBySlug } from "@/lib/db/listings";
 import { useState, useEffect, useRef } from "react";
 import Dialog from "@/components/Dialog";
 import VerificationBadge from "@/components/VerificationBadge";
@@ -14,7 +20,7 @@ import PhotoLightbox from "@/components/PhotoLightbox";
 export default function ProductDetail() {
     const params = useParams();
     const router = useRouter();
-    const { listings, isLoadingListings, user, blockFeatures, trackView, refreshListings, favorites, toggleFavorite, isAdmin } = useAppContext();
+    const { listings, categories, isLoadingListings, isLoadingCategories, user, blockFeatures, trackView, refreshListings, favorites, toggleFavorite, isAdmin } = useAppContext();
     const [showPhone, setShowPhone] = useState(false);
     const viewTrackedRef = useRef(false);
     const [selectedImage, setSelectedImage] = useState<string | null>(null);
@@ -29,13 +35,80 @@ export default function ProductDetail() {
         onConfirm: () => { },
     });
 
-    // Extract ID from catch-all params
-    // productPath should be [category, subcategory, type, slug, id]
+    // Extract Slug from catch-all params
+    // productPath should be [category, location, slug]
     const pathSegments = params.productPath as string[];
-    const productId = pathSegments ? pathSegments[pathSegments.length - 1] : null;
+    const slug = pathSegments ? pathSegments[pathSegments.length - 1] : null;
 
-    // Find product from global state
-    const product = listings.find(l => l.id === productId);
+    const [product, setProduct] = useState<Listing | null>(null);
+    const [isFetchingBySlug, setIsFetchingBySlug] = useState(false);
+    const [isCategoryPage, setIsCategoryPage] = useState(false);
+    const [categoryPath, setCategoryPath] = useState<any>(null);
+
+    // Find product or category from slugs
+    useEffect(() => {
+        if (!slug || isLoadingListings || isLoadingCategories) return;
+
+        // 1. Try to find if it's a listing (by unique slug)
+        const foundListing = listings.find(l => l.slug === slug || l.id === slug);
+        if (foundListing) {
+            setProduct(foundListing);
+            setIsCategoryPage(false);
+            return;
+        }
+
+        // 2. If 3 segments and not found in local, try DB for listing
+        if (pathSegments.length === 3) {
+            const fetchBySlug = async () => {
+                setIsFetchingBySlug(true);
+                try {
+                    const data = await getListingBySlug(slug);
+                    if (data) {
+                        const priceStr = data.price_type === 'amount' ? `$${(data.price || 0).toLocaleString()}` :
+                            data.price_type === 'free' ? 'Free' :
+                                data.price_type === 'contact' ? 'Please Contact' : 'Swap/Trade';
+
+                        setProduct({
+                            ...data,
+                            id: data.id,
+                            image: data.images?.[0] || "",
+                            price: priceStr,
+                            price_amount: data.price || 0,
+                            category: data.sub_category_label || data.category_id || "Other",
+                            time: data.created_at ? new Date(data.created_at).toLocaleDateString() : 'N/A',
+                            location: `${data.city || "Unknown"}, ${data.province_code || ""}`,
+                            city: data.city || undefined,
+                            sub_category_id: data.sub_category_id || undefined,
+                            listing_type_id: data.listing_type_id || undefined,
+                            seller: {
+                                id: data.user_id || undefined,
+                                name: data.contact_name || 'User',
+                                initials: (data.contact_name || 'U')[0].toUpperCase(),
+                                memberSince: data.created_at ? new Date(data.created_at).getFullYear().toString() : '',
+                                rating: '',
+                                reviews: '',
+                                responseTime: '',
+                            }
+                        } as unknown as Listing);
+                        setIsCategoryPage(false);
+                        return;
+                    }
+                } catch (err) {
+                    console.error("Error fetching product by slug:", err);
+                } finally {
+                    setIsFetchingBySlug(false);
+                }
+            };
+            fetchBySlug();
+        }
+
+        // 3. Check if it matches a category path
+        const catPath = findCategoryBySlugs(categories, pathSegments);
+        if (catPath) {
+            setCategoryPath(catPath);
+            setIsCategoryPage(true);
+        }
+    }, [slug, listings, categories, isLoadingListings, isLoadingCategories]);
 
     useEffect(() => {
         if (product && product.id && !viewTrackedRef.current) {
@@ -102,11 +175,59 @@ export default function ProductDetail() {
         }
     };
 
-    if (isLoadingListings) {
-        return <div className="container" style={{ padding: '50px', textAlign: 'center' }}>Loading listing...</div>;
+    if (isLoadingListings || isLoadingCategories || isFetchingBySlug) {
+        return <div className="container" style={{ padding: '50px', textAlign: 'center' }}>Loading...</div>;
+    }
+
+    if (isCategoryPage && categoryPath) {
+        const title = categoryPath.subItem || categoryPath.subCategory?.label || categoryPath.category?.label;
+        const parentTitle = categoryPath.subItem ? categoryPath.subCategory?.label : (categoryPath.subCategory ? categoryPath.category?.label : null);
+        
+        return (
+            <main style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
+                <Navbar />
+                
+                <div className="container" style={{ flex: 1, paddingTop: '20px' }}>
+                    <nav className={styles.breadcrumbs} style={{ marginBottom: '20px' }}>
+                        <Link href="/">Home</Link>
+                        <span>/</span>
+                        <Link href="/">Classifieds</Link>
+                        {categoryPath.category && (
+                            <>
+                                <span>/</span>
+                                <Link href={`/${slugify(categoryPath.category.label)}`}>{categoryPath.category.label}</Link>
+                            </>
+                        )}
+                        {categoryPath.subCategory && (
+                            <>
+                                <span>/</span>
+                                <Link href={`/${slugify(categoryPath.category.label)}/${slugify(categoryPath.subCategory.label)}`}>{categoryPath.subCategory.label}</Link>
+                            </>
+                        )}
+                        {categoryPath.subItem && (
+                            <>
+                                <span>/</span>
+                                <span className={styles.current}>{categoryPath.subItem}</span>
+                            </>
+                        )}
+                    </nav>
+
+                    <ListingsView 
+                        categoryPath={categoryPath} 
+                        basePath={`/${pathSegments.join('/')}`}
+                    />
+                </div>
+                <Footer />
+            </main>
+        );
     }
 
     if (!product) {
+        // Double check loading states
+        if (isLoadingListings || isLoadingCategories || isFetchingBySlug) {
+            return <div className="container" style={{ padding: '50px', textAlign: 'center' }}>Loading...</div>;
+        }
+
         // If this isn't a product path (e.g. a random 1-segment URL that doesn't exist), 
         // we might want to return null and let Next.js handle it, but for a catch-all
         // we should show a 404 or redirect.

@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import styles from "./CategoryPopup.module.css";
 import { useAppContext } from "@/context/AppContext";
 import Link from "next/link";
+import { generateCategoryUrl } from "@/lib/db/categories";
 
 interface CategoryPopupProps {
     categoryId: string | null;
@@ -42,7 +43,7 @@ export default function CategoryPopup({ categoryId, onClose }: CategoryPopupProp
                 <div className={styles.content}>
                     {!activeCat ? (
                         <>
-                            <Link href={`/listings?q=${encodeURIComponent(currentCategory?.label || '')}`} className={styles.seeAll} onClick={onClose}>
+                            <Link href={generateCategoryUrl(currentCategory?.label || '')} className={styles.seeAll} onClick={onClose}>
                                 See all in {currentCategory?.label}
                             </Link>
                             <div className={styles.categoryList}>
@@ -65,10 +66,18 @@ export default function CategoryPopup({ categoryId, onClose }: CategoryPopupProp
                                 <h3>{activeCat}</h3>
                             </div>
                             <div className={styles.subList}>
+                                <Link
+                                    href={generateCategoryUrl(currentCategory?.label || '', activeCat)}
+                                    className={`${styles.subItem} ${styles.seeAllSub}`}
+                                    style={{ fontWeight: 600, borderBottom: '1px solid #e2e8f0', color: '#0f172a' }}
+                                    onClick={onClose}
+                                >
+                                    See all in {activeCat}
+                                </Link>
                                 {(selectedSub?.subItems || []).map((item, i) => (
                                     <Link
                                         key={i}
-                                        href={`/listings?q=${encodeURIComponent(item)}`}
+                                        href={generateCategoryUrl(currentCategory?.label || '', activeCat, item)}
                                         className={styles.subItem}
                                         onClick={onClose}
                                     >
@@ -77,7 +86,7 @@ export default function CategoryPopup({ categoryId, onClose }: CategoryPopupProp
                                 ))}
                                 {selectedSub?.subItems?.length === 0 && (
                                     <Link
-                                        href={`/listings?q=${encodeURIComponent(selectedSub.label)}`}
+                                        href={generateCategoryUrl(currentCategory?.label || '', activeCat)}
                                         className={styles.subItem}
                                         onClick={onClose}
                                     >

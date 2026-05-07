@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useAppContext } from "@/context/AppContext";
 import styles from "./Footer.module.css";
 import { FaYoutube, FaXTwitter, FaInstagram, FaFacebook } from "react-icons/fa6";
+import { slugify } from "@/lib/utils";
 
 
 export default function Footer() {
@@ -64,7 +65,7 @@ export default function Footer() {
                                 .map(cat => (
                                     <Link
                                         key={cat.id}
-                                        href={`/listings?q=${cat.label}`}
+                                        href={`/${slugify(cat.label)}`}
                                         className={styles.link}
                                     >
                                         {cat.label}
@@ -77,10 +78,10 @@ export default function Footer() {
                         <h4>SUPPORT</h4>
                         <div className={styles.links}>
                             <Link href="/faq" className={styles.link}>FAQ</Link>
-                            <Link href="/privacy-policy" className={styles.link}>Privacy Policy</Link>
-                            <Link href="/terms" className={styles.link}>Terms & Conditions</Link>
-                            <Link href="/refund-policy" className={styles.link}>Refund Policy</Link>
-                            <Link href="/safty-guidelines" className={styles.link}>Safety Guidelines</Link>
+                            <Link href="/p/privacy-policy" className={styles.link}>Privacy Policy</Link>
+                            <Link href="/p/terms" className={styles.link}>Terms & Conditions</Link>
+                            <Link href="/p/refund-policy" className={styles.link}>Refund Policy</Link>
+                            <Link href="/p/safty-guidelines" className={styles.link}>Safety Guidelines</Link>
                             {contactEmail && <div className={styles.link} style={{ marginTop: '10px', color: '#ccc' }}>Email: {contactEmail}</div>}
                             {contactPhone && <div className={styles.link} style={{ color: '#ccc' }}>Phone: {contactPhone}</div>}
                         </div>

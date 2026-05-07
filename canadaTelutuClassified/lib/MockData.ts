@@ -8,6 +8,7 @@ export interface Listing {
     title: string;
     description?: string | null;
     location: string;
+    city?: string;
     province_code?: string;
     address?: string | null;
     category: string;
@@ -26,8 +27,11 @@ export interface Listing {
     boost_plan?: string | null;
     youtube_video_url?: string | null;
     attributes?: any;
+    sub_category_id?: number;
     sub_category_label?: string;
+    listing_type_id?: number;
     sub_item_label?: string;
+    slug?: string;
     seller?: {
         id?: string;
         name: string;

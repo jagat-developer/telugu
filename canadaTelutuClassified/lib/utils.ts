@@ -34,15 +34,14 @@ export function generateProductUrl(listing: {
     id: string;
     title: string;
     category_id?: string;
-    sub_category_label?: string;
-    sub_item_label?: string;
+    city?: string;
+    slug?: string;
 }) {
     const category = CATEGORY_MAP[listing.category_id || ''] || listing.category_id || 'other';
-    const subcategory = slugify(listing.sub_category_label || 'all');
-    const listingType = slugify(listing.sub_item_label || 'all');
-    const slug = slugify(listing.title);
+    const location = slugify(listing.city || 'canada');
+    const slug = listing.slug || slugify(listing.title);
     
-    return `/${category}/${subcategory}/${listingType}/${slug}/${listing.id}`;
+    return `/${category}/${location}/${slug}`;
 }
 
 /**
